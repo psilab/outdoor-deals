@@ -14,10 +14,26 @@ An interest (interests.json) is something the user wants to hear about when it g
                     weight  grams, used when no shop states it
     candidates  a broad match filter for "might belong here". It is never shown as a
                 result: it only finds products nobody has looked at yet.
+    analysis    attached from analysis/<id>.json when that file exists:
+                    use, criteria   what the thing is for and what matters for that
+                    scale           what the ratings and the good price mean
+                    sources         [{source, url}] behind the criteria
+                    checked         the day the facts were gathered; a new day sends the
+                                    overview again, since the opinion has changed
+                    models          an opinion on each model, keyed by model name:
+                        rating      1-5, how well the model suits that use
+                        good_price  the price at or under which the model is worth buying;
+                                    left out where no price would make it a good buy
+                        summary     one line, shown wherever the model is; it must stay
+                                    true whatever today's prices and stock are
+                        verdict, pros, cons, specs, reviews, buyers, gaps
+                                    the reasoning, shown on the page (see page.py)
 
 A price counts as a deal by what was observed, not by the discount a shop claims: against
-the model's own usual price, and against the other shops selling it today. Until there is
-a history, a large claimed discount is passed on, labelled as the shop's word.
+the model's own usual price, and against the other shops selling it today. Reaching the
+analysis's good price counts too, and is labelled as the opinion it is. Until there is a
+history, a large claimed discount is passed on, labelled as the shop's word. A model the
+analysis rates as a poor fit is never a deal, however cheap it gets.
 """
 from __future__ import annotations
 
@@ -33,6 +49,8 @@ USUAL_DAYS = 30  # the usual price is the median over this many days
 MIN_HISTORY = 7  # and is not trusted on fewer days than this
 REPEAT_DROP = 0.95  # a deal already reported is news again when it gets this much cheaper
 REPEAT_DAYS = 14  # ... or when it comes back after not holding for this long
+PICK_RATING = 4  # "what I would buy today" is chosen among models rated at least this
+WORTH_RATING = 3  # a model rated lower is not a deal at any price: it does not suit the use
 
 _FILTER_KEYS = (
     "any", "all", "none", "brands", "not_brands", "not_shops", "min_price", "max_price",
@@ -94,7 +112,12 @@ def usual_price(series: list):
     return statistics.median(past), len(past)
 
 
-def judge(best: dict, others: list, usual, usual_days: int):
+def notes_for(interest: dict, model: dict) -> dict:
+    """The analysis of one model, or {} when nobody wrote one."""
+    return ((interest.get("analysis") or {}).get("models") or {}).get(model["name"]) or {}
+
+
+def judge(best: dict, others: list, usual, usual_days: int, good_price=None):
     """Why today's best price is a deal, strongest reason first, or None when it is not."""
     price, reasons = best["price"], []
     if usual and price <= usual * DROP:
@@ -104,14 +127,35 @@ def judge(best: dict, others: list, usual, usual_days: int):
             {"kind": "gap", "pct": _off(price, others[0]["price"]), "next": others[0]["price"],
              "shop": others[0]["shop"]}
         )
-    # What was observed outranks what a shop says about itself, so the claimed discount
-    # only speaks when nothing else does, and not at all once there is a usual price.
+    reasons.sort(key=lambda reason: -reason["pct"])
+    # What was observed comes first, then the opinion.
+    if good_price and price <= good_price:
+        reasons.append({"kind": "good", "pct": _off(price, good_price), "limit": good_price})
+    # The shop's own claim only speaks when nothing else does, and not at all once there
+    # is a usual price.
     if not reasons and usual is None and best["was"] and price <= best["was"] * CLAIMED:
         reasons.append({"kind": "claimed", "pct": _off(price, best["was"]), "was": best["was"]})
     if not reasons:
         return None
-    reasons.sort(key=lambda reason: -reason["pct"])
     return {"kind": reasons[0]["kind"], "pct": reasons[0]["pct"], "reasons": reasons}
+
+
+def pick(rows: list):
+    """What the analysis would buy today, from the models on offer.
+
+    {"good": True, "rows": [...]} lists up to three well-rated models at or under their
+    good price, the one furthest under it first. When none is that cheap, "good" is False
+    and the single row is the one closest to its good price. None without an analysis.
+    """
+    def margin(row):
+        return 1 - row["best"]["price"] / row["good_price"]
+
+    rated = [row for row in rows if (row["rating"] or 0) >= PICK_RATING and row["good_price"]]
+    if not rated:
+        return None
+    rated.sort(key=lambda row: (-margin(row), -row["rating"], row["best"]["price"]))
+    worth = [row for row in rated if margin(row) >= 0]
+    return {"good": True, "rows": worth[:3]} if worth else {"good": False, "rows": rated[:1]}
 
 
 def _off(price: float, reference: float) -> int:
@@ -180,10 +224,15 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
     """Today's picture for one interest. Also records each model's best price for the day."""
     in_stock = [p for p in everything if p["available"]]
     claimed, specs = set(), {}
-    models, no_size, absent, histories = [], [], [], []
+    models, no_size, absent, histories, compare = [], [], [], [], []
+    analysis = interest.get("analysis") or {}
 
     for model in interest.get("models", []):
         entry = model_entry(interest, model)
+        notes = notes_for(interest, model)
+        # One line per model of the shortlist, on offer or not, for the comparison table.
+        line = {"name": model["name"], "notes": notes, "price": None, "state": "absent"}
+        compare.append(line)
         listed = match.find(model_entry(interest, model, sized=False), in_stock)
         claimed.update((p["store"], p["pid"]) for p in listed)
         found = offers(entry, listed, shop_names)
@@ -206,9 +255,11 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
             continue
         if not best:
             cheapest = listed[0]
+            line["state"] = "no_size"
             no_size.append(
                 {
                     "name": model["name"],
+                    "rating": notes.get("rating"),
                     "price": cheapest["match_price"],
                     "shop": shop_names.get(cheapest["store"], cheapest["store"]),
                     "url": cheapest["url"],
@@ -217,27 +268,44 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
             )
             continue
         usual, usual_days = usual_price(series)
-        stated = best["weight"] or _stated_weight(listed)
+        line.update(state="offered", price=best["price"])
+        # The maker's figure first, then what the shops state; a regex over a shop's
+        # description is the least sure of the three.
+        stated = (notes.get("specs") or {}).get("weight") or best["weight"] or _stated_weight(listed)
         models.append(
             {
                 "key": entry.name,
                 "name": model["name"],
-                "why": model.get("why", ""),
+                "why": notes.get("summary") or model.get("why", ""),
                 "weight": stated or model.get("weight"),
                 "weight_stated": bool(stated),
+                "notes": notes,
+                "rating": notes.get("rating"),
+                "good_price": notes.get("good_price"),
                 "best": best,
                 "others": found[1:],
                 "series": series,
                 "usual": usual,
-                "deal": judge(best, found[1:], usual, usual_days),
+                "deal": (
+                    judge(best, found[1:], usual, usual_days, notes.get("good_price"))
+                    if (notes.get("rating") or WORTH_RATING) >= WORTH_RATING else None
+                ),
             }
         )
-    models.sort(key=lambda row: (row["best"]["price"], row["name"]))
+    # Best suited first where there is an opinion, and cheapest first within a rating.
+    models.sort(key=lambda row: (-(row["rating"] or 0), row["best"]["price"], row["name"]))
 
     return {
         "id": interest["id"],
         "name": interest["name"],
         "wish": interest.get("wish", ""),
+        "use": analysis.get("use", ""),
+        "criteria": analysis.get("criteria", ""),
+        "scale": analysis.get("scale", ""),
+        "sources": analysis.get("sources") or [],
+        "checked": analysis.get("checked"),
+        "pick": pick(models),
+        "compare": compare,
         "sizes": [str(size).upper() for size in interest.get("sizes") or []],
         "shortlist": len(interest.get("models", [])),
         "models": models,

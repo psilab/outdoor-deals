@@ -28,7 +28,11 @@ def stores() -> list:
 
 
 def interests() -> list:
-    return _load("interests.json", [])
+    """Interests, each with its analysis (analysis/<id>.json) attached when there is one."""
+    found = _load("interests.json", [])
+    for interest in found:
+        interest["analysis"] = _load("analysis/%s.json" % interest["id"], None)
+    return found
 
 
 def reviewed_path(interest_id: str) -> Path:

@@ -30,7 +30,9 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         section = hunt.survey(conn, interest, everything, names, today, seen, known_specs)
         specs.update(section.pop("specs"))
         # The first message about an interest shows the whole shortlist, not only the deals.
-        section["starter"] = interest["id"] not in started and bool(section["models"])
+        # So does the first one after its analysis is written or redone.
+        section["marker"] = _marker(interest)
+        section["starter"] = section["marker"] not in started and bool(section["models"])
         for row in section["models"]:
             row["news"] = False
             if row["deal"]:
@@ -66,9 +68,15 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         "state": {
             SPECS_KEY: specs,
             ANNOUNCED_KEY: holding,
-            STARTED_KEY: sorted(set(started) | {s["id"] for s in sections if s["starter"]}),
+            STARTED_KEY: sorted(set(started) | {s["marker"] for s in sections if s["starter"]}),
         },
     }
+
+
+def _marker(interest: dict) -> str:
+    """What the overview of an interest was sent for: the interest, and its analysis if any."""
+    checked = (interest.get("analysis") or {}).get("checked")
+    return "%s@%s" % (interest["id"], checked) if checked else interest["id"]
 
 
 def remember(conn, report: dict) -> None:
@@ -92,6 +100,9 @@ def deal_text(deal: dict) -> str:
                 "на %d%% дешевле, чем в других магазинах: %s %s"
                 % (reason["pct"], reason["shop"], money(reason["next"]))
             )
+        elif reason["kind"] == "good":
+            under = "на %d%% ниже хорошей цены" % reason["pct"] if reason["pct"] else "по хорошей цене"
+            parts.append("%s %s" % (under, money(reason["limit"])))
         else:
             parts.append(
                 "магазин заявляет скидку %d%% от %s, своей истории цен пока нет"
@@ -111,6 +122,23 @@ def size_text(sizes: list) -> str:
     return "размер " + ", ".join(sizes) if sizes else ""
 
 
+def rating_text(rating) -> str:
+    return "%d/5" % rating if rating else ""
+
+
+def pick_text(pick) -> str:
+    """The pick of the day in one plain sentence, or "" when there is no analysis."""
+    if not pick:
+        return ""
+    row = pick["rows"][0]
+    best = row["best"]
+    if pick["good"]:
+        return "Я бы взял сегодня: %s — %s в %s." % (row["name"], money(best["price"]), best["shop"])
+    return "По хорошей цене сегодня ничего нет. Ближе всех %s: %s в %s при хорошей цене %s." % (
+        row["name"], money(best["price"]), best["shop"], money(row["good_price"]),
+    )
+
+
 def render_text(report: dict) -> str:
     """The whole picture as plain text, for the run log."""
     quiet = "" if report["news"] else " (новостей нет)"
@@ -121,6 +149,8 @@ def render_text(report: dict) -> str:
             % (section["name"], len(section["models"]), section["shortlist"],
                len(section["no_size"]), len(section["unreviewed"]))
         )
+        if section["pick"]:
+            lines.append("  " + pick_text(section["pick"]))
         for row in section["models"]:
             best = row["best"]
             mark = ""
@@ -128,7 +158,9 @@ def render_text(report: dict) -> str:
                 mark = ("  ★ " if row["news"] else "  · ") + deal_text(row["deal"])
             others = "".join("; %s %s" % (o["shop"], money(o["price"])) for o in row["others"])
             lines.append(
-                "  %6s  %s [%s%s]%s" % (money(best["price"]), row["name"], best["shop"], others, mark)
+                "  %6s  %-3s %s [%s%s]%s"
+                % (money(best["price"]), rating_text(row["rating"]), row["name"], best["shop"],
+                   others, mark)
             )
         for item in section["no_size"]:
             lines.append(
@@ -158,16 +190,16 @@ def _others(row: dict, limit: int = 2) -> str:
 def _overview(section: dict) -> list:
     """The opening message about an interest: its whole shortlist as it stands today."""
     out = [
-        "| | Модель | Вес | Цена | Где | В других магазинах | Чем выгодно |",
-        "|---|---|---|---|---|---|---|",
+        "| | Модель | Оценка | Вес | Цена | Где | В других магазинах | Чем выгодно |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for index, row in enumerate(section["models"][:MAIL_ROWS], 1):
         best = row["best"]
         why_now = _cell(deal_text(row["deal"])) if row["deal"] else ""
         out.append(
-            "| %d | [%s](%s) | %s | **%s** | %s | %s | %s |"
-            % (index, _cell(row["name"]), best["url"], weight_text(row), money(best["price"]),
-               _cell(best["shop"]), _others(row), why_now)
+            "| %d | [%s](%s) | %s | %s | **%s** | %s | %s | %s |"
+            % (index, _cell(row["name"]), best["url"], rating_text(row["rating"]), weight_text(row),
+               money(best["price"]), _cell(best["shop"]), _others(row), why_now)
         )
     out.append("")
     if section["no_size"]:
@@ -194,9 +226,13 @@ def _fresh(rows: list) -> list:
                " · " + facts if facts else "")
         )
         reason = _cell(deal_text(row["deal"]))
-        out.append("  %s%s." % (reason[0].upper(), reason[1:]))
-        if row["why"]:
-            out.append("  %s" % _cell(row["why"]))
+        out.append("  %s%s.  " % (reason[0].upper(), reason[1:]))
+        opinion = " ".join(
+            part for part in ("Оценка %s." % rating_text(row["rating"]) if row["rating"] else "",
+                              _cell(row["why"])) if part
+        )
+        if opinion:
+            out.append("  %s" % opinion)
     out.append("")
     return out
 
@@ -211,11 +247,23 @@ def render_markdown(report: dict, report_url: str = "") -> str:
         wanted = " · ".join(
             part for part in (_cell(section["wish"]), size_text(section["sizes"])) if part
         )
+        chosen = section["pick"]
+        advice = []
+        if chosen and chosen["good"]:
+            row = chosen["rows"][0]
+            advice = [
+                "**Я бы взял сегодня:** [%s](%s) — %s в %s. %s"
+                % (_cell(row["name"]), row["best"]["url"], money(row["best"]["price"]),
+                   _cell(row["best"]["shop"]), _cell(row["why"])),
+                "",
+            ]
         if section["starter"]:
             out += ["### %s: что есть сейчас" % _cell(section["name"]), ""]
             if wanted:
                 out += [wanted, ""]
-            out += _overview(section)
+            if section["use"]:
+                out += ["Оценки — насколько модель подходит под задачу: %s" % _cell(section["use"]), ""]
+            out += advice + _overview(section)
         elif fresh:
             count = len(fresh)
             out += [
@@ -224,7 +272,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
                    plural(count, "новая скидка", "новые скидки", "новых скидок")),
                 "",
             ]
-            out += _fresh(fresh)
+            out += advice + _fresh(fresh)
     waiting = sum(len(section["unreviewed"]) for section in report["interests"])
     if waiting:
         out += [

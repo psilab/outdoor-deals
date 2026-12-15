@@ -52,6 +52,32 @@ JACKETS = {
         {"name": "Breeze", "all": ["breeze", "jacket"]},
     ],
 }
+# The same interest with an opinion on each model.
+NOTED = dict(
+    JACKETS,
+    analysis={
+        "use": "В поход на пять дней.",
+        "criteria": "Важны вес и вентиляция.",
+        "scale": "Пять — лучшая.",
+        "checked": "2026-01-01",
+        "sources": [{"source": "Track notes", "url": "https://track.example/notes"}],
+        "models": {
+            "Storm": {
+                "rating": 5,
+                "good_price": 260,
+                "summary": "Лучший для похода.",
+                "verdict": "Брать <смело>.",
+                "pros": ["Лёгкий"],
+                "cons": ["Шуршит"],
+                "specs": {"weight": 280, "layers": "2,5", "vents": True, "packs": False},
+                "reviews": [{"source": "Gear Lab", "url": "https://reviews.example/storm", "says": "Хвалят."}],
+                "buyers": "Жалуются на молнию.",
+                "gaps": "Нет данных о мембране.",
+            },
+            "Breeze": {"rating": 3, "good_price": 100, "summary": "Только для города."},
+        },
+    },
+)
 # One model and no size: its past can be rebuilt from the price logs.
 LOOSE = {"id": "loose", "name": "Куртка", "models": [dict(RAIN)]}
 
@@ -237,6 +263,33 @@ class HuntTest(unittest.TestCase):
     def test_small_differences_are_not_deals(self):
         self.assertIsNone(hunt.judge(self.offer(230), [self.offer(250, shop="Shop B")], 250.0, 12))
 
+    def test_the_good_price_is_a_reason_after_the_observed_ones_and_instead_of_the_claim(self):
+        deal = hunt.judge(self.offer(180, was=400), [self.offer(250, shop="Shop B")], None, 0, 200)
+        self.assertEqual([r["kind"] for r in deal["reasons"]], ["gap", "good"])
+        only = hunt.judge(self.offer(180, was=400), [], None, 0, 200)
+        self.assertEqual([(r["kind"], r["pct"], r["limit"]) for r in only["reasons"]], [("good", 10, 200)])
+        self.assertEqual(digest.deal_text(only), "на 10% ниже хорошей цены $200")
+        level = hunt.judge(self.offer(200), [], None, 0, 200)
+        self.assertEqual(digest.deal_text(level), "по хорошей цене $200")
+        self.assertIsNone(hunt.judge(self.offer(201), [], None, 0, 200))
+
+    def row(self, name, price, rating, good_price):
+        return {"name": name, "rating": rating, "good_price": good_price, "best": {"price": price}}
+
+    def test_the_pick_is_the_well_rated_model_furthest_under_its_good_price(self):
+        rows = [
+            self.row("Fine", 180, 4, 200),
+            self.row("Great", 150, 5, 200),
+            self.row("Cheap", 40, 3, 100),
+            self.row("Dear", 300, 5, 250),
+            self.row("Unrated", 10, None, None),
+        ]
+        chosen = hunt.pick(rows)
+        self.assertEqual((chosen["good"], [row["name"] for row in chosen["rows"]]), (True, ["Great", "Fine"]))
+        near = hunt.pick([self.row("Dear", 300, 5, 250), self.row("Dearer", 400, 4, 250)])
+        self.assertEqual((near["good"], [row["name"] for row in near["rows"]]), (False, ["Dear"]))
+        self.assertIsNone(hunt.pick([self.row("Cheap", 40, 3, 100)]))
+
     def test_a_reported_deal_is_news_again_only_when_cheaper_or_after_a_long_break(self):
         reported = {"price": 200.0, "day": day(1)}
         self.assertTrue(hunt.is_news(200.0, None, day(1)))
@@ -259,8 +312,9 @@ class DigestTest(Tracker):
         text = digest.render_markdown(report, "https://example.test/")
         self.assertIn("### Дождевик: что есть сейчас", text)
         self.assertIn("Лёгкая куртка · размер M", text)
-        self.assertIn("| 1 | [Breeze](https://a.example/products/p2) |  | **$180** | Shop A |  |  |", text)
-        self.assertIn("| 2 | [Storm](https://a.example/products/p1) | ≈300 г | **$250** | Shop A |  |  |", text)
+        self.assertIn("| 1 | [Breeze](https://a.example/products/p2) |  |  | **$180** | Shop A |  |  |", text)
+        self.assertIn("| 2 | [Storm](https://a.example/products/p1) |  | ≈300 г | **$250** | Shop A |  |  |", text)
+        self.assertNotIn("Я бы взял", text)
         self.assertIn("Вся картина с графиками: https://example.test/", text)
 
         digest.remember(self.conn, report)
@@ -377,6 +431,63 @@ class DigestTest(Tracker):
         self.assertEqual(digest.weight_text(self.models(day(2))[0]), "≈300 г")
         self.assertEqual((words.grams(1917), words.grams(2000), words.grams(None)), ("1,92 кг", "2 кг", ""))
 
+    def test_the_analysis_adds_an_opinion_to_the_message(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250, body="Weight: 320g"), product(2, "Breeze Jacket", 90))
+        report = self.report(day(1), interests=(NOTED,))
+        # The better rated model comes first, though the other one is cheaper.
+        storm, breeze = report["interests"][0]["models"]
+        # The maker's weight outranks the one read from a shop's description.
+        self.assertEqual(digest.weight_text(storm), "280 г")
+        self.assertEqual(storm["deal"]["kind"], "good")
+        # Breeze is under its good price too, but is not rated well enough to be the pick.
+        self.assertEqual(breeze["deal"]["kind"], "good")
+        text = digest.render_markdown(report)
+        self.assertIn("Оценки — насколько модель подходит под задачу: В поход на пять дней.", text)
+        self.assertIn(
+            "**Я бы взял сегодня:** [Storm](https://a.example/products/p1) — $250 в Shop A. Лучший для похода.",
+            text,
+        )
+        self.assertIn("| 1 | [Storm](https://a.example/products/p1) | 5/5 | 280 г | **$250** |", text)
+        self.assertIn("Я бы взял сегодня: Storm — $250 в Shop A.", digest.render_text(report))
+        digest.remember(self.conn, report)
+
+        # A deal that turns up later carries the rating and the one-line opinion.
+        self.scan(day(2), product(1, "Storm Jacket", 230), product(2, "Breeze Jacket", 90))
+        later = digest.render_markdown(self.report(day(2), interests=(NOTED,)))
+        self.assertIn("### Дождевик: 1 новая скидка", later)
+        self.assertIn("На 12% ниже хорошей цены $260.", later)
+        self.assertIn("Оценка 5/5. Лучший для похода.", later)
+
+    def test_a_cheap_price_on_a_poorly_rated_model_is_not_a_deal(self):
+        poor = dict(NOTED, analysis=dict(NOTED["analysis"], models={"Storm": {"rating": 2, "summary": "Не для похода."}}))
+        self.scan(day(1), product(1, "Storm Jacket", 100, "400"), product(2, "Breeze Jacket", 100, "400"))
+        storm, breeze = sorted(self.models(day(1), interests=(poor,)), key=lambda row: row["name"], reverse=True)
+        self.assertIsNone(storm["deal"])
+        # A model nobody has an opinion on yet is judged by its price alone, as before.
+        self.assertEqual(breeze["deal"]["kind"], "claimed")
+
+    def test_a_new_analysis_sends_the_overview_once_more(self):
+        self.scan(day(1), product(1, "Storm Jacket", 300))
+        self.assertIn("что есть сейчас", digest.render_markdown(self.sent(day(1))))
+        self.scan(day(2), product(1, "Storm Jacket", 300))
+        self.assertEqual(digest.render_markdown(self.sent(day(2))), "")
+        # The opinion is news by itself: nothing got cheaper, and the message goes out.
+        first = digest.render_markdown(self.sent(day(2), interests=(NOTED,)))
+        self.assertIn("### Дождевик: что есть сейчас", first)
+        self.assertIn("| 1 | [Storm](https://a.example/products/p1) | 5/5 |", first)
+        self.assertEqual(digest.render_markdown(self.sent(day(2), interests=(NOTED,))), "")
+        redone = dict(NOTED, analysis=dict(NOTED["analysis"], checked="2026-02-01"))
+        self.assertIn("что есть сейчас", digest.render_markdown(self.sent(day(2), interests=(redone,))))
+
+    def test_without_a_price_worth_paying_the_pick_says_so(self):
+        self.scan(day(1), product(1, "Storm Jacket", 300))
+        report = self.report(day(1), interests=(NOTED,))
+        self.assertIn(
+            "По хорошей цене сегодня ничего нет. Ближе всех Storm: $300 в Shop A при хорошей цене $260.",
+            digest.render_text(report),
+        )
+        self.assertNotIn("Я бы взял", digest.render_markdown(report))
+
     def test_product_leaving_the_catalogue_drops_out(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 300))
         stats = self.scan(day(2), product(2, "Breeze Jacket", 300))
@@ -408,7 +519,52 @@ class DigestTest(Tracker):
             conn.close()
 
 
+class ShippedFilesTest(unittest.TestCase):
+    """The hand-written files in the repository agree with each other."""
+
+    def test_every_analysis_belongs_to_a_shortlisted_model_and_is_complete(self):
+        for interest in config.interests():
+            analysis = interest["analysis"]
+            if not analysis:
+                continue
+            names = {model["name"] for model in interest["models"]}
+            self.assertEqual(set(analysis["models"]) - names, set(), interest["id"])
+            self.assertRegex(analysis["checked"], r"^\d{4}-\d{2}-\d{2}$")
+            for name, notes in analysis["models"].items():
+                self.assertIn(notes["rating"], (1, 2, 3, 4, 5), name)
+                # A model worth picking needs a price to pick it at; one not worth buying
+                # must not turn into a deal by getting cheap.
+                if notes["rating"] >= hunt.PICK_RATING:
+                    self.assertGreater(notes["good_price"], 0, name)
+                if notes["rating"] <= 2:
+                    self.assertNotIn("good_price", notes, name)
+                self.assertTrue(notes["summary"] and notes["verdict"], name)
+                self.assertLessEqual(len(notes["summary"]), 120, name)
+                for review in notes.get("reviews", []):
+                    self.assertTrue(review["url"].startswith("https://"), name)
+                    self.assertTrue(review["source"] and review["says"], name)
+                self.assertEqual(set(notes.get("specs", {})) - {key for key, _ in page.SPEC_LABELS}, set(), name)
+
+    def test_shortlist_names_are_unique_and_filters_compile(self):
+        for interest in config.interests():
+            names = [model["name"] for model in interest["models"]]
+            self.assertEqual(len(names), len(set(names)), interest["id"])
+            for model in interest["models"]:
+                hunt.model_entry(interest, model)
+            hunt.candidate_entry(interest)
+
+
 class ReviewedTest(unittest.TestCase):
+    def test_an_interest_gets_its_analysis_from_its_own_file(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "ROOT", Path(folder)):
+            root = Path(folder)
+            (root / "interests.json").write_text(json.dumps([JACKETS, LOOSE]), encoding="utf-8")
+            (root / "analysis").mkdir()
+            (root / "analysis" / "rain.json").write_text(json.dumps(NOTED["analysis"]), encoding="utf-8")
+            noted, plain = config.interests()
+            self.assertEqual(noted["analysis"]["models"]["Storm"]["rating"], 5)
+            self.assertIsNone(plain["analysis"])
+
     def test_reviewed_products_round_trip_through_their_file(self):
         keys = {("b.example", 2), ("a.example", 7), ("a.example", 3)}
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "ROOT", Path(folder)):
@@ -513,6 +669,46 @@ class PageTest(Tracker):
         self.assertIn('<a href="https://b.example/products/p1" rel="noopener">Shop B $260</a>', html)
         self.assertIn("обычно $250", html)
         self.assertNotIn("<s>$250</s>", html)
+
+    def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
+        html = self.render(day(1), interests=(NOTED,))
+        self.assertIn("В поход на пять дней.", html)
+        self.assertIn('<p class="criteria">Важны вес и вентиляция.</p><p class="criteria">Пять — лучшая.</p>', html)
+        self.assertIn('<a href="https://track.example/notes" rel="noopener">Track notes</a>', html)
+        self.assertIn('<h3>Что я бы взял сегодня</h3><p class="pick-main"><a href="https://a.example/products/p1"', html)
+        self.assertIn("На 4% ниже хорошей цены $260. Лучший для похода.", html)
+        self.assertIn('Storm</a><span class="score" title="Оценка для этой задачи">5/5</span>', html)
+        self.assertIn("<summary>Разбор</summary>", html)
+        self.assertIn("Брать &lt;смело&gt;.", html)
+        self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)
+        self.assertIn("<dt>Вес</dt><dd>280 г</dd>", html)
+        self.assertIn("<dt>Вентиляция</dt><dd>есть</dd>", html)
+        self.assertIn("<dt>Убирается в карман</dt><dd>нет</dd>", html)
+        self.assertIn('<a href="https://reviews.example/storm" rel="noopener">Gear Lab</a>: Хвалят.', html)
+        self.assertIn("Чего не знаю: Нет данных о мембране.", html)
+        # The comparison lists the whole shortlist, best rated first, on offer or not.
+        self.assertIn(
+            '<tr><td>Storm</td><td>5/5</td><td class="num">280 г</td><td>2,5</td><td>есть</td>'
+            '<td class="num">$250</td><td class="num">$260</td></tr>'
+            '<tr><td>Breeze</td><td>3/5</td><td class="num"></td><td></td><td></td>'
+            '<td class="num">нет размера</td><td class="num">$100</td></tr>',
+            html,
+        )
+        self.assertIn("мнение Claude", html)
+        self.assertIn("собрано 1 января 2026", html)
+
+    def test_the_headline_price_is_the_cheapest_though_the_best_rated_is_listed_first(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))
+        html = self.render(day(1), interests=(NOTED,))
+        self.assertIn('<span class="from">от</span> $90</div>', html)
+        self.assertLess(html.index("p1\""), html.index("p2\""))
+
+    def test_without_an_analysis_the_page_has_no_opinion_blocks(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        html = self.render(day(1))
+        for absent in ('class="pick"', "Сравнить все модели", "<summary>Разбор</summary>", "мнение Claude", 'class="score"'):
+            self.assertNotIn(absent, html)
 
     def test_what_cannot_be_bought_or_is_not_judged_yet_is_folded_away(self):
         self.scan(
