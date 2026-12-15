@@ -1,0 +1,12 @@
+{
+  "notify": "changes",
+  "request_delay": 5.0,
+  "email": {
+    "to": "",
+    "from": "",
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "",
+    "keychain_service": "outdoor-deals-smtp"
+  }
+}

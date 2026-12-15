@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Дождевик",
+    "any": ["rain ?jacket", "rain ?coat", "rain ?shell", "rainwear", "waterproof jacket", "hard ?shell", "shell jacket"],
+    "all": ["jacket|coat|shell|anorak|parka"],
+    "none": [
+      "insulated", "\\bdown\\b", "puffer", "soft ?shell", "fleece", "\\bvest\\b",
+      "\\bpants?\\b", "trousers", "poncho", "\\bski\\b", "snow",
+      "wind ?(jacket|breaker|shell|proof)", "\\bdog\\b", "cover", "proofer|\\bwash\\b|repair"
+    ],
+    "min_price": 60,
+    "top": 7
+  }
+]
