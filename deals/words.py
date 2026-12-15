@@ -1,0 +1,41 @@
+"""Small formatting helpers shared by the page and the emails."""
+from __future__ import annotations
+
+from datetime import date
+
+MONTHS = [
+    "января", "февраля", "марта", "апреля", "мая", "июня",
+    "июля", "августа", "сентября", "октября", "ноября", "декабря",
+]
+
+
+def money(value) -> str:
+    if value is None:
+        return ""
+    return "$%d" % value if float(value).is_integer() else "$%.2f" % value
+
+
+def grams(value) -> str:
+    if not value:
+        return ""
+    if value < 1000:
+        return "%d г" % value
+    return ("%.2f" % (value / 1000)).rstrip("0").rstrip(".").replace(".", ",") + " кг"
+
+
+def short_day(day: str) -> str:
+    return date.fromisoformat(day).strftime("%d.%m")
+
+
+def long_day(day: str) -> str:
+    parsed = date.fromisoformat(day)
+    return "%d %s %d" % (parsed.day, MONTHS[parsed.month - 1], parsed.year)
+
+
+def plural(count: int, one: str, few: str, many: str) -> str:
+    tens, ones = count % 100, count % 10
+    if ones == 1 and tens != 11:
+        return one
+    if 2 <= ones <= 4 and not 12 <= tens <= 14:
+        return few
+    return many

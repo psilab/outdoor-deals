@@ -32,10 +32,10 @@ def product_series(log: list, today: str) -> list:
 def entry_series(conn, entry, products: list, shop_names: dict, today: str) -> list:
     """Cheapest match per day: [{"d", "p", "t", "s"}], p is None when nothing was in stock.
 
-    Days with a stored report use it as is. Earlier days, from before the entry was on
-    the wishlist or before its filter last changed, are rebuilt from product price logs,
-    which know nothing about sizes:
-    for an entry with a size filter those days can show a price no longer available
+    Days with a stored report use it as is. Earlier days, from before the entry existed or
+    before its filter last changed, are rebuilt from product price logs. Those logs know
+    nothing about sizes, so an entry with a size filter gets no rebuilt days: its history
+    starts on the day it is first reported, and it shows no price that was never on offer
     in that size.
     """
     stored = {row["day"]: row for row in db.entry_days(conn, entry.name)}
@@ -51,7 +51,7 @@ def entry_series(conn, entry, products: list, shop_names: dict, today: str) -> l
     first_logged = min((days[0] for _, _, days in logs), default=None)
 
     rebuild_until = first_stored or today
-    if first_logged and first_logged < rebuild_until:
+    if first_logged and first_logged < rebuild_until and not entry.sizes:
         last = (date.fromisoformat(rebuild_until) - timedelta(days=1)).isoformat()
         for day in days_between(first_logged, last):
             best = None

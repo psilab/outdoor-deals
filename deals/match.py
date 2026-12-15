@@ -1,20 +1,23 @@
-"""Decides which products answer a wishlist entry.
+"""Decides which products answer a filter: a shortlisted model, or an interest's candidates.
 
-An entry is a dict:
-    name       label shown in the digest
+A filter is a dict:
+    name       key for its stored history
     any        at least one of these must match          (regex, case-insensitive)
     all        every one of these must match
     none       none of these may match
-    brands     vendor must be one of these (also looked for in the title)
+    brands     one of these must be the vendor or appear in the title, as a whole word
+    not_brands none of these may
     gender     "men" | "women" | omitted
     sizes      e.g. ["M"]: needs an in-stock variant in one of these sizes
     min_price / max_price
     max_weight grams; drops products known to weigh more. Most shops state the weight for
                only some products, and the ones without it are kept.
     kids       true to keep children's products (dropped by default)
-    top        how many of the cheapest to show (default 5)
 
-any / all / none are matched against "title | product type | tags".
+any is matched against "title | product type | tags", or without the tags when "tags" is
+false. all, none and the children's check never look at tags: a shop tags a jacket with its
+colour ("navy"), its range ("jackets & pants") and whatever else, so a tag may bring a
+product into view, but what the product is and is not has to be in its name.
 """
 from __future__ import annotations
 
@@ -27,20 +30,27 @@ KIDS = re.compile(
 MEN = re.compile(r"\b(men'?s?|mens|male)\b", re.I)
 WOMEN = re.compile(r"\b(women'?s?|womens|ladies|lady|female|wmns)\b", re.I)
 
+# Smallest first; the first spelling of each is the one shown.
 SIZE_ALIASES = [
-    {"xxs", "2xs", "xx-small"},
-    {"xs", "x-small", "xsmall", "extra small"},
-    {"s", "sm", "small"},
-    {"m", "md", "med", "medium"},
-    {"l", "lg", "large"},
-    {"xl", "x-large", "xlarge", "extra large"},
-    {"xxl", "2xl", "xx-large", "2x-large"},
-    {"xxxl", "3xl", "xxx-large", "3x-large"},
+    ("xxs", "2xs", "xx-small", "2x-small"),
+    ("xs", "x-small", "xsmall", "extra small"),
+    ("s", "sm", "small"),
+    ("m", "md", "med", "medium"),
+    ("l", "lg", "large"),
+    ("xl", "x-large", "xlarge", "extra large"),
+    ("xxl", "2xl", "xx-large", "2x-large"),
+    ("xxxl", "3xl", "xxx-large", "3x-large"),
 ]
+_SIZE_LABEL = {alias: group[0].upper() for group in SIZE_ALIASES for alias in group}
+_SIZE_ORDER = [group[0].upper() for group in SIZE_ALIASES]
 
 
 def _clean(text: str) -> str:
     return (text or "").replace("’", "'").replace("‘", "'")
+
+
+def _whole_word(term: str):
+    return re.compile(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(_clean(term)), re.I)
 
 
 def _compile(term: str):
@@ -50,14 +60,25 @@ def _compile(term: str):
         return re.compile(re.escape(term), re.I)
 
 
+# "XX Large" and "X-Small" are one size each, not an L and an S with something in front.
+_SPLIT_SIZE = re.compile(r"\b(x{1,3}|[23]x)[\s-]+(small|large)\b")
+
+
+def _size_label(option: str):
+    """The clothing size a variant option names ("M", "XXL"), or None if it names none."""
+    option = _SPLIT_SIZE.sub(r"\1-\2", option.strip().lower())
+    for token in [option] + re.split(r"[/\s]+", option):
+        if token in _SIZE_LABEL:
+            return _SIZE_LABEL[token]
+    return None
+
+
 def _size_names(sizes) -> set:
+    """Wanted sizes: clothing sizes by their label, anything else (a shoe size) as written."""
     names = set()
     for size in sizes or []:
         size = str(size).strip().lower()
-        names.add(size)
-        for group in SIZE_ALIASES:
-            if size in group:
-                names |= group
+        names.add(_size_label(size) or size)
     return names
 
 
@@ -68,14 +89,16 @@ class Entry:
         self.any = [_compile(t) for t in spec.get("any", [])]
         self.all = [_compile(t) for t in spec.get("all", [])]
         self.none = [_compile(t) for t in spec.get("none", [])]
-        self.brands = [b.lower() for b in spec.get("brands", [])]
+        self.brands = [_whole_word(b) for b in spec.get("brands", [])]
+        self.not_brands = [_whole_word(b) for b in spec.get("not_brands", [])]
+        self.not_shops = set(spec.get("not_shops", []))
         self.gender = spec.get("gender")
         self.sizes = _size_names(spec.get("sizes"))
         self.min_price = spec.get("min_price")
         self.max_price = spec.get("max_price")
         self.max_weight = spec.get("max_weight")
         self.kids = bool(spec.get("kids", False))
-        self.top = int(spec.get("top", 5))
+        self.tags = bool(spec.get("tags", True))
 
     def _wrong_gender(self, title: str, rest: str) -> bool:
         if self.gender not in ("men", "women"):
@@ -95,28 +118,36 @@ class Entry:
             return True
         for part in variant["t"].lower().split(" / "):
             part = part.strip()
-            if part in self.sizes or self.sizes & set(re.split(r"[/\s]+", part)):
+            if _size_label(part) in self.sizes or part in self.sizes:
+                return True
+            if self.sizes & set(re.split(r"[/\s]+", part)):
                 return True
         return False
 
     def matches(self, product: dict) -> bool:
         """Is this the kind of product asked for? Says nothing about stock, size or price."""
+        if product.get("store") in self.not_shops:
+            return False
         title = _clean(product["title"])
+        # Cheapest test first: a model's brand rules out nearly the whole catalogue.
+        if self.brands or self.not_brands:
+            maker = "%s | %s" % (product["vendor"], title)
+            if self.brands and not any(rx.search(maker) for rx in self.brands):
+                return False
+            if any(rx.search(maker) for rx in self.not_brands):
+                return False
+        named = "%s | %s" % (title, _clean(product["ptype"]))
+        if any(rx.search(named) for rx in self.none):
+            return False
+        if not self.kids and KIDS.search(named):
+            return False
         rest = _clean("%s | %s" % (product["ptype"], " | ".join(product["tags"])))
-        text = "%s | %s" % (title, rest)
+        text = "%s | %s" % (title, rest) if self.tags else named
 
+        if not all(rx.search(named) for rx in self.all):
+            return False
         if self.any and not any(rx.search(text) for rx in self.any):
             return False
-        if not all(rx.search(text) for rx in self.all):
-            return False
-        if any(rx.search(text) for rx in self.none):
-            return False
-        if not self.kids and KIDS.search(text):
-            return False
-        if self.brands:
-            vendor, low_title = product["vendor"].lower(), title.lower()
-            if not any(b == vendor or b in low_title for b in self.brands):
-                return False
         weight = product.get("weight")
         if self.max_weight is not None and weight and weight > self.max_weight:
             return False
@@ -138,6 +169,20 @@ class Entry:
         if not self.in_price_range(best["p"]):
             return None
         return best["p"], best["c"]
+
+
+def sizes_in_stock(product: dict) -> list:
+    """Clothing sizes that can be bought now, smallest first, spelled one way ("M", "XL")."""
+    found = set()
+    for variant in product["variants"]:
+        if not variant["a"]:
+            continue
+        for part in variant["t"].split(" / "):
+            label = _size_label(part)
+            if label:
+                found.add(label)
+                break
+    return sorted(found, key=_SIZE_ORDER.index)
 
 
 def find(entry: Entry, products: list) -> list:

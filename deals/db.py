@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS scans (
     ok INTEGER, products INTEGER, error TEXT,
     PRIMARY KEY (store, day)
 );
--- The cheapest match of a wishlist entry on each day it was reported.
+-- The best price of a shortlisted model on each day it was reported.
 CREATE TABLE IF NOT EXISTS entry_days (
     entry TEXT NOT NULL,
     day TEXT NOT NULL,

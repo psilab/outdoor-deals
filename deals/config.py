@@ -27,8 +27,32 @@ def stores() -> list:
     return [s for s in _load("stores.json", []) if s.get("enabled", True)]
 
 
-def wishlist() -> list:
-    return _load("wishlist.json", [])
+def interests() -> list:
+    return _load("interests.json", [])
+
+
+def reviewed_path(interest_id: str) -> Path:
+    return ROOT / "reviewed" / ("%s.json" % interest_id)
+
+
+def reviewed() -> dict:
+    """{interest id: {(shop domain, product id)}}: products looked at and left off the shortlist."""
+    result = {}
+    for interest in interests():
+        data = _load("reviewed/%s.json" % interest["id"], {})
+        result[interest["id"]] = {(domain, pid) for domain, pids in data.items() for pid in pids}
+    return result
+
+
+def save_reviewed(interest_id: str, keys: set) -> Path:
+    by_shop = {}
+    for domain, pid in sorted(keys):
+        by_shop.setdefault(domain, []).append(pid)
+    path = reviewed_path(interest_id)
+    path.parent.mkdir(exist_ok=True)
+    lines = ['  %s: %s' % (json.dumps(domain), json.dumps(pids)) for domain, pids in by_shop.items()]
+    path.write_text("{\n%s\n}\n" % ",\n".join(lines), encoding="utf-8")
+    return path
 
 
 def settings() -> dict:

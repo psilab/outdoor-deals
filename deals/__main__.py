@@ -6,7 +6,8 @@ import os
 import sys
 from datetime import date, datetime
 
-from . import config, db, digest, match, page, shopify
+from . import config, db, digest, hunt, match, page, shopify
+from .words import grams, money
 
 
 def log(message: str = "") -> None:
@@ -49,15 +50,16 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
 
 def write_report(conn, today: str) -> dict:
-    """Build today's report and write the page and the short digest to disk."""
-    report = digest.build(conn, config.wishlist(), config.stores(), today)
+    """Build today's report; write the page, and the message if there is news to send."""
+    report = digest.build(conn, config.interests(), config.stores(), today, config.reviewed())
     config.SITE_DIR.mkdir(exist_ok=True)
     config.OUT_DIR.mkdir(exist_ok=True)
     (config.SITE_DIR / "index.html").write_text(page.render(report), encoding="utf-8")
-    (config.OUT_DIR / "digest.md").write_text(
-        digest.render_markdown(report, os.environ.get("REPORT_URL", "")), encoding="utf-8"
-    )
-    log("written %s and %s" % (config.SITE_DIR / "index.html", config.OUT_DIR / "digest.md"))
+    # An empty file means "nothing to send": the workflow posts the message only when it has text.
+    message = digest.render_markdown(report, os.environ.get("REPORT_URL", ""))
+    (config.OUT_DIR / "digest.md").write_text(message, encoding="utf-8")
+    log("page written to %s; %s" % (config.SITE_DIR / "index.html",
+                                    "there is news to send" if message else "no news today"))
     return report
 
 
@@ -66,7 +68,7 @@ def cmd_run(args) -> int:
     today = date.today().isoformat()
     scan(conn, config.stores(), config.settings(), today)
     report = write_report(conn, today)
-    # From now on "new" and "was" in the notes are relative to this report.
+    # From now on these deals count as reported.
     digest.remember(conn, report)
     print(digest.render_text(report))
     return 0
@@ -81,26 +83,61 @@ def cmd_scan(args) -> int:
 
 
 def cmd_report(args) -> int:
+    """A preview: nothing in it counts as reported, so the next run sends it again."""
     report = write_report(db.connect(), date.today().isoformat())
     print(digest.render_text(report))
     return 0
 
 
-def cmd_find(args) -> int:
-    """Show everything a wishlist entry (or an ad-hoc pattern) matches, cheapest first."""
-    specs = [w for w in config.wishlist() if w["name"] == args.query]
-    spec = specs[0] if specs else {"name": args.query, "any": [args.query]}
+def _interest(interest_id: str) -> dict:
+    known = config.interests()
+    for interest in known:
+        if interest["id"] == interest_id:
+            return interest
+    raise SystemExit("no interest %r; there are: %s" % (interest_id, ", ".join(i["id"] for i in known)))
+
+
+def cmd_models(args) -> int:
+    """Show what each shortlisted model matches in the shops, to check its filter."""
+    interest = _interest(args.interest)
     names = {s["domain"]: s.get("name", s["domain"]) for s in config.stores()}
     in_stock = [p for p in db.products(db.connect(), list(names)) if p["available"]]
-    hits = match.find(match.Entry(spec), in_stock)
-    for hit in hits[: args.limit]:
-        was = " (was %s)" % digest.money(hit["match_was"]) if hit["match_was"] else ""
+    for model in interest.get("models", []):
+        listed = match.find(hunt.model_entry(interest, model, sized=False), in_stock)
+        print("%s: %d listings" % (model["name"], len(listed)))
+        for hit in listed:
+            print(
+                "  %7s  %-15.15s %-64.64s %s %s"
+                % (money(hit["match_price"]), names[hit["store"]], hit["title"],
+                   ",".join(match.sizes_in_stock(hit)) or "-", grams(hit.get("weight")))
+            )
+    return 0
+
+
+def cmd_review(args) -> int:
+    """List products that look like an interest and that nobody has judged yet.
+
+    Add the good ones to the interest's models, then run again with --mark to record
+    the rest as looked at.
+    """
+    interest = _interest(args.interest)
+    names = {s["domain"]: s.get("name", s["domain"]) for s in config.stores()}
+    seen = config.reviewed().get(interest["id"], set())
+    in_stock = [p for p in db.products(db.connect(), list(names)) if p["available"]]
+    waiting = hunt.unreviewed(interest, in_stock, names, seen)
+    for item in waiting[: args.limit]:
         print(
-            "%8s%s  %s  [%s | %s | %s]"
-            % (digest.money(hit["match_price"]), was, hit["title"], hit["vendor"],
-               names[hit["store"]], hit["ptype"])
+            "%7s  %-14.14s %-15.15s %-70.70s %s"
+            % (money(item["price"]), item["vendor"], item["shop"], item["title"],
+               grams(item["weight"]))
         )
-    print("%d matches in %d shops" % (len(hits), len({h["store"] for h in hits})))
+    print("%d not reviewed" % len(waiting))
+    if args.mark and waiting:
+        keys = set(seen)
+        for item in waiting:
+            domain, pid = item["key"].rsplit("|", 1)
+            keys.add((domain, int(pid)))
+        print("recorded in %s" % config.save_reviewed(interest["id"], keys))
     return 0
 
 
@@ -119,7 +156,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="deals", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("run", help="scan all shops, then write the report page and the digest")
+    p = sub.add_parser("run", help="scan all shops, write the page, and the message if there is news")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("scan", help="only refresh prices")
@@ -130,10 +167,15 @@ def main(argv=None) -> int:
     p = sub.add_parser("report", help="rebuild the page and the digest from stored prices")
     p.set_defaults(func=cmd_report)
 
-    p = sub.add_parser("find", help="list matches of a wishlist entry name or a pattern")
-    p.add_argument("query")
-    p.add_argument("--limit", type=int, default=40)
-    p.set_defaults(func=cmd_find)
+    p = sub.add_parser("models", help="show what each shortlisted model of an interest matches")
+    p.add_argument("interest")
+    p.set_defaults(func=cmd_models)
+
+    p = sub.add_parser("review", help="list look-alike products that are not judged yet")
+    p.add_argument("interest")
+    p.add_argument("--limit", type=int, default=400)
+    p.add_argument("--mark", action="store_true", help="record everything listed as looked at")
+    p.set_defaults(func=cmd_review)
 
     p = sub.add_parser("probe", help="check whether a domain has a catalogue feed")
     p.add_argument("domains", nargs="+")

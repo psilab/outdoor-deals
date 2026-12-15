@@ -3,33 +3,18 @@ from __future__ import annotations
 
 import html
 import json
-from datetime import date
 
-from .digest import grams, money, short_day
+from .digest import deal_text, size_text, weight_text
+from .words import long_day, money, plural, short_day
 
-MONTHS = [
-    "января", "февраля", "марта", "апреля", "мая", "июня",
-    "июля", "августа", "сентября", "октября", "ноября", "декабря",
-]
 # (icon, css class) per note kind. The text beside the icon carries the meaning.
-NOTE_ICONS = {"down": ("▼", "good"), "up": ("▲", "bad"), "low": ("★", "good"), "new": ("+", "plain")}
+NOTE_ICONS = {"down": ("▼", "good"), "up": ("▲", "bad"), "low": ("★", "good")}
 TABLE_VIEW_ROWS = 60
+# Models shown before the rest folds away.
+TOP_ROWS = 8
+UNREVIEWED_ROWS = 40
 
 esc = html.escape
-
-
-def plural(count: int, one: str, few: str, many: str) -> str:
-    tens, ones = count % 100, count % 10
-    if ones == 1 and tens != 11:
-        return one
-    if 2 <= ones <= 4 and not 12 <= tens <= 14:
-        return few
-    return many
-
-
-def long_day(day: str) -> str:
-    parsed = date.fromisoformat(day)
-    return "%d %s %d" % (parsed.day, MONTHS[parsed.month - 1], parsed.year)
 
 
 def _link(url: str) -> str:
@@ -99,18 +84,39 @@ def sparkline(series: list) -> str:
 
 
 def _row(index: int, row: dict) -> str:
-    was = ""
-    if row["was"]:
-        was = '<div class="was"><s>%s</s> −%d%%</div>' % (money(row["was"]), row["off"])
+    best = row["best"]
+    if row["usual"]:
+        # Our own observation, when there is one, says more than the shop's "was" price.
+        under = '<div class="was">обычно %s</div>' % money(row["usual"])
+    elif best["was"]:
+        off = round((1 - best["price"] / best["was"]) * 100)
+        under = '<div class="was"><s>%s</s> −%d%%</div>' % (money(best["was"]), off)
+    else:
+        under = ""
     meta = " · ".join(
-        esc(part) for part in (row["vendor"], row["shop"], grams(row.get("weight"))) if part
+        esc(part) for part in (best["shop"], weight_text(row), size_text(best["sizes"])) if part
     )
+    deal = ""
+    if row["deal"]:
+        deal = (
+            '<div class="deal"><span class="icon good" aria-hidden="true">★</span>%s</div>'
+            % esc(deal_text(row["deal"]))
+        )
+    why = '<div class="why">%s</div>' % esc(row["why"]) if row["why"] else ""
+    others = ""
+    if row["others"]:
+        others = '<div class="meta">Ещё: %s</div>' % " · ".join(
+            '<a href="%s" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(o["shop"]), money(o["price"]))
+            for o in row["others"]
+        )
+    series = [(point["d"], point["p"]) for point in row["series"]]
     return (
         '<li class="row"><span class="rank">%d</span>%s'
-        '<div class="what"><a href="%s" rel="noopener">%s</a><div class="meta">%s</div>%s</div>'
+        '<div class="what"><a class="name" href="%s" rel="noopener">%s</a>'
+        '<div class="meta">%s</div>%s%s%s</div>'
         '%s<div class="cost"><div class="price">%s</div>%s</div></li>'
-        % (index, _thumb(row["image"]), _link(row["url"]), esc(row["title"]), meta,
-           _notes(row["notes"]), sparkline(row["series"]), money(row["price"]), was)
+        % (index, _thumb(best["image"]), _link(best["url"]), esc(row["name"]), meta, deal, why,
+           others, sparkline(series), money(best["price"]), under)
     )
 
 
@@ -147,7 +153,7 @@ def _table_view(series: list) -> str:
     )
     return (
         '<details class="table-view"><summary>Таблица</summary><table>'
-        "<thead><tr><th>С даты</th><th class=\"num\">Цена</th><th>Товар</th><th>Магазин</th></tr></thead>"
+        "<thead><tr><th>С даты</th><th class=\"num\">Цена</th><th>Модель</th><th>Магазин</th></tr></thead>"
         "<tbody>%s</tbody></table></details>" % rows
     )
 
@@ -174,72 +180,101 @@ def _chart(index: int, section: dict) -> str:
     )
 
 
+def _folded(summary: str, items: list) -> str:
+    return (
+        '<details class="more"><summary>%s</summary><ul class="plain">%s</ul></details>'
+        % (esc(summary), "".join("<li>%s</li>" % item for item in items))
+    )
+
+
 def _section(index: int, section: dict) -> str:
-    rows = section["rows"]
+    rows = section["models"]
     out = ['<section class="card">', '<header class="head"><div>']
     out.append("<h2>%s</h2>" % esc(section["name"]))
-    limit = ""
-    if section.get("max_weight"):
-        # Says plainly that the weight limit only bites where a shop states the weight.
-        limit = " · до %s там, где вес указан" % grams(section["max_weight"])
+    wanted = " · ".join(part for part in (section["wish"], size_text(section["sizes"])) if part)
+    if wanted:
+        out.append('<p class="sub">%s</p>' % esc(wanted))
     out.append(
-        '<p class="sub">%d %s в %d %s%s</p></div>'
-        % (
-            section["total"], plural(section["total"], "вариант", "варианта", "вариантов"),
-            section["shops"], plural(section["shops"], "магазине", "магазинах", "магазинах"),
-            esc(limit),
-        )
+        '<p class="sub">В продаже %d из %d %s шорт-листа</p></div>'
+        % (len(rows), section["shortlist"],
+           plural(section["shortlist"], "модели", "моделей", "моделей"))
     )
     if rows:
         out.append(
             '<div class="stat"><div class="stat-value"><span class="from">от</span> %s</div>%s</div>'
-            % (money(rows[0]["price"]), _notes(_trend_notes(section["series"])))
+            % (money(rows[0]["best"]["price"]), _notes(_trend_notes(section["series"])))
         )
     out.append("</header>")
-    if not rows:
-        out.append('<p class="empty">Сегодня ничего подходящего в наличии.</p></section>')
-        return "".join(out)
-    out.append(_chart(index, section))
-    top = section["top"]
-    out.append('<ol class="rows">%s</ol>' % "".join(_row(i, r) for i, r in enumerate(rows[:top], 1)))
-    if len(rows) > top:
-        more = len(rows) - top
+    if rows:
+        out.append(_chart(index, section))
         out.append(
-            '<details class="more"><summary>Ещё %d %s</summary><ol class="rows">%s</ol></details>'
-            % (more, plural(more, "вариант", "варианта", "вариантов"),
-               "".join(_row(i, r) for i, r in enumerate(rows[top:], top + 1)))
+            '<ol class="rows">%s</ol>' % "".join(_row(i, r) for i, r in enumerate(rows[:TOP_ROWS], 1))
+        )
+        if len(rows) > TOP_ROWS:
+            more = len(rows) - TOP_ROWS
+            out.append(
+                '<details class="more"><summary>Ещё %d %s</summary><ol class="rows">%s</ol></details>'
+                % (more, plural(more, "модель", "модели", "моделей"),
+                   "".join(_row(i, r) for i, r in enumerate(rows[TOP_ROWS:], TOP_ROWS + 1)))
+            )
+    else:
+        out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
+    if section["no_size"]:
+        out.append(
+            _folded(
+                "Нет нужного размера: %d" % len(section["no_size"]),
+                [
+                    '<a href="%s" rel="noopener">%s</a> — %s в %s%s'
+                    % (_link(item["url"]), esc(item["name"]), money(item["price"]), esc(item["shop"]),
+                       ", есть " + esc(", ".join(item["sizes"])) if item["sizes"] else "")
+                    for item in section["no_size"]
+                ],
+            )
+        )
+    if section["absent"]:
+        out.append('<p class="quiet">Сейчас нигде нет: %s.</p>' % esc(", ".join(section["absent"])))
+    waiting = section["unreviewed"]
+    if waiting:
+        items = [
+            '<a href="%s" rel="noopener">%s</a> — %s, %s'
+            % (_link(item["url"]), esc(item["title"]), money(item["price"]), esc(item["shop"]))
+            for item in waiting[:UNREVIEWED_ROWS]
+        ]
+        if len(waiting) > UNREVIEWED_ROWS:
+            items.append("и ещё %d" % (len(waiting) - UNREVIEWED_ROWS))
+        out.append(
+            _folded(
+                "Не просмотрено: %d %s"
+                % (len(waiting), plural(len(waiting), "похожий товар", "похожих товара", "похожих товаров")),
+                items,
+            )
         )
     out.append("</section>")
     return "".join(out)
 
 
-def _changes(report: dict) -> str:
-    """What moved in the short lists since the previous report."""
-    if report["first_report"]:
-        return ""
+def _deals(report: dict) -> str:
+    """Every price that counts as a deal right now, reported before or not."""
     items = []
-    for section in report["sections"]:
-        for row in section["rows"][: section["top"]]:
-            for kind, text in row["notes"]:
-                if kind == "low":
-                    continue
-                icon, css = NOTE_ICONS[kind]
-                items.append(
-                    '<li><span class="icon %s" aria-hidden="true">%s</span>'
-                    '<span><b>%s</b> · <a href="%s" rel="noopener">%s</a> · %s, %s · %s</span></li>'
-                    % (css, icon, esc(section["name"]), _link(row["url"]), esc(row["title"]),
-                       money(row["price"]), esc(text), esc(row["shop"]))
-                )
+    for section in report["interests"]:
+        for row in section["models"]:
+            if not row["deal"]:
+                continue
+            best = row["best"]
+            items.append(
+                '<li><span class="icon good" aria-hidden="true">★</span>'
+                '<span><b>%s</b> · <a href="%s" rel="noopener">%s</a> · %s в %s · %s</span></li>'
+                % (esc(section["name"]), _link(best["url"]), esc(row["name"]), money(best["price"]),
+                   esc(best["shop"]), esc(deal_text(row["deal"])))
+            )
     if not items:
-        return '<p class="quiet">С прошлого обхода в списках ничего не изменилось.</p>'
-    return (
-        '<section class="card changes"><h2>Что изменилось</h2><ul>%s</ul></section>' % "".join(items)
-    )
+        return '<p class="quiet">Сейчас выгодных цен нет: всё из шорт-листов стоит как обычно.</p>'
+    return '<section class="card changes"><h2>Сейчас выгодно</h2><ul>%s</ul></section>' % "".join(items)
 
 
 def render(report: dict) -> str:
     shops = len(report["shop_names"])
-    charts = [section["series"] for section in report["sections"]]
+    charts = [section["series"] for section in report["interests"]]
     data = json.dumps({"charts": charts}, ensure_ascii=False).replace("<", "\\u003c")
     sub = "Обновлено %s · %d %s · %d %s в наличии" % (
         long_day(report["day"]),
@@ -254,15 +289,15 @@ def render(report: dict) -> str:
         )
     since = ""
     if report["first_day"]:
-        since = " Минимумы и графики считаются по собственным наблюдениям с %s." % long_day(
+        since = " Обычная цена и графики считаются по собственным наблюдениям с %s." % long_day(
             report["first_day"]
         )
     body = [
         "<main>",
-        '<header class="top"><h1>Аутдор-цены</h1><p class="sub">%s</p>%s</header>' % (esc(sub), stale),
-        _changes(report),
-        "".join(_section(index, section) for index, section in enumerate(report["sections"])),
-        '<footer><p>«Было» — цена, которую заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
+        '<header class="top"><h1>Аутдор-скидки</h1><p class="sub">%s</p>%s</header>' % (esc(sub), stale),
+        _deals(report),
+        "".join(_section(index, section) for index, section in enumerate(report["interests"])),
+        '<footer><p>Зачёркнутая цена — та, что заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
         % (since, esc(", ".join(report["shop_names"]))),
         "</main>",
         '<div id="float" class="tip" hidden></div>',
@@ -273,7 +308,7 @@ def render(report: dict) -> str:
         '<!DOCTYPE html>\n<html lang="ru">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta name="robots" content="noindex">\n'
-        "<title>Аутдор-цены</title>\n<style>%s</style>\n</head>\n<body>\n%s\n</body>\n</html>\n"
+        "<title>Аутдор-скидки</title>\n<style>%s</style>\n</head>\n<body>\n%s\n</body>\n</html>\n"
         % (STYLE, "\n".join(part for part in body if part))
     )
 
@@ -357,7 +392,7 @@ th { color: var(--ink-2); font-weight: 400; }
 .more .rows { margin-top: 0; }
 .row {
   display: grid; grid-template-columns: 18px 48px minmax(0, 1fr) 88px 100px; gap: 12px;
-  align-items: center; padding: 10px 0; border-top: 1px solid var(--grid);
+  align-items: start; padding: 12px 0; border-top: 1px solid var(--grid);
 }
 .row .cost { grid-column: 5; }
 .rank { color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
@@ -365,8 +400,13 @@ th { color: var(--ink-2); font-weight: 400; }
   display: block; width: 48px; height: 48px; border-radius: 8px; object-fit: contain;
   background: var(--thumb); border: 1px solid var(--border);
 }
-.what a { font-weight: 600; font-size: 14px; }
-.meta { color: var(--ink-2); font-size: 12px; margin-top: 1px; }
+.what .name { font-weight: 600; font-size: 14px; }
+.meta, .why { color: var(--ink-2); font-size: 12px; margin-top: 1px; }
+.meta a { text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
+.deal { font-size: 12px; margin-top: 3px; }
+.plain { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+.plain li { padding: 4px 0; border-top: 1px solid var(--grid); color: var(--ink-2); }
+.plain a { color: var(--ink); }
 .spark { display: block; line-height: 0; border-radius: 4px; }
 .spark path { fill: none; stroke: var(--spark); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .spark circle { fill: var(--series-1); }

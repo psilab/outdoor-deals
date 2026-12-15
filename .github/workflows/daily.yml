@@ -75,14 +75,19 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Post the digest
+      - name: Send the news
         run: |
-          gh label create digest --color 1f6feb --description "Daily price digest" --force
+          # The message is empty on a day with nothing new, and then nothing is sent.
+          if [ ! -s out/digest.md ]; then
+            echo "No news today, no message."
+            exit 0
+          fi
+          gh label create digest --color 1f6feb --description "News about deals" --force
           number=$(gh issue list --label digest --state open --limit 1 --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
-            url=$(gh issue create --title "Аутдор-цены: ежедневная сводка" --label digest \
+            url=$(gh issue create --title "Аутдор-скидки: письма по делу" --label digest \
               --assignee "$GITHUB_REPOSITORY_OWNER" \
-              --body "Каждый день сюда добавляется комментарий со сводкой цен. Полный отчёт с графиками: $REPORT_URL")
+              --body "Сюда добавляется комментарий, когда появляется настоящая скидка. Вся картина с графиками: $REPORT_URL")
             number=${url##*/}
           fi
           gh issue comment "$number" --body-file out/digest.md

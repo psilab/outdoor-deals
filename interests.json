@@ -1,0 +1,171 @@
+[
+  {
+    "id": "rain-jacket",
+    "name": "Дождевик",
+    "wish": "Мужская дождевая куртка: лёгкая и недорогая",
+    "gender": "men",
+    "sizes": ["M"],
+    "candidates": {
+      "any": ["rain", "waterproof", "hard ?shell", "shell jacket", "\\b[23](\\.5)? ?l(ayer)?\\b", "gore-?tex", "pertex", "h2no", "dryvent", "futurelight"],
+      "all": ["\\b(jackets?|coats?|raincoats?|anoraks?|parkas?|smocks?|shell)\\b"],
+      "none": [
+        "insulated", "\\bdown\\b", "puffer", "soft ?shell", "fleece", "\\bvest\\b", "\\bpants?\\b", "trousers",
+        "\\bbibs?\\b", "poncho", "\\bski\\b", "snow", "\\bdog\\b", "cover\\b", "\\b(re)?proof(er|ing)?\\b|\\bwash\\b|repair",
+        "camo", "surplus", "army|usgi|military|air force|ecwcs", "oilskin", "cycl(e|ing)|\\bbike\\b|\\bmtb\\b",
+        "golf", "sailing|fishing|wading|hunting", "hi-?vi[sz]", "motorcycle", "\\bbags?\\b|backpack|\\bpack\\b",
+        "\\btent\\b|sleeping|\\bboots?\\b|shoes?\\b|gloves?|mitts?|\\bhat\\b|\\bcap\\b|\\bcases?\\b|overpants",
+        "vintage|\\bpvc\\b|rubberi[sz]ed|wind ?(jacket|breaker|shell|proof)"
+      ],
+      "not_shops": ["www.armyandoutdoors.co.nz", "actionoutdoors.kiwi"],
+      "min_price": 40
+    },
+    "models": [
+      {
+        "name": "Kathmandu Pocket-it",
+        "why": "Самый дешёвый нормальный дождевик: два слоя, складывается в собственный карман. Для города и коротких вылазок.",
+        "brands": ["Kathmandu"],
+        "all": ["pocket-?it", "rain jacket"]
+      },
+      {
+        "name": "Kathmandu Trailhead Stretch 2.5L",
+        "why": "Тянущаяся 2,5-слойная мембрана: удобнее и надёжнее Pocket-it, годится для походов.",
+        "brands": ["Kathmandu"],
+        "all": ["trailhead stretch", "rain jacket"],
+        "none": ["\\bteam\\b", "coast to coast"]
+      },
+      {
+        "name": "Kathmandu Seeker 2.5L",
+        "why": "Ещё один 2,5-слойный дождевик Kathmandu; имеет смысл, когда он дешевле Trailhead Stretch.",
+        "brands": ["Kathmandu"],
+        "all": ["seeker", "rain jacket"]
+      },
+      {
+        "name": "Mac in a Sac Origin",
+        "why": "Простой упаковываемый дождевик «на всякий случай»: дёшево, но дышит хуже остальных.",
+        "brands": ["Mac in a Sac", "Mac-in-a-Sac"],
+        "all": ["origin|adult rain jacket"],
+        "none": ["\\bmini\\b", "pants"]
+      },
+      {
+        "name": "Marmot PreCip Eco",
+        "why": "Классика недорогих походных дождевиков: 2,5 слоя, вентиляция подмышками.",
+        "brands": ["Marmot"],
+        "all": ["precip eco"],
+        "none": ["\\bpro\\b", "pants?\\b"]
+      },
+      {
+        "name": "Marmot PreCip Pro",
+        "why": "Старшие версии PreCip — Eco Pro и Evo Pro. Обычно заметно дороже базовой, интересны со скидкой.",
+        "brands": ["Marmot"],
+        "all": ["precip e[cv]o pro"],
+        "none": ["pants?\\b"]
+      },
+      {
+        "name": "Marmot Superalloy",
+        "why": "Сверхлёгкий 2,5-слойный дождевик для бега и лёгких походов.",
+        "brands": ["Marmot"],
+        "all": ["superalloy", "jacket"],
+        "none": ["pants?\\b"]
+      },
+      {
+        "name": "Rab Downpour Eco",
+        "why": "Походный 2,5-слойный Pertex Shield с вентиляцией подмышками.",
+        "all": ["downpour eco", "jacket"],
+        "none": ["\\bplus\\b", "pants?\\b"]
+      },
+      {
+        "name": "Rab Downpour",
+        "why": "Базовый походный дождевик Rab, 2,5 слоя. Чуть тяжелее Downpour Eco.",
+        "all": ["downpour", "jacket"],
+        "none": ["^downpour jacket", "\\beco\\b", "\\bplus\\b", "mountain", "trail", "pants?\\b"]
+      },
+      {
+        "name": "Rab Downpour (прошлая версия)",
+        "why": "Прежнее поколение Downpour: те же 2,5 слоя, распродаётся остатками.",
+        "all": ["^downpour jacket"]
+      },
+      {
+        "name": "Rab Downpour Trail Light",
+        "why": "Облегчённая версия Downpour: вдвое легче базовой.",
+        "all": ["downpour trail light"]
+      },
+      {
+        "name": "Rab Phantom",
+        "why": "Ультралёгкий беговой дождевик: минимум веса ценой прочности.",
+        "all": ["phantom waterproof jacket"]
+      },
+      {
+        "name": "Rab Phantom Pull-On",
+        "why": "Самый лёгкий в списке: беговой анорак, надевается через голову.",
+        "all": ["phantom pull-?on"]
+      },
+      {
+        "name": "Rab Spark",
+        "why": "Лёгкий 2,5-слойный дождевик Rab из прошлых коллекций.",
+        "brands": ["Rab", "Outfitters Store"],
+        "all": ["\\bspark jacket"]
+      },
+      {
+        "name": "Montane Minimus Lite",
+        "why": "Лёгкий Pertex Shield для походов налегке и бега.",
+        "brands": ["Montane"],
+        "all": ["minimus lite", "jacket"]
+      },
+      {
+        "name": "Outdoor Research Helium Rain",
+        "why": "Эталон ультралёгких дождевиков: Pertex Shield, убирается в карман.",
+        "weight": 180,
+        "brands": ["Outdoor Research"],
+        "all": ["helium", "rain", "jacket"],
+        "none": ["pants?\\b"]
+      },
+      {
+        "name": "Patagonia Torrentshell 3L",
+        "why": "Три слоя: самый долговечный в списке, но и один из самых тяжёлых.",
+        "weight": 400,
+        "brands": ["Patagonia"],
+        "all": ["torrentshell", "jacket"],
+        "none": ["pants?\\b", "pullover"]
+      },
+      {
+        "name": "Salomon Bonatti Waterproof",
+        "why": "Лёгкий беговой дождевик Salomon, 2,5 слоя.",
+        "brands": ["Salomon"],
+        "all": ["bonatti", "waterproof"],
+        "none": ["\\bpro\\b", "trail", "s/lab"]
+      },
+      {
+        "name": "Salomon Bonatti Trail",
+        "why": "Облегчённая беговая версия Bonatti.",
+        "brands": ["Salomon"],
+        "all": ["bonatti trail"]
+      },
+      {
+        "name": "Outdoor Research Stratoburst Stretch",
+        "why": "Тянущийся 2,5-слойный дождевик с вентиляцией подмышками.",
+        "brands": ["Outdoor Research"],
+        "all": ["stratoburst", "jacket"]
+      },
+      {
+        "name": "Salomon Outerpath 2.5L",
+        "why": "Походный 2,5-слойный дождевик Salomon.",
+        "brands": ["Salomon"],
+        "all": ["outerpath 2\\.5l"],
+        "none": ["\\bpro\\b"]
+      },
+      {
+        "name": "The North Face Antora",
+        "why": "Простой двухслойный дождевик на каждый день.",
+        "brands": ["The North Face"],
+        "all": ["antora", "jacket"],
+        "none": ["hoodie"]
+      },
+      {
+        "name": "Picture Abstral+ 2.5L",
+        "why": "2,5-слойная мембранная куртка от Picture.",
+        "brands": ["Picture"],
+        "all": ["abstral"]
+      }
+    ]
+  }
+]

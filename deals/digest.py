@@ -1,122 +1,51 @@
-"""Works out what to report for each wishlist entry, and renders the short digests."""
+"""Assembles the daily report, and renders the message sent when it holds news."""
 from __future__ import annotations
 
-import json
 from datetime import date
 
-from . import db, match, trend
+from . import db, hunt
+from .words import grams, money, plural, short_day
 
-STATE_KEY = "last_digest"
-# What each entry was asking for at the last run, to notice when its filter changes.
-SPECS_KEY = "entry_specs"
-# Rows kept per entry for the report page. The short digest shows the entry's "top" of them.
-PAGE_ROWS = 12
-
-
-def money(value) -> str:
-    if value is None:
-        return ""
-    return "$%d" % value if float(value).is_integer() else "$%.2f" % value
+# What each model's filter was at the last run, to notice when it changes.
+SPECS_KEY = "hunt_specs"
+# Deals already reported: {model key: {"price", "day" it last held}}.
+ANNOUNCED_KEY = "hunt_announced"
+# Interests whose opening overview has been sent.
+STARTED_KEY = "hunt_started"
+FORGET_AFTER_DAYS = 90
+MAIL_ROWS = 20
 
 
-def grams(value) -> str:
-    if not value:
-        return ""
-    if value < 1000:
-        return "%d г" % value
-    return ("%.2f" % (value / 1000)).rstrip("0").rstrip(".").replace(".", ",") + " кг"
-
-
-def short_day(day: str) -> str:
-    return date.fromisoformat(day).strftime("%d.%m")
-
-
-def _notes(hit: dict, previous, log: list) -> list:
-    """(kind, text) remarks for one row. previous is None when there is nothing to compare to."""
-    notes = []
-    key = "%s|%s" % (hit["store"], hit["pid"])
-    if previous is not None:
-        if key not in previous:
-            notes.append(("new", "новое в списке"))
-        elif hit["match_price"] < previous[key]:
-            notes.append(("down", "было %s" % money(previous[key])))
-        elif hit["match_price"] > previous[key]:
-            notes.append(("up", "было %s" % money(previous[key])))
-    prices = [row["price"] for row in log if row["price"] is not None]
-    if prices and max(prices) > min(prices) and hit["price"] <= min(prices):
-        notes.append(("low", "минимум с %s" % short_day(log[0]["day"])))
-    return notes
-
-
-def _fingerprint(spec: dict) -> str:
-    """Changes whenever the entry would match different products. "top" only trims the list."""
-    asked = {key: value for key, value in spec.items() if key != "top"}
-    return json.dumps(asked, sort_keys=True, ensure_ascii=False)
-
-
-def remember(conn, report: dict) -> None:
-    """Make this report the one the next day's notes and charts are compared against."""
-    db.set_state(conn, STATE_KEY, report["signature"])
-    db.set_state(conn, SPECS_KEY, report["specs"])
-
-
-def build(conn, wishlist: list, stores: list, today: str) -> dict:
-    """Today's report. Also records each entry's cheapest match for the day."""
+def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dict:
+    """Today's report. Also records each model's best price for the day."""
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
-    current = [p for p in everything if p["available"]]
-    previous_all = db.get_state(conn, STATE_KEY)
     known_specs = db.get_state(conn, SPECS_KEY, {})
-    sections, signature, specs = [], {}, {}
+    announced = db.get_state(conn, ANNOUNCED_KEY, {})
+    started = db.get_state(conn, STARTED_KEY, [])
+    sections, specs, holding = [], {}, {}
 
-    for spec in wishlist:
-        entry = match.Entry(spec)
-        hits = match.find(entry, current)
-        # An entry added since the last report has nothing to compare to either.
-        previous = (previous_all or {}).get(entry.name)
-        specs[entry.name] = _fingerprint(spec)
-        if known_specs.get(entry.name) != specs[entry.name]:
-            # The filter changed, so yesterday's list and the stored daily minimums answer
-            # a different question. No "new" notes today, and the chart is rebuilt from
-            # the price logs with the filter as it is now.
-            previous = None
-            db.forget_entry_days(conn, entry.name)
-        rows = []
-        for hit in hits[: max(entry.top, PAGE_ROWS)]:
-            log = db.history(conn, hit["store"], hit["pid"])
-            was = hit["match_was"]
-            rows.append(
-                {
-                    "key": "%s|%s" % (hit["store"], hit["pid"]),
-                    "title": hit["title"],
-                    "vendor": hit["vendor"],
-                    "shop": names.get(hit["store"], hit["store"]),
-                    "url": hit["url"],
-                    "image": hit["image"],
-                    "weight": hit.get("weight"),
-                    "price": hit["match_price"],
-                    "was": was,
-                    "off": round((1 - hit["match_price"] / was) * 100) if was else None,
-                    "notes": _notes(hit, previous, log),
-                    "series": trend.product_series(log, today),
-                }
-            )
-        signature[entry.name] = {row["key"]: row["price"] for row in rows}
-        best = rows[0] if rows else {}
-        db.save_entry_day(
-            conn, entry.name, today, best.get("price"), best.get("title"), best.get("shop")
-        )
-        sections.append(
-            {
-                "name": entry.name,
-                "rows": rows,
-                "top": entry.top,
-                "max_weight": entry.max_weight,
-                "total": len(hits),
-                "shops": len({h["store"] for h in hits}),
-                "series": trend.entry_series(conn, entry, everything, names, today),
-            }
-        )
+    for interest in interests:
+        seen = (reviewed or {}).get(interest["id"], set())
+        section = hunt.survey(conn, interest, everything, names, today, seen, known_specs)
+        specs.update(section.pop("specs"))
+        # The first message about an interest shows the whole shortlist, not only the deals.
+        section["starter"] = interest["id"] not in started and bool(section["models"])
+        for row in section["models"]:
+            row["news"] = False
+            if row["deal"]:
+                before = announced.get(row["key"])
+                row["news"] = hunt.is_news(row["best"]["price"], before, today)
+                price = row["best"]["price"] if row["news"] else before["price"]
+                holding[row["key"]] = {"price": price, "day": today}
+        sections.append(section)
+
+    # A deal that stopped holding stays on record, so a day out of stock does not make it
+    # news again the moment it returns.
+    for key, record in announced.items():
+        age = (date.fromisoformat(today) - date.fromisoformat(record["day"])).days
+        if key not in holding and age <= FORGET_AFTER_DAYS:
+            holding[key] = record
 
     scans = db.last_scans(conn)
     stale = []
@@ -129,84 +58,182 @@ def build(conn, wishlist: list, stores: list, today: str) -> dict:
     return {
         "day": today,
         "first_day": db.first_day(conn),
-        "sections": sections,
-        "signature": signature,
-        "specs": specs,
-        "first_report": previous_all is None,
+        "interests": sections,
+        "news": any(s["starter"] or any(row["news"] for row in s["models"]) for s in sections),
         "shop_names": sorted(names.values(), key=str.lower),
-        "products": len(current),
+        "products": sum(1 for p in everything if p["available"]),
         "stale": stale,
+        "state": {
+            SPECS_KEY: specs,
+            ANNOUNCED_KEY: holding,
+            STARTED_KEY: sorted(set(started) | {s["id"] for s in sections if s["starter"]}),
+        },
     }
 
 
-def subject(report: dict) -> str:
-    parts = ["Аутдор-цены %s" % short_day(report["day"])]
-    for section in report["sections"][:3]:
-        if section["rows"]:
-            best = section["rows"][0]
-            parts.append("%s от %s (%s)" % (section["name"], money(best["price"]), best["shop"]))
-    return " · ".join(parts)
+def remember(conn, report: dict) -> None:
+    """Count this report as sent: its deals are reported, its filters are the known ones."""
+    for key, value in report["state"].items():
+        db.set_state(conn, key, value)
+
+
+def deal_text(deal: dict) -> str:
+    """Why the price is a deal, in one phrase per reason."""
+    parts = []
+    for reason in deal["reasons"]:
+        if reason["kind"] == "drop":
+            parts.append(
+                "на %d%% ниже обычной цены: %s по наблюдениям за %d %s"
+                % (reason["pct"], money(reason["usual"]), reason["days"],
+                   plural(reason["days"], "день", "дня", "дней"))
+            )
+        elif reason["kind"] == "gap":
+            parts.append(
+                "на %d%% дешевле, чем в других магазинах: %s %s"
+                % (reason["pct"], reason["shop"], money(reason["next"]))
+            )
+        else:
+            parts.append(
+                "магазин заявляет скидку %d%% от %s, своей истории цен пока нет"
+                % (reason["pct"], money(reason["was"]))
+            )
+    return "; ".join(parts)
+
+
+def weight_text(row: dict) -> str:
+    """The weight, marked as approximate when no shop states it."""
+    if not row["weight"]:
+        return ""
+    return grams(row["weight"]) if row["weight_stated"] else "≈" + grams(row["weight"])
+
+
+def size_text(sizes: list) -> str:
+    return "размер " + ", ".join(sizes) if sizes else ""
 
 
 def render_text(report: dict) -> str:
-    lines = [subject(report), ""]
-    for section in report["sections"]:
+    """The whole picture as plain text, for the run log."""
+    quiet = "" if report["news"] else " (новостей нет)"
+    lines = ["Аутдор-скидки %s%s" % (short_day(report["day"]), quiet), ""]
+    for section in report["interests"]:
         lines.append(
-            "%s: %d вариантов в %d магазинах" % (section["name"], section["total"], section["shops"])
+            "%s: в продаже %d из %d моделей шорт-листа, без нужного размера %d, не просмотрено %d"
+            % (section["name"], len(section["models"]), section["shortlist"],
+               len(section["no_size"]), len(section["unreviewed"]))
         )
-        if not section["rows"]:
-            lines.append("  ничего не найдено")
-        for index, row in enumerate(section["rows"][: section["top"]], 1):
-            was = " (было %s, -%d%%)" % (money(row["was"]), row["off"]) if row["was"] else ""
-            notes = "".join("  [%s]" % text for _, text in row["notes"])
-            lines.append("  %d. %s%s  %s%s" % (index, money(row["price"]), was, row["title"], notes))
-            where = " · ".join(part for part in (row["shop"], grams(row.get("weight"))) if part)
-            lines.append("     %s | %s" % (where, row["url"]))
+        for row in section["models"]:
+            best = row["best"]
+            mark = ""
+            if row["deal"]:
+                mark = ("  ★ " if row["news"] else "  · ") + deal_text(row["deal"])
+            others = "".join("; %s %s" % (o["shop"], money(o["price"])) for o in row["others"])
+            lines.append(
+                "  %6s  %s [%s%s]%s" % (money(best["price"]), row["name"], best["shop"], others, mark)
+            )
+        for item in section["no_size"]:
+            lines.append(
+                "       -  %s: нет нужного размера (%s в %s, есть %s)"
+                % (item["name"], money(item["price"]), item["shop"], ", ".join(item["sizes"]) or "?")
+            )
         lines.append("")
     if report["stale"]:
         lines.append("Не обновились сегодня: " + ", ".join(report["stale"]))
     return "\n".join(lines).rstrip() + "\n"
 
 
-NOTE_MARKS = {"new": "новое:", "down": "↓", "up": "↑", "low": "★"}
-
-
 def _cell(text: str) -> str:
-    """Text made safe for a Markdown table cell."""
+    """Text made safe for Markdown, table cells included."""
     for char in "\\|[]*_`<>":
         text = text.replace(char, "\\" + char)
     return " ".join(text.split())
 
 
-def render_markdown(report: dict, report_url: str = "") -> str:
-    """The short daily digest, posted as a GitHub issue comment."""
-    out = ["## Аутдор-цены, %s" % short_day(report["day"]), ""]
-    if report_url:
-        out += ["Полный отчёт с графиками: %s" % report_url, ""]
-    for section in report["sections"]:
-        rows = section["rows"][: section["top"]]
-        if not rows:
-            out += ["### %s" % _cell(section["name"]), "", "Сегодня ничего не найдено.", ""]
-            continue
+def _others(row: dict, limit: int = 2) -> str:
+    shown = ["%s %s" % (_cell(o["shop"]), money(o["price"])) for o in row["others"][:limit]]
+    if len(row["others"]) > limit:
+        shown.append("и ещё %d" % (len(row["others"]) - limit))
+    return ", ".join(shown)
+
+
+def _overview(section: dict) -> list:
+    """The opening message about an interest: its whole shortlist as it stands today."""
+    out = [
+        "| | Модель | Вес | Цена | Где | В других магазинах | Чем выгодно |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for index, row in enumerate(section["models"][:MAIL_ROWS], 1):
+        best = row["best"]
+        why_now = _cell(deal_text(row["deal"])) if row["deal"] else ""
+        out.append(
+            "| %d | [%s](%s) | %s | **%s** | %s | %s | %s |"
+            % (index, _cell(row["name"]), best["url"], weight_text(row), money(best["price"]),
+               _cell(best["shop"]), _others(row), why_now)
+        )
+    out.append("")
+    if section["no_size"]:
         out += [
-            "### %s: от %s в %s"
-            % (_cell(section["name"]), money(rows[0]["price"]), _cell(rows[0]["shop"])),
+            "Без нужного размера: "
+            + "; ".join(
+                "%s (%s в %s)" % (_cell(item["name"]), money(item["price"]), _cell(item["shop"]))
+                for item in section["no_size"]
+            )
+            + ".",
             "",
-            "| | Товар | Вес | Магазин | Цена | Было | |",
-            "|---|---|---|---|---|---|---|",
         ]
-        for index, row in enumerate(rows, 1):
-            was = "~~%s~~ −%d%%" % (money(row["was"]), row["off"]) if row["was"] else ""
-            notes = ", ".join(
-                "%s %s" % (NOTE_MARKS[kind], text) if kind != "new" else text
-                for kind, text in row["notes"]
-            )
-            out.append(
-                "| %d | [%s](%s) | %s | %s | **%s** | %s | %s |"
-                % (index, _cell(row["title"]), row["url"], grams(row.get("weight")),
-                   _cell(row["shop"]), money(row["price"]), was, notes)
-            )
-        out.append("")
+    return out
+
+
+def _fresh(rows: list) -> list:
+    out = []
+    for row in rows:
+        best = row["best"]
+        facts = ", ".join(part for part in (weight_text(row), size_text(best["sizes"])) if part)
+        out.append(
+            "- **[%s](%s) — %s** в %s%s  "
+            % (_cell(row["name"]), best["url"], money(best["price"]), _cell(best["shop"]),
+               " · " + facts if facts else "")
+        )
+        reason = _cell(deal_text(row["deal"]))
+        out.append("  %s%s." % (reason[0].upper(), reason[1:]))
+        if row["why"]:
+            out.append("  %s" % _cell(row["why"]))
+    out.append("")
+    return out
+
+
+def render_markdown(report: dict, report_url: str = "") -> str:
+    """The message for the day, or an empty string when nothing in it would be news."""
+    if not report["news"]:
+        return ""
+    out = ["## Аутдор-скидки, %s" % short_day(report["day"]), ""]
+    for section in report["interests"]:
+        fresh = [row for row in section["models"] if row["news"]]
+        wanted = " · ".join(
+            part for part in (_cell(section["wish"]), size_text(section["sizes"])) if part
+        )
+        if section["starter"]:
+            out += ["### %s: что есть сейчас" % _cell(section["name"]), ""]
+            if wanted:
+                out += [wanted, ""]
+            out += _overview(section)
+        elif fresh:
+            count = len(fresh)
+            out += [
+                "### %s: %d %s"
+                % (_cell(section["name"]), count,
+                   plural(count, "новая скидка", "новые скидки", "новых скидок")),
+                "",
+            ]
+            out += _fresh(fresh)
+    waiting = sum(len(section["unreviewed"]) for section in report["interests"])
+    if waiting:
+        out += [
+            "Не просмотрено: %d %s в магазинах, похожих на то, что ты ищешь."
+            % (waiting, plural(waiting, "новый товар", "новых товара", "новых товаров")),
+            "",
+        ]
     if report["stale"]:
         out += ["Не обновились сегодня: %s" % _cell(", ".join(report["stale"])), ""]
+    if report_url:
+        out += ["Вся картина с графиками: %s" % report_url, ""]
     return "\n".join(out).rstrip() + "\n"
