@@ -6,7 +6,7 @@
 - Отчёт с графиками: https://psilab.github.io/outdoor-deals/
 - Короткая сводка приходит комментарием в issue с меткой `digest`, а оттуда письмом от GitHub.
 
-Всё работает в GitHub Actions (`.github/workflows/daily.yml`), запуск около 06:00 по новозеландскому
+Всё работает в GitHub Actions (`.github/workflows/daily.yml`), запуск около 05:40 по новозеландскому
 времени. Код на стандартной библиотеке Python, зависимостей нет.
 
 ## Настройка
