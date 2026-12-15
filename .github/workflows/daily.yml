@@ -1,0 +1,86 @@
+name: Daily prices
+
+on:
+  schedule:
+    - cron: "0 17 * * *" # 06:00 in New Zealand in summer, 05:00 in winter
+  workflow_dispatch:
+
+permissions:
+  contents: write # the price history is kept as a release asset
+  issues: write # the short digest is posted as an issue comment
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-prices
+  cancel-in-progress: false
+
+env:
+  TZ: Pacific/Auckland # "today" means the New Zealand date
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the report address
+        run: echo "REPORT_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+
+      # A lookup that fails for any reason other than "not there yet" stops the run:
+      # starting from an empty database would overwrite the stored history.
+      - name: Restore the price history
+        run: |
+          mkdir -p data
+          if assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/data" --jq '.assets[].name' 2>&1); then
+            if grep -qx "deals.sqlite.gz" <<<"$assets"; then
+              gh release download data --pattern deals.sqlite.gz --dir data
+              gunzip data/deals.sqlite.gz
+            else
+              echo "The release has no database yet: starting a new one."
+            fi
+          elif grep -q "Not Found" <<<"$assets"; then
+            echo "No price history yet: starting a new database."
+          else
+            echo "$assets"
+            exit 1
+          fi
+
+      - name: Scan the shops and build the report
+        run: python3 -m deals run
+
+      - name: Save the price history
+        run: |
+          gzip -k data/deals.sqlite
+          monthly="data/deals-$(date +%Y-%m).sqlite.gz"
+          cp data/deals.sqlite.gz "$monthly"
+          gh release view data >/dev/null 2>&1 || gh release create data \
+            --title "Price history" \
+            --notes "SQLite database with the price history. deals.sqlite.gz is replaced on every run; the dated copies are monthly backups."
+          gh release upload data data/deals.sqlite.gz "$monthly" --clobber
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Post the digest
+        run: |
+          gh label create digest --color 1f6feb --description "Daily price digest" --force
+          number=$(gh issue list --label digest --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            url=$(gh issue create --title "Аутдор-цены: ежедневная сводка" --label digest \
+              --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --body "Каждый день сюда добавляется комментарий со сводкой цен. Полный отчёт с графиками: $REPORT_URL")
+            number=${url##*/}
+          fi
+          gh issue comment "$number" --body-file out/digest.md

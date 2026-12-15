@@ -1,6 +1,6 @@
 import unittest
 
-from deals import db, digest, match, shopify
+from deals import db, digest, match, page, shopify, trend
 
 STORES = [{"name": "Shop A", "domain": "a.example"}, {"name": "Shop B", "domain": "b.example"}]
 
@@ -85,8 +85,11 @@ class DigestTest(unittest.TestCase):
     def scan(self, day, *items):
         return db.save_scan(self.conn, "a.example", list(items), day)
 
-    def report(self, day):
-        return digest.build(self.conn, [RAIN], STORES, day)
+    def report(self, day, wishlist=(RAIN,)):
+        return digest.build(self.conn, list(wishlist), STORES, day)
+
+    def remember(self, report):
+        db.set_state(self.conn, digest.STATE_KEY, report["signature"])
 
     def test_history_only_records_changes(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250))
@@ -94,25 +97,30 @@ class DigestTest(unittest.TestCase):
         self.assertEqual((stats["new"], stats["changed"]), (0, 0))
         self.assertEqual(len(db.history(self.conn, "a.example", 1)), 1)
 
-    def test_first_digest_counts_as_changed_and_has_no_notes(self):
+    def test_first_report_has_no_notes(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250))
         report = self.report("2026-01-01")
-        self.assertTrue(report["changed"])
+        self.assertTrue(report["first_report"])
         self.assertEqual(report["sections"][0]["rows"][0]["notes"], [])
 
     def test_price_drop_new_entry_and_low_are_flagged(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250))
-        db.set_state(self.conn, digest.STATE_KEY, self.report("2026-01-01")["signature"])
-
-        self.assertFalse(self.report("2026-01-01")["changed"])
+        self.remember(self.report("2026-01-01"))
 
         self.scan("2026-01-02", product(1, "Rain Jacket", 200, "250"), product(2, "Waterproof Jacket", 300))
         report = self.report("2026-01-02")
         first, second = report["sections"][0]["rows"]
-        self.assertTrue(report["changed"])
+        self.assertFalse(report["first_report"])
         self.assertEqual([kind for kind, _ in first["notes"]], ["down", "low"])
         self.assertEqual(first["off"], 20)
         self.assertEqual([kind for kind, _ in second["notes"]], ["new"])
+
+    def test_entry_added_later_starts_without_new_notes(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250), product(2, "Trail Tent", 500))
+        self.remember(self.report("2026-01-01"))
+        tent = {"name": "Tent", "any": ["tent"]}
+        report = self.report("2026-01-02", wishlist=(RAIN, tent))
+        self.assertEqual(report["sections"][1]["rows"][0]["notes"], [])
 
     def test_product_leaving_the_catalogue_drops_out(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250), product(2, "Rain Jacket Two", 300))
@@ -126,11 +134,95 @@ class DigestTest(unittest.TestCase):
         stale = self.report("2026-01-02")["stale"]
         self.assertEqual(stale, ["Shop A (данные от 01.01)", "Shop B (нет данных)"])
 
-    def test_renders(self):
-        self.scan("2026-01-01", product(1, "Rain Jacket <XT>", 249.99, "300"))
-        report = self.report("2026-01-01")
-        self.assertIn("Rain Jacket &lt;XT&gt;", digest.render_html(report))
-        self.assertIn("$249.99 (было $300, -17%)", digest.render_text(report))
+    def test_markdown_digest_escapes_titles(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket | <XT>", 249.99, "300"))
+        text = digest.render_markdown(self.report("2026-01-01"), "https://example.test/")
+        self.assertIn("https://example.test/", text)
+        self.assertIn("[Rain Jacket \\| \\<XT\\>](https://a.example/products/p1)", text)
+        self.assertIn("**$249.99** | ~~$300~~ −17%", text)
+
+
+class TrendTest(unittest.TestCase):
+    def setUp(self):
+        self.conn = db.connect(":memory:")
+
+    def scan(self, day, *items):
+        db.save_scan(self.conn, "a.example", list(items), day)
+
+    def series(self, day, spec=RAIN):
+        report = digest.build(self.conn, [spec], STORES, day)
+        return [(p["d"], p["p"]) for p in report["sections"][0]["series"]]
+
+    def test_product_series_carries_prices_forward_and_marks_gaps(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250))
+        self.scan("2026-01-03", product(1, "Rain Jacket", 250, available=False))
+        self.scan("2026-01-04", product(1, "Rain Jacket", 200))
+        log = db.history(self.conn, "a.example", 1)
+        self.assertEqual(
+            trend.product_series(log, "2026-01-05"),
+            [("2026-01-01", 250.0), ("2026-01-02", 250.0), ("2026-01-03", None),
+             ("2026-01-04", 200.0), ("2026-01-05", 200.0)],
+        )
+
+    def test_entry_series_uses_reports_and_keeps_the_last_one_on_skipped_days(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250))
+        self.series("2026-01-01")
+        self.scan("2026-01-03", product(1, "Rain Jacket", 200))
+        self.assertEqual(
+            self.series("2026-01-03"),
+            [("2026-01-01", 250.0), ("2026-01-02", 250.0), ("2026-01-03", 200.0)],
+        )
+
+    def test_entry_added_later_gets_its_past_rebuilt_from_price_logs(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250), product(2, "Storm Rain Jacket", 300))
+        self.scan("2026-01-02", product(1, "Rain Jacket", 250, available=False), product(2, "Storm Rain Jacket", 300))
+        self.scan("2026-01-03", product(1, "Rain Jacket", 220), product(2, "Storm Rain Jacket", 300))
+        self.assertEqual(
+            self.series("2026-01-03"),
+            [("2026-01-01", 250.0), ("2026-01-02", 300.0), ("2026-01-03", 220.0)],
+        )
+
+    def test_rebuilt_days_respect_the_price_range(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 50), product(2, "Storm Rain Jacket", 300))
+        self.scan("2026-01-02", product(1, "Rain Jacket", 50), product(2, "Storm Rain Jacket", 300))
+        self.assertEqual(self.series("2026-01-02", dict(RAIN, min_price=60))[0], ("2026-01-01", 300.0))
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        self.conn = db.connect(":memory:")
+
+    def render(self, day):
+        return page.render(digest.build(self.conn, [RAIN], STORES, day))
+
+    def test_first_day_shows_the_list_and_an_empty_state_instead_of_charts(self):
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket <XT>", 249.99, "300")], "2026-01-01")
+        html = self.render("2026-01-01")
+        self.assertIn("Rain Jacket &lt;XT&gt;", html)
+        self.assertIn("История цен копится с 01.01", html)
+        self.assertNotIn('class="plot"', html)
+        self.assertNotIn('class="spark"', html)
+
+    def test_second_day_adds_the_chart_its_table_view_and_sparklines(self):
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket", 250)], "2026-01-01")
+        self.render("2026-01-01")
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket", 200, "250")], "2026-01-02")
+        html = self.render("2026-01-02")
+        self.assertIn('class="plot" data-chart="0"', html)
+        self.assertIn("на $50 дешевле, чем вчера", html)
+        self.assertIn("<td>02.01</td><td class=\"num\">$200</td>", html)
+        self.assertIn("С 01.01: от $200 до $250", html)
+
+    def test_page_data_cannot_close_its_script_tag(self):
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket </script>", 250)], "2026-01-01")
+        self.render("2026-01-01")
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket </script>", 200)], "2026-01-02")
+        html = self.render("2026-01-02")
+        self.assertIn("Rain Jacket \\u003c/script>", html)
+
+    def test_plural(self):
+        words = [page.plural(n, "вариант", "варианта", "вариантов") for n in (1, 3, 5, 11, 22, 112)]
+        self.assertEqual(words, ["вариант", "варианта", "вариантов", "вариантов", "варианта", "вариантов"])
 
 
 if __name__ == "__main__":

@@ -96,34 +96,40 @@ class Entry:
                 return True
         return False
 
-    def price_for(self, product: dict):
-        """Cheapest in-stock variant that fits, as (price, was) or None if no match."""
+    def matches(self, product: dict) -> bool:
+        """Is this the kind of product asked for? Says nothing about stock, size or price."""
         title = _clean(product["title"])
         rest = _clean("%s | %s" % (product["ptype"], " | ".join(product["tags"])))
         text = "%s | %s" % (title, rest)
 
         if self.any and not any(rx.search(text) for rx in self.any):
-            return None
+            return False
         if not all(rx.search(text) for rx in self.all):
-            return None
+            return False
         if any(rx.search(text) for rx in self.none):
-            return None
+            return False
         if not self.kids and KIDS.search(text):
-            return None
+            return False
         if self.brands:
             vendor, low_title = product["vendor"].lower(), title.lower()
             if not any(b == vendor or b in low_title for b in self.brands):
-                return None
-        if self._wrong_gender(title, rest):
-            return None
+                return False
+        return not self._wrong_gender(title, rest)
 
+    def in_price_range(self, price: float) -> bool:
+        if self.min_price is not None and price < self.min_price:
+            return False
+        return self.max_price is None or price <= self.max_price
+
+    def price_for(self, product: dict):
+        """Cheapest in-stock variant that fits, as (price, was) or None if no match."""
+        if not self.matches(product):
+            return None
         fitting = [v for v in product["variants"] if self._variant_fits(v)]
         if not fitting:
             return None
         best = min(fitting, key=lambda v: v["p"])
-        if self.min_price is not None and best["p"] < self.min_price:
-            return None
-        if self.max_price is not None and best["p"] > self.max_price:
+        if not self.in_price_range(best["p"]):
             return None
         return best["p"], best["c"]
 

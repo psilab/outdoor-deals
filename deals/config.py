@@ -6,21 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "out"
+SITE_DIR = ROOT / "site"
 DB_PATH = DATA_DIR / "deals.sqlite"
 
 DEFAULT_SETTINGS = {
-    # "changes": mail only when a wishlist's top list changed; "daily": mail every run.
-    "notify": "changes",
     # Seconds between any two requests. All Shopify shops share one rate limit per IP.
     "request_delay": 5.0,
-    "email": {
-        "to": "",
-        "from": "",
-        "smtp_host": "smtp.gmail.com",
-        "smtp_port": 587,
-        "username": "",
-        "keychain_service": "outdoor-deals-smtp",
-    },
 }
 
 
@@ -41,8 +32,4 @@ def wishlist() -> list:
 
 
 def settings() -> dict:
-    loaded = _load("settings.json", {})
-    merged = dict(DEFAULT_SETTINGS)
-    merged.update({k: v for k, v in loaded.items() if k != "email"})
-    merged["email"] = dict(DEFAULT_SETTINGS["email"], **loaded.get("email", {}))
-    return merged
+    return dict(DEFAULT_SETTINGS, **_load("settings.json", {}))

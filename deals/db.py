@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS scans (
     ok INTEGER, products INTEGER, error TEXT,
     PRIMARY KEY (store, day)
 );
+-- The cheapest match of a wishlist entry on each day it was reported.
+CREATE TABLE IF NOT EXISTS entry_days (
+    entry TEXT NOT NULL,
+    day TEXT NOT NULL,
+    price REAL, title TEXT, shop TEXT,
+    PRIMARY KEY (entry, day)
+);
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -108,21 +115,34 @@ def save_failed_scan(conn: sqlite3.Connection, store: str, day: str, error: str)
     conn.commit()
 
 
-def in_stock(conn: sqlite3.Connection, stores: list) -> list:
-    """Current in-stock products of the given shops, as plain dicts."""
+def products(conn: sqlite3.Connection, stores: list) -> list:
+    """Every product ever seen in the given shops, in stock or not, as plain dicts."""
     if not stores:
         return []
     marks = ",".join("?" * len(stores))
-    rows = conn.execute(
-        "SELECT * FROM products WHERE available = 1 AND store IN (%s)" % marks, stores
-    )
-    products = []
-    for row in rows:
+    result = []
+    for row in conn.execute("SELECT * FROM products WHERE store IN (%s)" % marks, stores):
         product = dict(row)
         product["tags"] = json.loads(product["tags"] or "[]")
         product["variants"] = json.loads(product["variants"] or "[]")
-        products.append(product)
-    return products
+        result.append(product)
+    return result
+
+
+def save_entry_day(conn: sqlite3.Connection, entry: str, day: str, price, title, shop) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO entry_days VALUES (?, ?, ?, ?, ?)", (entry, day, price, title, shop)
+    )
+    conn.commit()
+
+
+def entry_days(conn: sqlite3.Connection, entry: str) -> list:
+    return [
+        dict(row)
+        for row in conn.execute(
+            "SELECT day, price, title, shop FROM entry_days WHERE entry = ? ORDER BY day", (entry,)
+        )
+    ]
 
 
 def history(conn: sqlite3.Connection, store: str, pid: int) -> list:
@@ -134,6 +154,11 @@ def history(conn: sqlite3.Connection, store: str, pid: int) -> list:
             (store, pid),
         )
     ]
+
+
+def first_day(conn: sqlite3.Connection):
+    """The day price tracking began, or None for an empty database."""
+    return conn.execute("SELECT MIN(day) FROM prices").fetchone()[0]
 
 
 def last_scans(conn: sqlite3.Connection) -> dict:
