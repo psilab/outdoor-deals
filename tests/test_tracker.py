@@ -64,6 +64,23 @@ class MatchTest(unittest.TestCase):
         self.assertIsNotNone(self.price({"brands": ["rab"]}, item))
 
 
+class ProbeTest(unittest.TestCase):
+    def test_rate_limit_is_not_reported_as_a_missing_feed(self):
+        class Limited:
+            def get_json(self, url):
+                raise shopify.RateLimited("429")
+
+        with self.assertRaises(shopify.RateLimited):
+            shopify.probe(Limited(), "a.example")
+
+    def test_other_failures_mean_no_feed(self):
+        class Missing:
+            def get_json(self, url):
+                raise shopify.FetchError("404")
+
+        self.assertFalse(shopify.probe(Missing(), "a.example"))
+
+
 class NormalizeTest(unittest.TestCase):
     def test_price_comes_from_in_stock_variants(self):
         item = raw(1, "Rain Jacket", 250)

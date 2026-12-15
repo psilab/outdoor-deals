@@ -8,6 +8,7 @@
       "\\bpants?\\b", "trousers", "poncho", "\\bski\\b", "snow",
       "wind ?(jacket|breaker|shell|proof)", "\\bdog\\b", "cover", "proofer|\\bwash\\b|repair"
     ],
+    "gender": "men",
     "min_price": 60,
     "top": 7
   }

@@ -142,9 +142,14 @@ def fetch_store(client: Client, domain: str) -> list:
 
 
 def probe(client: Client, domain: str) -> bool:
-    """True when the domain serves a Shopify catalogue feed."""
+    """True when the domain serves a Shopify catalogue feed.
+
+    Raises RateLimited when Shopify refuses to answer, because then there is no telling.
+    """
     try:
         data = client.get_json("https://%s/products.json?limit=1" % domain)
+    except RateLimited:
+        raise
     except FetchError:
         return False
     return isinstance(data, dict) and isinstance(data.get("products"), list)

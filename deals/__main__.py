@@ -107,7 +107,11 @@ def cmd_find(args) -> int:
 def cmd_probe(args) -> int:
     client = shopify.Client(delay=float(config.settings()["request_delay"]), max_retries=0, log=log)
     for domain in args.domains:
-        print("%s: %s" % (domain, "ok" if shopify.probe(client, domain) else "no feed"))
+        try:
+            answer = "ok" if shopify.probe(client, domain) else "no feed"
+        except shopify.RateLimited:
+            answer = "rate limited, cannot tell"
+        print("%s: %s" % (domain, answer))
     return 0
 
 
