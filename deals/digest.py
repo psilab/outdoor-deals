@@ -1,11 +1,14 @@
 """Works out what to report for each wishlist entry, and renders the short digests."""
 from __future__ import annotations
 
+import json
 from datetime import date
 
 from . import db, match, trend
 
 STATE_KEY = "last_digest"
+# What each entry was asking for at the last run, to notice when its filter changes.
+SPECS_KEY = "entry_specs"
 # Rows kept per entry for the report page. The short digest shows the entry's "top" of them.
 PAGE_ROWS = 12
 
@@ -14,6 +17,14 @@ def money(value) -> str:
     if value is None:
         return ""
     return "$%d" % value if float(value).is_integer() else "$%.2f" % value
+
+
+def grams(value) -> str:
+    if not value:
+        return ""
+    if value < 1000:
+        return "%d г" % value
+    return ("%.2f" % (value / 1000)).rstrip("0").rstrip(".").replace(".", ",") + " кг"
 
 
 def short_day(day: str) -> str:
@@ -37,19 +48,39 @@ def _notes(hit: dict, previous, log: list) -> list:
     return notes
 
 
+def _fingerprint(spec: dict) -> str:
+    """Changes whenever the entry would match different products. "top" only trims the list."""
+    asked = {key: value for key, value in spec.items() if key != "top"}
+    return json.dumps(asked, sort_keys=True, ensure_ascii=False)
+
+
+def remember(conn, report: dict) -> None:
+    """Make this report the one the next day's notes and charts are compared against."""
+    db.set_state(conn, STATE_KEY, report["signature"])
+    db.set_state(conn, SPECS_KEY, report["specs"])
+
+
 def build(conn, wishlist: list, stores: list, today: str) -> dict:
     """Today's report. Also records each entry's cheapest match for the day."""
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
     current = [p for p in everything if p["available"]]
     previous_all = db.get_state(conn, STATE_KEY)
-    sections, signature = [], {}
+    known_specs = db.get_state(conn, SPECS_KEY, {})
+    sections, signature, specs = [], {}, {}
 
     for spec in wishlist:
         entry = match.Entry(spec)
         hits = match.find(entry, current)
         # An entry added since the last report has nothing to compare to either.
         previous = (previous_all or {}).get(entry.name)
+        specs[entry.name] = _fingerprint(spec)
+        if known_specs.get(entry.name) != specs[entry.name]:
+            # The filter changed, so yesterday's list and the stored daily minimums answer
+            # a different question. No "new" notes today, and the chart is rebuilt from
+            # the price logs with the filter as it is now.
+            previous = None
+            db.forget_entry_days(conn, entry.name)
         rows = []
         for hit in hits[: max(entry.top, PAGE_ROWS)]:
             log = db.history(conn, hit["store"], hit["pid"])
@@ -62,6 +93,7 @@ def build(conn, wishlist: list, stores: list, today: str) -> dict:
                     "shop": names.get(hit["store"], hit["store"]),
                     "url": hit["url"],
                     "image": hit["image"],
+                    "weight": hit.get("weight"),
                     "price": hit["match_price"],
                     "was": was,
                     "off": round((1 - hit["match_price"] / was) * 100) if was else None,
@@ -79,6 +111,7 @@ def build(conn, wishlist: list, stores: list, today: str) -> dict:
                 "name": entry.name,
                 "rows": rows,
                 "top": entry.top,
+                "max_weight": entry.max_weight,
                 "total": len(hits),
                 "shops": len({h["store"] for h in hits}),
                 "series": trend.entry_series(conn, entry, everything, names, today),
@@ -98,6 +131,7 @@ def build(conn, wishlist: list, stores: list, today: str) -> dict:
         "first_day": db.first_day(conn),
         "sections": sections,
         "signature": signature,
+        "specs": specs,
         "first_report": previous_all is None,
         "shop_names": sorted(names.values(), key=str.lower),
         "products": len(current),
@@ -126,7 +160,8 @@ def render_text(report: dict) -> str:
             was = " (было %s, -%d%%)" % (money(row["was"]), row["off"]) if row["was"] else ""
             notes = "".join("  [%s]" % text for _, text in row["notes"])
             lines.append("  %d. %s%s  %s%s" % (index, money(row["price"]), was, row["title"], notes))
-            lines.append("     %s | %s" % (row["shop"], row["url"]))
+            where = " · ".join(part for part in (row["shop"], grams(row.get("weight"))) if part)
+            lines.append("     %s | %s" % (where, row["url"]))
         lines.append("")
     if report["stale"]:
         lines.append("Не обновились сегодня: " + ", ".join(report["stale"]))
@@ -157,8 +192,8 @@ def render_markdown(report: dict, report_url: str = "") -> str:
             "### %s: от %s в %s"
             % (_cell(section["name"]), money(rows[0]["price"]), _cell(rows[0]["shop"])),
             "",
-            "| | Товар | Магазин | Цена | Было | |",
-            "|---|---|---|---|---|---|",
+            "| | Товар | Вес | Магазин | Цена | Было | |",
+            "|---|---|---|---|---|---|---|",
         ]
         for index, row in enumerate(rows, 1):
             was = "~~%s~~ −%d%%" % (money(row["was"]), row["off"]) if row["was"] else ""
@@ -167,9 +202,9 @@ def render_markdown(report: dict, report_url: str = "") -> str:
                 for kind, text in row["notes"]
             )
             out.append(
-                "| %d | [%s](%s) | %s | **%s** | %s | %s |"
-                % (index, _cell(row["title"]), row["url"], _cell(row["shop"]),
-                   money(row["price"]), was, notes)
+                "| %d | [%s](%s) | %s | %s | **%s** | %s | %s |"
+                % (index, _cell(row["title"]), row["url"], grams(row.get("weight")),
+                   _cell(row["shop"]), money(row["price"]), was, notes)
             )
         out.append("")
     if report["stale"]:

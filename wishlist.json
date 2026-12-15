@@ -9,6 +9,7 @@
       "wind ?(jacket|breaker|shell|proof)", "\\bdog\\b", "cover", "proofer|\\bwash\\b|repair"
     ],
     "gender": "men",
+    "max_weight": 350,
     "min_price": 60,
     "top": 7
   }

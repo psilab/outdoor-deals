@@ -1,12 +1,17 @@
+import os
+import sqlite3
+import tempfile
 import unittest
 
-from deals import db, digest, match, page, shopify, trend
+from deals import db, digest, match, page, shopify, trend, weight
 
 STORES = [{"name": "Shop A", "domain": "a.example"}, {"name": "Shop B", "domain": "b.example"}]
 
 
-def raw(pid, title, price, was=None, sizes=("S", "M"), available=True, ptype="Jackets", tags=()):
+def raw(pid, title, price, was=None, sizes=("S", "M"), available=True, ptype="Jackets", tags=(),
+        body=""):
     return {
+        "body_html": body,
         "id": pid,
         "title": title,
         "handle": "p%d" % pid,
@@ -56,12 +61,53 @@ class MatchTest(unittest.TestCase):
         self.assertIsNotNone(self.price({"sizes": ["L"]}, item))
         self.assertIsNone(self.price({"sizes": ["XL"]}, item))
 
+    def test_weight_limit_keeps_products_without_a_stated_weight(self):
+        light = product(1, "Rain Jacket", 250, body="Weight: 300g")
+        heavy = product(2, "Rain Jacket", 250, body="Weight: 520g")
+        unknown = product(3, "Rain Jacket", 250)
+        self.assertEqual((light["weight"], heavy["weight"], unknown["weight"]), (300, 520, None))
+        self.assertIsNotNone(self.price({"max_weight": 350}, light))
+        self.assertIsNone(self.price({"max_weight": 350}, heavy))
+        self.assertIsNotNone(self.price({"max_weight": 350}, unknown))
+
     def test_price_limits_and_brand(self):
         item = product(1, "Rain Jacket", 250)
         self.assertIsNone(self.price({"max_price": 200}, item))
         self.assertIsNone(self.price({"min_price": 300}, item))
         self.assertIsNone(self.price({"brands": ["Marmot"]}, item))
         self.assertIsNotNone(self.price({"brands": ["rab"]}, item))
+
+
+class WeightTest(unittest.TestCase):
+    def test_reads_a_labelled_weight(self):
+        for text, grams in [
+            ("<li>Fit: Regular</li><li>Weight: 303g / 10.68oz (Size M)</li>", 303),
+            ("<td>Weight</td><td>435 g</td>", 435),
+            ("<p>WEIGHT<br>0.45 KG</p>", 450),
+            ("Weight (size M): 10.6 oz", 301),
+            ("The Lumina Down Jacket weighs only 250g, of which 125g is down", 250),
+            ("Typical weight: 1,917 g", 1917),
+        ]:
+            self.assertEqual(weight.from_description(text), grams, text)
+
+    def test_leaves_out_numbers_that_are_not_the_product_weight(self):
+        for text in [
+            "",
+            "A lightweight 2.5 layer shell, waterproof to 10,000 g",
+            "Fill weight: 232g of 800FP down",
+            "Fabric weight: 75 g/m²",
+            "Weight per meter: 53 g/m",
+            "Max user weight 120kg",
+            "Weight capacity: 150 kg",
+            "<p>Weight</p><p>Fly 620 g</p><p>Inner 450 g</p>",
+            "Superb warmth-to-weight ratio. Rated to 5 kg",
+            "Weight: 300 grams per square metre",
+        ]:
+            self.assertIsNone(weight.from_description(text), text)
+
+    def test_skips_a_doubtful_number_and_takes_the_next(self):
+        text = "<li>Fill weight: 120g</li><li>Total weight: 340g</li>"
+        self.assertEqual(weight.from_description(text), 340)
 
 
 class ProbeTest(unittest.TestCase):
@@ -106,7 +152,7 @@ class DigestTest(unittest.TestCase):
         return digest.build(self.conn, list(wishlist), STORES, day)
 
     def remember(self, report):
-        db.set_state(self.conn, digest.STATE_KEY, report["signature"])
+        digest.remember(self.conn, report)
 
     def test_history_only_records_changes(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250))
@@ -139,6 +185,29 @@ class DigestTest(unittest.TestCase):
         report = self.report("2026-01-02", wishlist=(RAIN, tent))
         self.assertEqual(report["sections"][1]["rows"][0]["notes"], [])
 
+    def test_changed_filter_starts_without_new_notes(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250), product(2, "Rain Jacket Two", 500))
+        self.remember(self.report("2026-01-01", wishlist=(dict(RAIN, max_price=300),)))
+        report = self.report("2026-01-02")
+        self.assertEqual([row["notes"] for row in report["sections"][0]["rows"]], [[], []])
+
+    def test_database_from_before_weights_gains_the_column(self):
+        old_schema = "\n".join(line for line in db.SCHEMA.splitlines() if "weight INTEGER" not in line)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "old.sqlite")
+            sqlite3.connect(path).executescript(old_schema).close()
+            conn = db.connect(path)
+            db.save_scan(conn, "a.example", [product(1, "Rain Jacket", 250, body="Weight: 300g")], "2026-01-01")
+            self.assertEqual(db.products(conn, ["a.example"])[0]["weight"], 300)
+            conn.close()
+
+    def test_digests_show_the_weight(self):
+        self.scan("2026-01-01", product(1, "Rain Jacket", 250, body="Weight: 300g"))
+        report = self.report("2026-01-01")
+        self.assertIn("| 300 г | Shop A |", digest.render_markdown(report))
+        self.assertIn("Shop A · 300 г |", digest.render_text(report))
+        self.assertEqual((digest.grams(1917), digest.grams(2000), digest.grams(None)), ("1,92 кг", "2 кг", ""))
+
     def test_product_leaving_the_catalogue_drops_out(self):
         self.scan("2026-01-01", product(1, "Rain Jacket", 250), product(2, "Rain Jacket Two", 300))
         stats = self.scan("2026-01-02", product(2, "Rain Jacket Two", 300))
@@ -168,6 +237,7 @@ class TrendTest(unittest.TestCase):
 
     def series(self, day, spec=RAIN):
         report = digest.build(self.conn, [spec], STORES, day)
+        digest.remember(self.conn, report)
         return [(p["d"], p["p"]) for p in report["sections"][0]["series"]]
 
     def test_product_series_carries_prices_forward_and_marks_gaps(self):
@@ -197,6 +267,21 @@ class TrendTest(unittest.TestCase):
         self.assertEqual(
             self.series("2026-01-03"),
             [("2026-01-01", 250.0), ("2026-01-02", 300.0), ("2026-01-03", 220.0)],
+        )
+
+    def test_changed_filter_rebuilds_the_past_with_the_new_filter(self):
+        both = [product(1, "Women's Rain Jacket", 100), product(2, "Rain Jacket", 250)]
+        self.scan("2026-01-01", *both)
+        self.assertEqual(self.series("2026-01-01"), [("2026-01-01", 100.0)])
+        self.scan("2026-01-02", *both)
+        self.assertEqual(
+            self.series("2026-01-02", dict(RAIN, gender="men")),
+            [("2026-01-01", 250.0), ("2026-01-02", 250.0)],
+        )
+        # Showing fewer rows is not a different filter: the stored days stay.
+        self.conn.execute("UPDATE entry_days SET price = 240 WHERE day = '2026-01-02'")
+        self.assertEqual(
+            self.series("2026-01-03", dict(RAIN, gender="men", top=3))[1], ("2026-01-02", 240.0)
         )
 
     def test_rebuilt_days_respect_the_price_range(self):
@@ -229,6 +314,12 @@ class PageTest(unittest.TestCase):
         self.assertIn("на $50 дешевле, чем вчера", html)
         self.assertIn("<td>02.01</td><td class=\"num\">$200</td>", html)
         self.assertIn("С 01.01: от $200 до $250", html)
+
+    def test_weight_and_its_limit_are_shown(self):
+        db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket", 250, body="Weight: 300g")], "2026-01-01")
+        html = page.render(digest.build(self.conn, [dict(RAIN, max_weight=350)], STORES, "2026-01-01"))
+        self.assertIn("Rab · Shop A · 300 г", html)
+        self.assertIn("до 350 г там, где вес указан", html)
 
     def test_page_data_cannot_close_its_script_tag(self):
         db.save_scan(self.conn, "a.example", [product(1, "Rain Jacket </script>", 250)], "2026-01-01")

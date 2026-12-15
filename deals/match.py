@@ -9,6 +9,8 @@ An entry is a dict:
     gender     "men" | "women" | omitted
     sizes      e.g. ["M"]: needs an in-stock variant in one of these sizes
     min_price / max_price
+    max_weight grams; drops products known to weigh more. Most shops state the weight for
+               only some products, and the ones without it are kept.
     kids       true to keep children's products (dropped by default)
     top        how many of the cheapest to show (default 5)
 
@@ -71,6 +73,7 @@ class Entry:
         self.sizes = _size_names(spec.get("sizes"))
         self.min_price = spec.get("min_price")
         self.max_price = spec.get("max_price")
+        self.max_weight = spec.get("max_weight")
         self.kids = bool(spec.get("kids", False))
         self.top = int(spec.get("top", 5))
 
@@ -114,6 +117,9 @@ class Entry:
             vendor, low_title = product["vendor"].lower(), title.lower()
             if not any(b == vendor or b in low_title for b in self.brands):
                 return False
+        weight = product.get("weight")
+        if self.max_weight is not None and weight and weight > self.max_weight:
+            return False
         return not self._wrong_gender(title, rest)
 
     def in_price_range(self, price: float) -> bool:

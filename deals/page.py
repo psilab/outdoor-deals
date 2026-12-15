@@ -5,7 +5,7 @@ import html
 import json
 from datetime import date
 
-from .digest import money, short_day
+from .digest import grams, money, short_day
 
 MONTHS = [
     "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -102,7 +102,9 @@ def _row(index: int, row: dict) -> str:
     was = ""
     if row["was"]:
         was = '<div class="was"><s>%s</s> −%d%%</div>' % (money(row["was"]), row["off"])
-    meta = " · ".join(esc(part) for part in (row["vendor"], row["shop"]) if part)
+    meta = " · ".join(
+        esc(part) for part in (row["vendor"], row["shop"], grams(row.get("weight"))) if part
+    )
     return (
         '<li class="row"><span class="rank">%d</span>%s'
         '<div class="what"><a href="%s" rel="noopener">%s</a><div class="meta">%s</div>%s</div>'
@@ -176,11 +178,16 @@ def _section(index: int, section: dict) -> str:
     rows = section["rows"]
     out = ['<section class="card">', '<header class="head"><div>']
     out.append("<h2>%s</h2>" % esc(section["name"]))
+    limit = ""
+    if section.get("max_weight"):
+        # Says plainly that the weight limit only bites where a shop states the weight.
+        limit = " · до %s там, где вес указан" % grams(section["max_weight"])
     out.append(
-        '<p class="sub">%d %s в %d %s</p></div>'
+        '<p class="sub">%d %s в %d %s%s</p></div>'
         % (
             section["total"], plural(section["total"], "вариант", "варианта", "вариантов"),
             section["shops"], plural(section["shops"], "магазине", "магазинах", "магазинах"),
+            esc(limit),
         )
     )
     if rows:

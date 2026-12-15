@@ -33,7 +33,8 @@ def entry_series(conn, entry, products: list, shop_names: dict, today: str) -> l
     """Cheapest match per day: [{"d", "p", "t", "s"}], p is None when nothing was in stock.
 
     Days with a stored report use it as is. Earlier days, from before the entry was on
-    the wishlist, are rebuilt from product price logs, which know nothing about sizes:
+    the wishlist or before its filter last changed, are rebuilt from product price logs,
+    which know nothing about sizes:
     for an entry with a size filter those days can show a price no longer available
     in that size.
     """

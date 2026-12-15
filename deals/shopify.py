@@ -8,6 +8,8 @@ import time
 import urllib.error
 import urllib.request
 
+from . import weight
+
 USER_AGENT = "Mozilla/5.0 (compatible; outdoor-price-watch/0.1)"
 PAGE_SIZE = 250
 MAX_PAGES = 400
@@ -116,6 +118,7 @@ def normalize(domain: str, raw: dict):
         "tags": tags,
         "url": "https://%s/products/%s" % (domain, raw.get("handle") or ""),
         "image": images[0].get("src", "") if images else "",
+        "weight": weight.from_description(raw.get("body_html")),
         "variants": variants,
         "price": best["p"],
         "compare_at": best["c"],

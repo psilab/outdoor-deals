@@ -67,7 +67,7 @@ def cmd_run(args) -> int:
     scan(conn, config.stores(), config.settings(), today)
     report = write_report(conn, today)
     # From now on "new" and "was" in the notes are relative to this report.
-    db.set_state(conn, digest.STATE_KEY, report["signature"])
+    digest.remember(conn, report)
     print(digest.render_text(report))
     return 0
 

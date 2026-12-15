@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS products (
     url TEXT, image TEXT, variants TEXT,
     price REAL, compare_at REAL, available INTEGER,
     first_seen TEXT, last_seen TEXT,
+    weight INTEGER,  -- grams, when the shop states it
     PRIMARY KEY (store, pid)
 );
 -- One row per change of (price, compare_at, available), not one per day.
@@ -47,6 +48,9 @@ def connect(path=None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    # Databases created before weights were read lack the column.
+    if "weight" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
+        conn.execute("ALTER TABLE products ADD COLUMN weight INTEGER")
     return conn
 
 
@@ -73,20 +77,21 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str) ->
         conn.execute(
             """
             INSERT INTO products (store, pid, handle, title, vendor, ptype, tags, url, image,
-                                  variants, price, compare_at, available, first_seen, last_seen)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  variants, price, compare_at, available, first_seen, last_seen,
+                                  weight)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (store, pid) DO UPDATE SET
                 handle = excluded.handle, title = excluded.title, vendor = excluded.vendor,
                 ptype = excluded.ptype, tags = excluded.tags, url = excluded.url,
                 image = excluded.image, variants = excluded.variants, price = excluded.price,
                 compare_at = excluded.compare_at, available = excluded.available,
-                last_seen = excluded.last_seen
+                last_seen = excluded.last_seen, weight = excluded.weight
             """,
             (
                 store, p["pid"], p["handle"], p["title"], p["vendor"], p["ptype"],
                 json.dumps(p["tags"], ensure_ascii=False), p["url"], p["image"],
                 json.dumps(p["variants"], ensure_ascii=False),
-                p["price"], p["compare_at"], int(p["available"]), day, day,
+                p["price"], p["compare_at"], int(p["available"]), day, day, p.get("weight"),
             ),
         )
     # Products that left the catalogue count as out of stock from today.
@@ -133,6 +138,11 @@ def save_entry_day(conn: sqlite3.Connection, entry: str, day: str, price, title,
     conn.execute(
         "INSERT OR REPLACE INTO entry_days VALUES (?, ?, ?, ?, ?)", (entry, day, price, title, shop)
     )
+    conn.commit()
+
+
+def forget_entry_days(conn: sqlite3.Connection, entry: str) -> None:
+    conn.execute("DELETE FROM entry_days WHERE entry = ?", (entry,))
     conn.commit()
 
 
