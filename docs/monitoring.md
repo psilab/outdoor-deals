@@ -103,7 +103,7 @@
 ### Чего здесь нет
 
 - The North Face NZ, Complete Outdoors и Columbia не пускают роботов.
-- Mountain Warehouse убран: вещи там слишком низкого качества.
+- Mountain Warehouse убран: его вещи не того уровня, который здесь ищут.
 - Torpedo7 больше не торгует, его товары продаёт The Outlet.
 - В Hunting & Fishing берутся только туристические марки из `stores.json`.
 - У Small Planet видно, какие размеры есть, но не видно, в каком цвете.
