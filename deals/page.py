@@ -12,6 +12,11 @@ from .words import clock, grams, long_day, money, plural, short_day
 NOTE_ICONS = {"down": ("▼", "good"), "up": ("▲", "bad"), "low": ("★", "good")}
 TABLE_VIEW_ROWS = 60
 UNREVIEWED_ROWS = 40
+# What each rating means, as the heading of the models that have it.
+RATINGS = {
+    5: "подходит без оговорок", 4: "подходит с одним компромиссом", 3: "с несколькими компромиссами",
+    2: "подходит плохо", 1: "не для этой задачи",
+}
 # Sides of the use shown as columns, the most important ones.
 TABLE_ASPECTS = 3
 # The facts of a model's analysis, in the order they are shown.
@@ -316,30 +321,6 @@ def _shop(best: dict, today: str) -> str:
     return " · ".join(parts)
 
 
-def _card(row: dict, columns: list, today: str) -> str:
-    """One of the models to choose between. The same facts in the same order as a line of the
-    table, so that the two can be compared, with a photo, what it is the choice for, and the shop."""
-    notes = row["notes"]
-    if _at_good_price(row):
-        answer = '<span class="buy">★ брать: до %s</span>' % money(row["good_price"])
-    else:
-        answer = "ждать %s" % money(row["good_price"]) if row["good_price"] else ""
-    marks = notes.get("marks") or {}
-    facts = [("Вес", esc(weight_text(row) or "–"))] + [
-        (esc(aspect["short"]), _mark_cell(marks.get(aspect["id"]))) for aspect in columns
-    ]
-    return (
-        '<div class="choice">%s<div><div class="label">%s</div><h3>%s</h3>'
-        '<div class="now"><b>%s</b> %s</div><dl class="facts">%s</dl><p class="but">%s</p>'
-        '<div class="meta">%s</div></div></div>'
-        % (_thumb(row["best"]["image"]), esc(notes.get("choice", "")), esc(row["name"]),
-           money(row["best"]["price"]), answer,
-           "".join("<div><dt>%s</dt><dd>%s</dd></div>" % fact for fact in facts),
-           "<span>Но:</span> %s" % esc(notes["but"]) if notes.get("but") else esc(row["why"]),
-           _shop(row["best"], today))
-    )
-
-
 def _was(row: dict) -> str:
     """What the price is measured against."""
     best = row["best"]
@@ -408,56 +389,52 @@ def _row(row: dict, section: dict, columns: list, today: str) -> str:
         answer = money(row["good_price"])
     marks = notes.get("marks") or {}
     return (
-        '<li class="item"><details><summary class="line"><span class="name">%s</span>'
+        '<li class="item"><details><summary class="line"><span class="name">%s%s</span>'
         '<span class="num price">%s</span><span class="num">%s</span><span class="num">%s</span>%s'
         '<span class="but">%s</span></summary>%s</details></li>'
-        % (esc(row["name"]), money(row["best"]["price"]), answer, weight_text(row) or "–",
+        % (esc(row["name"]), '<span class="choice">%s</span>' % esc(notes["choice"]) if notes.get("choice") else "",
+           money(row["best"]["price"]), answer, weight_text(row) or "–",
            "".join(_mark_cell(marks.get(aspect["id"])) for aspect in columns),
            esc(notes.get("but") or row["why"]), _opened(row, section["aspects"], section["sizes"], today))
     )
 
 
 def _table(section: dict, today: str) -> str:
-    """The few models to choose between, then the rest a line each, then those not advised."""
+    """Every model on a line of its own under its rating; those not advised are folded."""
     # Weight has its own column in grams, which says more than a sign.
     columns = [aspect for aspect in section["aspects"] if aspect["id"] != "weight"][:TABLE_ASPECTS]
-    style = ' style="--signs: %d"' % len(columns)
-    head = (
-        '<div class="line columns"><span>Модель</span><span class="num">Цена</span><span class="num">Ждать</span>'
-        '<span class="num">Вес</span>%s<span class="but">%s</span></div>' % (
-            "".join('<span class="mk" title="%s">%s</span>' % (esc(a["name"], quote=True), esc(a["short"]))
-                    for a in columns),
-            "Главное «но»" if section["checked"] else "")
-    )
 
-    def lines(rows):
-        return '<div class="table"%s>%s<ol>%s</ol></div>' % (
-            style, head, "".join(_row(row, section, columns, today) for row in rows))
+    def table(rows, wait):
+        head = (
+            '<div class="line columns"><span>Модель</span><span class="num">Цена</span><span class="num">%s</span>'
+            '<span class="num">Вес</span>%s<span class="but">%s</span></div>' % (
+                wait,
+                "".join('<span class="mk" title="%s">%s</span>' % (esc(a["name"], quote=True), esc(a["short"]))
+                        for a in columns),
+                "Главное «но»" if section["checked"] else "")
+        )
+        groups = []
+        # The rating is the heading of a group: in a column it would be the same figure all the way down.
+        for rating in sorted({row["rating"] or 0 for row in rows}, reverse=True):
+            group = [row for row in rows if (row["rating"] or 0) == rating]
+            group.sort(key=lambda row: (not _at_good_price(row), row["best"]["price"]))
+            if rating:
+                groups.append('<h3 class="group">%d из 5 <span>%s</span></h3>' % (rating, RATINGS[rating]))
+            groups.append("<ol>%s</ol>" % "".join(_row(row, section, columns, today) for row in group))
+        return '<div class="table" style="--signs: %d">%s%s</div>' % (len(columns), head, "".join(groups))
 
-    best = [row for row in section["models"] if (row["rating"] or 0) >= hunt.PICK_RATING]
-    rest = [row for row in section["models"] if _advised(row) and row not in best]
-    rest.sort(key=lambda row: (not _at_good_price(row), row["best"]["price"]))
+    advised = [row for row in section["models"] if _advised(row)]
     weak = [row for row in section["models"] if not _advised(row)]
     out = []
-    if not best and not rest:
-        out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
-    if best:
-        out.append('<div class="choices">%s</div>' % "".join(_card(row, columns, today) for row in best))
-        out += [
-            '<details class="more"><summary>Подробно: %s</summary>%s</details>'
-            % (esc(row["name"]), _opened(row, section["aspects"], section["sizes"], today))
-            for row in best
-        ]
-    if rest:
-        if best:
-            out.append('<h3 class="rest">Остальные</h3>')
-        out.append(lines(rest))
+    if advised:
+        out.append(table(advised, "Ждать"))
         if columns:
             out.append('<p class="legend">%s</p>' % " ".join(
                 "<span>%s%s</span>" % (_mark(level), MARKS[level][1]) for level in (3, 2, 1, 0)))
+    else:
+        out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
     if weak:
-        out.append('<details class="more"><summary>Не советую: %d</summary>%s</details>'
-                   % (len(weak), lines(weak).replace(">Ждать<", "><", 1)))
+        out.append('<details class="more"><summary>Не советую: %d</summary>%s</details>' % (len(weak), table(weak, "")))
     return "".join(out)
 
 
@@ -727,28 +704,15 @@ table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px
 th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th { color: var(--ink-2); font-weight: 400; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
-.choice {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px;
-  border: 1px solid var(--border); border-radius: 12px; background: var(--plane);
-}
-.choice .thumb { width: 96px; height: 96px; }
-.choice .label { font-size: 13px; color: var(--ink-2); }
-.choice h3 { font-size: 17px; font-weight: 650; margin: 0; }
-.choice .now { margin: 4px 0 8px; font-size: 15px; color: var(--ink-2); }
-.choice .now b { font-size: 22px; font-weight: 650; color: var(--ink); margin-right: 6px; }
-.choice .meta { margin-top: 8px; }
-.choice .but span { color: var(--ink-2); }
-.facts { display: flex; gap: 0 26px; margin: 0 0 8px; font-size: 14px; }
-.facts dt { font-size: 12px; color: var(--ink-2); }
-.facts dd { margin: 0; }
-.facts .mark { margin-right: 0; }
 .buy { color: var(--good-ink); font-weight: 650; white-space: nowrap; }
-.rest { font-size: 15px; font-weight: 650; margin: 26px 0 0; }
+.table { margin-top: 14px; }
+.group { font-size: 15px; font-weight: 650; margin: 0; padding: 18px 0 8px; border-top: 1px solid var(--grid); }
+.group span { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.choice { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
 .table ol { list-style: none; margin: 0; padding: 0; }
 .line {
   display: grid; align-items: baseline; gap: 0 14px; padding: 10px 0; width: auto;
-  grid-template-columns: minmax(0, 1fr) 72px 72px 84px repeat(var(--signs), 64px) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1.1fr) 72px 72px 84px repeat(var(--signs), 58px) minmax(0, 1fr);
   font-size: 14px;
 }
 .columns { font-size: 12px; color: var(--ink-2); padding: 12px 0 6px; }
@@ -760,7 +724,7 @@ summary.line:hover { background: var(--plane); }
 .line .price { font-weight: 650; }
 .line .but { padding-left: 10px; }
 .mk { text-align: center; }
-summary .mk, .facts .mk { cursor: help; }
+summary .mk { cursor: help; }
 .opened { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; padding: 8px 0 18px; }
 .opened .thumb { width: 96px; height: 96px; }
 .opened p { margin-top: 3px; }

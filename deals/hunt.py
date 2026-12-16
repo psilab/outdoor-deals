@@ -37,8 +37,8 @@ An interest (interests.json) is something the user wants to hear about when it g
                         summary     one line, shown wherever the model is; it must stay
                                     true whatever today's prices and stock are
                         but         the one catch, in a few words: all the table says
-                        choice      for a model rated high enough to stand above the table:
-                                    what it is the choice for, in two or three words
+                        choice      for a model rated 4 or 5: what it is the choice for, in two
+                                    or three words beside its name
                         marks       {aspect id: {mark, why}}; mark is 3 strong, 2 fine,
                                     1 weak, 0 unknown
                         reviews     [{source, url, says, read}]; read is "fragment" when

@@ -69,9 +69,10 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.
 - **`but`** is the one catch, at most 40 characters: all the words a model gets in the table.
-  For a model rated 2 or below it is the reason not to buy. A model rated 4 or above stands
-  above the table instead and needs a **`choice`**: what it is the choice for, in a few words.
-  The card and the line show the same facts, so that they can be compared.
+  For a model rated 2 or below it is the reason not to buy. A model rated 4 or above also needs
+  a **`choice`**: what it is the choice for, in two or three words beside its name.
+- All models are lines of one table, grouped under their rating. Cards for the best two were
+  tried and turned down by the user.
 - The page is for a computer screen only, by the user's choice; no phone layout. They found
   a table full of phrases hard to read: compare with figures and signs, not with words.
 - **Disagreeing evidence goes in**, with its source, next to the claim it contradicts.

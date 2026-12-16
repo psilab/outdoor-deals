@@ -1100,7 +1100,7 @@ class PageTest(Tracker):
             "<summary>Что значат оценки и откуда данные</summary>"
             '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
-        self.assertIn('<span class="buy">★ брать: до $260</span>', html)
+        self.assertIn('<span class="buy">★ брать</span>', html)
         self.assertIn("Оценка 5/5", html)
         self.assertIn("Брать &lt;смело&gt;.", html)
         self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)
@@ -1142,15 +1142,11 @@ class PageTest(Tracker):
         self.assertIn('<span class="mk" title="Дождь под рюкзаком">Дождь</span><span class="but">', html)
         self.assertIn('<span class="num"><span class="buy">★ брать</span></span>', self.table(190))
 
-    def test_the_models_to_choose_between_stand_above_the_table(self):
-        html = self.table(250, rating=4, choice="Надёжно")
-        # The same facts as in a line of the table: price, what to wait for, weight, signs, catch.
-        self.assertIn(
-            '<div class="label">Надёжно</div><h3>Storm</h3><div class="now"><b>$250</b> ждать $200</div>'
-            '<dl class="facts"><div><dt>Вес</dt><dd>250–300 г</dd></div><div><dt>Дождь</dt><dd><span class="mk"', html)
-        self.assertIn('<p class="but"><span>Но:</span> &lt;течёт&gt;</p>', html)
-        self.assertIn("<summary>Подробно: Storm</summary>", html)
-        self.assertNotIn('class="table"', html)
+    def test_the_rating_heads_the_models_that_have_it(self):
+        html = self.table(250, rating=4, choice="надёжно")
+        self.assertIn('<h3 class="group">4 из 5 <span>подходит с одним компромиссом</span></h3><ol>', html)
+        self.assertIn('<span class="name">Storm<span class="choice">надёжно</span></span>', html)
+        self.assertNotIn('class="group"', self.render(day(2)))  # nothing is rated without an analysis
 
     def test_a_model_not_advised_is_folded_with_its_reason_and_no_price_to_wait_for(self):
         html = self.table(90, rating=2, good_price=None)
@@ -1215,7 +1211,7 @@ class PageTest(Tracker):
     def test_without_an_analysis_the_page_has_no_opinion_blocks(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
         html = self.render(day(1))
-        for absent in ('class="choice"', 'class="analysis"', "Главное «но»", "мнение Claude", "Оценка"):
+        for absent in ('class="group"', 'class="analysis"', "Главное «но»", "мнение Claude", "Оценка"):
             self.assertNotIn(absent, html)
 
     def test_what_cannot_be_bought_or_is_not_judged_yet_is_folded_away(self):
