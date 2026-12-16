@@ -2,9 +2,10 @@ name: Daily prices
 
 on:
   schedule:
-    # From 05:37 to 10:23 in New Zealand in summer, an hour earlier in winter. GitHub delays
-    # scheduled runs and sometimes drops them: the first two never started. Several tries cost
-    # nothing, because a shop read today is not read again: the later ones only rebuild the page.
+    # A fallback. GitHub had not started a single scheduled run here by 17 December 2026, so
+    # cron-job.org starts the day's run at 05:40 New Zealand time, through workflow_dispatch below.
+    # These tries, from 05:37 to 10:23 in summer, cost nothing: a shop read today is not read
+    # again, and the later ones only rebuild the page.
     - cron: "37 16 * * *"
     - cron: "13 18 * * *"
     - cron: "43 19 * * *"
