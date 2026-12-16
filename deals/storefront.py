@@ -115,6 +115,15 @@ def _image(data: dict) -> str:
     return (image[0] if image else "") if isinstance(image, list) else image
 
 
+def _preview(page: str) -> str:
+    """The picture the page offers to whoever shares a link to it, or ""."""
+    for tag in re.findall(r"<meta[^>]*og:image\"[^>]*>", page):
+        found = re.search(r'content="([^"]+)"', tag)
+        if found:
+            return html.unescape(found.group(1))
+    return ""
+
+
 def _number(text: str) -> int:
     """A stable product number for a shop that only has names: the same name, the same number."""
     return int(hashlib.sha1(text.encode("utf-8")).hexdigest()[:13], 16)
@@ -157,6 +166,10 @@ def _from_sitemap(shop: Shop) -> list:
 
 # --- one reader per kind of shop. Each turns a product page into a record.
 
+def _first_variant_image(listed: list) -> str:
+    return next((v["image"]["src"] for v in listed if (v.get("image") or {}).get("src")), "")
+
+
 def _woocommerce(shop: Shop, url: str, page: str):
     title = _text(_find(r"<h1[^>]*product_title[^>]*>(.*?)</h1>", page, "title"))
     form = re.search(r'data-product_id="(\d+)"[^>]*data-product_variations="([^"]*)"', page)
@@ -178,12 +191,11 @@ def _woocommerce(shop: Shop, url: str, page: str):
     ]
     # The menu links to every brand, so the product's own is the one its title starts with.
     brands = [_text(b) for b in re.findall(r'href="[^"]*/brand/[^"]*"[^>]*>(.*?)</a>', page, re.S)]
-    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
     details = re.search(r'id="tab-description"[^>]*>(.*?)<div[^>]*(?:id="tab-|class="[^"]*related)', page, re.S)
     return product.record(
         shop.domain, int(form.group(1)), title, variants, url=url,
         vendor=next((b for b in brands if b and title.lower().startswith(b.lower())), ""),
-        image=image.group(1) if image else "",
+        image=_preview(page) or _first_variant_image(listed),
         description=details.group(1) if details else None,
     )
 
@@ -263,10 +275,9 @@ def _living_simply(shop: Shop, url: str, page: str):
         sale = product.price(sale)
         variants.append(product.variant(
             "%s / %s" % (colour, size), sale or full, full if sale else None, float(stock) > 0))
-    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
     return product.record(
         shop.domain, _number(urlsplit(url).path.lower()), title, variants, url=url,
-        vendor=maker if dash else "", image=shop.url(image.group(1)) if image else "",
+        vendor=maker if dash else "", image=_preview(page),
     )
 
 
@@ -289,7 +300,6 @@ def _product_group(shop: Shop, url: str, page: str):
 def _outlet(shop: Shop, url: str, page: str):
     data = _json_at(page, '{"productid"', "product data")
     colour = data["stylecolour"]
-    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
     return product.record(
         shop.domain, _number(colour["stylecolourid"]), data["description"],
         [
@@ -300,7 +310,7 @@ def _outlet(shop: Shop, url: str, page: str):
             for v in colour["variants"]
         ],
         url=url, vendor=data.get("label"), ptype=data.get("category"),
-        image=image.group(1) if image else "",
+        image=_preview(page),
         description=(colour.get("attributes") or {}).get("Web Copy"),
     )
 
@@ -390,7 +400,7 @@ def _macpac(shop: Shop) -> list:
         for url in dict.fromkeys(colours[number]):
             page = shop.get(url)
             title = title or _text(_find(r'<h1[^>]*product-name[^>]*>(.*?)</h1>', page, "title"))
-            image = image or _find(r'<meta property="og:image" content="([^"]+)"', page, "image")
+            image = image or _preview(page)
             colour = _text(_find(r"Colour selected: <span>(.*?)</span>", page, "colour"))
             box = _find(r'<div class="product-price[^"]*">(.*?)</div>', page, "price")
             standard = re.search(r'<span class="price-standard[^"]*">(.*?)</span>', box, re.S)

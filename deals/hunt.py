@@ -36,6 +36,9 @@ An interest (interests.json) is something the user wants to hear about when it g
                                     left out where no price would make it a good buy
                         summary     one line, shown wherever the model is; it must stay
                                     true whatever today's prices and stock are
+                        glance      {pros, cons}: two or three of each in a few words, what
+                                    matters most for the use first; one con says it all
+                                    for a model rated too low to advise
                         marks       {aspect id: {mark, why}}; mark is 3 strong, 2 fine,
                                     1 weak, 0 unknown
                         reviews     [{source, url, says, read}]; read is "fragment" when
@@ -265,7 +268,9 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
             best["shop"] if best else None,
         )
         series = trend.entry_series(conn, entry, everything, shop_names, today)
-        histories.append({"name": model["name"], "series": series})
+        # A price nobody should pay attention to must not set the interest's lowest one.
+        if (notes.get("rating") or WORTH_RATING) >= WORTH_RATING:
+            histories.append({"name": model["name"], "series": series})
 
         if not listed:
             absent.append(model["name"])

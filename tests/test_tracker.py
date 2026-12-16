@@ -849,6 +849,13 @@ class ShippedFilesTest(unittest.TestCase):
                     self.assertNotIn("good_price", notes, name)
                 self.assertTrue(notes["summary"] and notes["verdict"], name)
                 self.assertLessEqual(len(notes["summary"]), 120, name)
+                # What the table shows without opening the row: short, and never one-sided.
+                points = notes["glance"]
+                advised = notes["rating"] >= hunt.WORTH_RATING
+                self.assertIn(len(points["pros"]), (1, 2, 3), name)
+                self.assertIn(len(points["cons"]), (2, 3) if advised else (1,), name)
+                for point in points["pros"] + points["cons"]:
+                    self.assertLessEqual(len(point), 40, name)
                 for review in notes.get("reviews", []):
                     self.assertTrue(review["url"].startswith("https://"), name)
                     self.assertTrue(review["source"] and review["says"], name)
@@ -1018,8 +1025,7 @@ class PageTest(Tracker):
         html = self.render(day(1), interests=(odd,))
         self.assertIn("Storm &lt;XT&gt;", html)
         self.assertIn("Держит &lt;ливень&gt;.", html)
-        self.assertIn("Shop A · размер S, M", html)
-        self.assertIn("<s>$300</s> −17%", html)
+        self.assertIn("Shop A $249.99</a> · <s>$300</s> −17% · размер S, M", html)
         self.assertIn("История цен копится с 01.01", html)
         self.assertIn("Сейчас выгодных цен нет", html)
         self.assertNotIn('class="plot"', html)
@@ -1057,7 +1063,7 @@ class PageTest(Tracker):
                   store="b.example")
         html = self.render(day(1))
         self.assertIn(
-            'Без M: <a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $99</a> (L, XXL)</div>',
+            'Без M: <a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $99</a> (L, XXL)</p>',
             html)
         # A shop that has the size is already listed with it.
         self.assertNotIn("Shop A $90", html)
@@ -1068,19 +1074,20 @@ class PageTest(Tracker):
         item["variants"][1]["m"] = 200  # the M; the S has no club price
         self.scan(day(1), item)
         html = self.render(day(1))
-        self.assertIn("Shop A · для членов клуба $200", html)
+        self.assertIn('<div class="price">$250</div><div class="meta">в клубе $200</div>', html)
         self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
 
     def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
         html = self.render(day(1), interests=(NOTED,))
         self.assertIn("В поход на пять дней.", html)
-        self.assertIn('<p class="criteria">Важны вес и вентиляция.</p><p class="criteria">Пять — лучшая.</p>', html)
+        self.assertIn(
+            "<summary>Что значат оценки и откуда данные</summary>"
+            '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
         self.assertIn('<h3>Что я бы взял сегодня</h3><p class="pick-main"><a href="https://a.example/products/p1"', html)
         self.assertIn("На 4% ниже хорошей цены $260. Лучший для похода.", html)
-        self.assertIn('Storm</a><span class="score" title="Оценка для этой задачи">5/5</span>', html)
-        self.assertIn("<summary>Разбор</summary>", html)
+        self.assertIn('Storm</span><span class="score" title="Оценка для этой задачи">5/5</span>', html)
         self.assertIn("Брать &lt;смело&gt;.", html)
         self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)
         self.assertIn("<dt>Вес</dt><dd>280 г</dd>", html)
@@ -1103,6 +1110,40 @@ class PageTest(Tracker):
         for absent in ("По критериям", "Уверенность", 'class="legend"', 'class="advice"',
                        "Что важно знать", "Что есть кроме шорт-листа", 'class="ratings"'):
             self.assertNotIn(absent, html)
+
+    def table(self, price, rating=4, good_price=200, **kwargs):
+        """The page for one model of this rating, on sale at this price."""
+        notes = {"rating": rating, "summary": "Итог.", "verdict": "Вердикт.",
+                 "pros": ["Длинный плюс"], "cons": ["Длинный минус", "Второй"],
+                 "glance": {"pros": ["лёгкая"], "cons": ["<течёт>", "маркая"]}}
+        if good_price:
+            notes["good_price"] = good_price
+        interest = dict(JACKETS, analysis={"checked": "2026-01-01", "models": {"Storm": notes}})
+        self.scan(day(1), product(1, "Storm Jacket", price), **kwargs)
+        return self.render(day(1), interests=(interest,))
+
+    def test_the_table_says_buy_or_wait_with_the_points_in_short(self):
+        html = self.table(190)
+        self.assertIn('<div class="answer buy">★ брать: до $200</div>', html)
+        self.assertIn('<ul class="pros" aria-label="Плюсы"><li>лёгкая</li></ul>', html)
+        self.assertIn('<ul class="cons" aria-label="Минусы"><li>&lt;течёт&gt;</li><li>маркая</li></ul>', html)
+        # In full only once the row is opened.
+        self.assertGreater(html.index("Длинный плюс"), html.index("</summary>"))
+        self.assertIn('<div class="answer">ждать $200</div>', self.table(250))
+
+    def test_cheaper_than_elsewhere_is_not_called_a_good_buy_above_the_good_price(self):
+        self.scan(day(1), product(1, "Storm Jacket", 400, store="b.example"), store="b.example")
+        html = self.table(250)
+        self.assertIn("По хорошей цене сегодня ничего нет.", html)
+        self.assertIn("можно подождать: 1", html)
+        self.assertIn("я бы ждал $200", html)
+
+    def test_a_model_not_advised_is_folded_with_one_reason_and_sets_no_price(self):
+        html = self.table(90, rating=2, good_price=None)
+        self.assertIn("<summary>Не советую: 1</summary>", html)
+        self.assertIn('<ul class="cons" aria-label="Минусы"><li>&lt;течёт&gt;</li></ul>', html)
+        self.assertNotIn('class="stat"', html)
+        self.assertNotIn('class="pros"', html)
 
     def test_a_deeper_analysis_shows_its_evidence(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
@@ -1171,7 +1212,7 @@ class PageTest(Tracker):
     def test_without_an_analysis_the_page_has_no_opinion_blocks(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
         html = self.render(day(1))
-        for absent in ('class="pick"', "Сравнить все модели", "<summary>Разбор</summary>", "мнение Claude", 'class="score"'):
+        for absent in ('class="pick"', "Сравнить по критериям", 'class="analysis"', 'class="line columns"', "мнение Claude", 'class="score"'):
             self.assertNotIn(absent, html)
 
     def test_what_cannot_be_bought_or_is_not_judged_yet_is_folded_away(self):

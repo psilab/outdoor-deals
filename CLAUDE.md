@@ -65,6 +65,9 @@ Everything on the page is Russian and speaks to the buyer as «вы».
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.
+- **`glance`** is what the table shows: two or three pluses and minuses of at most 40
+  characters, what matters most for the use first. A model rated 2 or below gets one minus,
+  the reason not to buy it. `pros` and `cons` stay in full and show when the row is opened.
 - **Disagreeing evidence goes in**, with its source, next to the claim it contradicts.
 
 Marks for the rain jacket interest (3 strong, 2 fine, 1 weak, 0 unknown):
