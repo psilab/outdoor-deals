@@ -96,8 +96,10 @@ Many review and shop sites refuse automated fetchers. Such a page may be read in
 own browser, where it opens as for any visitor. Never use a proxy or "reader" service, solve a
 CAPTCHA, or go behind a login or paywall: mark the source as a fragment or use another one.
 
-YouTube is read with `.claude/skills/assess/scripts/youtube/youtube.py` (yt-dlp in Docker), by the
-user's choice. It asks for one video a minute and stops when YouTube refuses.
+YouTube is read with `.claude/skills/assess/scripts/youtube/youtube.py`: search and
+comments through the YouTube Data API, with the user's key in `~/.config/outdoor-deals/youtube-key`
+(never in the repository, never printed); speech with yt-dlp in Docker, by the user's choice, until
+YouTube refuses.
 
 ## Local working files
 

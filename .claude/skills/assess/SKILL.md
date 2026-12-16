@@ -60,11 +60,13 @@ models with their priority, and its output file.
 
 Collect YouTube first, yourself: web search hardly ever finds its videos, and the comments are often
 worth more than the video. `scripts/youtube/youtube.py search "<model> review"` lists them, `get
-work/research/youtube <id> ...` saves the transcript and comments. Choose two or three a model: tests
-and owners after a long time, not shops' presentations. It takes a minute a video; start
-before the agents, and let only one session run it at a time. After a dozen or so YouTube may ask to
-confirm that it is not a bot. Then stop, without looking for a way round the check, and say which
-videos were left unread. Do not read them in the user's Chrome instead: they do not want that.
+work/research/youtube <id> ...` saves the comments. It uses the YouTube Data API: a hundred
+videos take two minutes, so take every video of the model that has comments, shops' presentations too,
+and pick out what owners say about the criteria. `search` is the dear part (about 90 a day for all
+sessions together). What is said in the videos themselves comes only from `speech`, which YouTube often
+refuses with a check for bots. Then go without it: look for no way round the check, and do not read the
+videos in the user's Chrome instead, they do not want that. Write in the analysis when only the
+comments were read.
 
 Give the models most likely to be bought the highest priority: an error there costs the most.
 
