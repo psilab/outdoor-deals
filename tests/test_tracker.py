@@ -672,6 +672,14 @@ class DigestTest(Tracker):
         row = self.models(day(9))[0]
         self.assertEqual((row["usual"], row["deal"]), (150.0, None))
 
+    def test_a_shop_always_on_sale_is_not_believed(self):
+        self.scan(day(1), product(1, "Storm Jacket", 160, "320"))
+        self.assertEqual(self.models(day(1))[0]["deal"]["kind"], "claimed")
+        with mock.patch.dict(STORES[0], claims=False):
+            row = self.models(day(1))[0]
+        self.assertIsNone(row["deal"])
+        self.assertIsNone(row["best"]["was"])
+
     def test_models_without_the_size_or_without_stock_are_listed_apart(self):
         self.scan(day(1), product(1, "Storm Jacket", 250, sizes=("S", "XX Large")))
         report = self.report(day(1))
@@ -1053,6 +1061,14 @@ class PageTest(Tracker):
             html)
         # A shop that has the size is already listed with it.
         self.assertNotIn("Shop A $90", html)
+        self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
+
+    def test_the_club_price_is_shown_beside_the_price_for_everyone(self):
+        item = product(1, "Storm Jacket", 250)
+        item["variants"][1]["m"] = 200  # the M; the S has no club price
+        self.scan(day(1), item)
+        html = self.render(day(1))
+        self.assertIn("Shop A · для членов клуба $200", html)
         self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
 
     def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):

@@ -111,6 +111,7 @@ def offers(entry: match.Entry, in_stock: list, shop_names: dict) -> list:
             "image": hit["image"],
             "price": hit["match_price"],
             "was": hit["match_was"],
+            "member": match.member_price(entry, hit),
             "sizes": match.sizes_in_stock(hit),
             "weight": hit.get("weight"),
         }

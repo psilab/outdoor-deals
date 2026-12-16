@@ -10,6 +10,9 @@ Such a shop is not read whole. Its entry in stores.json says which part to read:
     tags      tags given to everything found there ("Mens", "Rain Jackets"): the section
               says what the product's own title may leave out
 
+Any shop's entry, on Shopify or not, may also say "claims": false. Its "before" prices are then
+not believed: it shows one on nearly everything, so they say nothing about today's price.
+
 A shop kept to one section knows nothing about the rest, so a new interest needs new sections.
 robots.txt is read first on every scan, and an address it closes is never requested.
 """

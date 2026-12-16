@@ -22,6 +22,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     """Today's report. Also records each model's best price for the day."""
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
+    _drop_empty_claims(everything, {s["domain"] for s in stores if not s.get("claims", True)})
     known_specs = db.get_state(conn, SPECS_KEY, {})
     announced = db.get_state(conn, ANNOUNCED_KEY, {})
     started = db.get_state(conn, STARTED_KEY, [])
@@ -73,6 +74,15 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
             STARTED_KEY: sorted(set(started) | {s["marker"] for s in sections if s["starter"]}),
         },
     }
+
+
+def _drop_empty_claims(products: list, shops: set) -> None:
+    """Forget the "before" prices of shops that show one on nearly everything they sell."""
+    for product in products:
+        if product["store"] in shops:
+            product["compare_at"] = None
+            for variant in product["variants"]:
+                variant["c"] = None
 
 
 def _marker(interest: dict) -> str:

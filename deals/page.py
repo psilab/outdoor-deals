@@ -387,8 +387,9 @@ def _row(index: int, row: dict, aspects: list, wanted: list) -> str:
         under = '<div class="was"><s>%s</s> −%d%%</div>' % (money(best["was"]), off)
     else:
         under = ""
+    club = "для членов клуба %s" % money(best["member"]) if best["member"] else ""
     meta = " · ".join(
-        esc(part) for part in (best["shop"], weight_text(row), size_text(best["sizes"])) if part
+        esc(part) for part in (best["shop"], club, weight_text(row), size_text(best["sizes"])) if part
     )
     deal = ""
     if row["deal"]:

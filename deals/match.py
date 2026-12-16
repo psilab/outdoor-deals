@@ -176,6 +176,12 @@ class Entry:
         return best["p"], best["c"]
 
 
+def member_price(entry: Entry, product: dict):
+    """The least a member of the shop's club pays for a variant that fits, or None."""
+    prices = [v["m"] for v in product["variants"] if v.get("m") and entry._variant_fits(v)]
+    return min(prices) if prices else None
+
+
 def sizes_in_stock(product: dict) -> list:
     """Clothing sizes that can be bought now, smallest first, spelled one way ("M", "XL")."""
     found = set()
