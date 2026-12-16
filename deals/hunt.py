@@ -248,7 +248,8 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         # One line per model of the shortlist, on offer or not, for the comparison table.
         line = {"name": model["name"], "notes": notes, "price": None, "state": "absent"}
         compare.append(line)
-        listed = match.find(model_entry(interest, model, sized=False), in_stock)
+        any_size = model_entry(interest, model, sized=False)
+        listed = match.find(any_size, in_stock)
         claimed.update((p["store"], p["pid"]) for p in listed)
         found = offers(entry, listed, shop_names)
         best = found[0] if found else None
@@ -299,6 +300,9 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
                 "good_price": notes.get("good_price"),
                 "best": best,
                 "others": found[1:],
+                # Shops that sell the model, only not in the wanted size.
+                "unsized": [o for o in offers(any_size, listed, shop_names)
+                            if o["shop"] not in {f["shop"] for f in found}],
                 "series": series,
                 "usual": usual,
                 "deal": (

@@ -377,7 +377,7 @@ def sparkline(series: list) -> str:
     )
 
 
-def _row(index: int, row: dict, aspects: list) -> str:
+def _row(index: int, row: dict, aspects: list, wanted: list) -> str:
     best = row["best"]
     if row["usual"]:
         # Our own observation, when there is one, says more than the shop's "was" price.
@@ -402,6 +402,16 @@ def _row(index: int, row: dict, aspects: list) -> str:
         others = '<div class="meta">Ещё: %s</div>' % " · ".join(
             '<a href="%s" target="_blank" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(o["shop"]), money(o["price"]))
             for o in row["others"]
+        )
+    if row["unsized"]:
+        others += '<div class="meta unsized">Без %s: %s</div>' % (
+            esc(" и ".join(wanted)),
+            " · ".join(
+                '<a href="%s" target="_blank" rel="noopener">%s %s</a>%s'
+                % (_link(o["url"]), esc(o["shop"]), money(o["price"]),
+                   " (%s)" % esc(", ".join(o["sizes"])) if o["sizes"] else "")
+                for o in row["unsized"]
+            ),
         )
     series = [(point["d"], point["p"]) for point in row["series"]]
     return (
@@ -520,14 +530,14 @@ def _section(index: int, section: dict) -> str:
         out.append(_chart(index, section))
         out.append(
             '<ol class="rows">%s</ol>'
-            % "".join(_row(i, r, section["aspects"]) for i, r in enumerate(rows[:TOP_ROWS], 1))
+            % "".join(_row(i, r, section["aspects"], section["sizes"]) for i, r in enumerate(rows[:TOP_ROWS], 1))
         )
         if len(rows) > TOP_ROWS:
             more = len(rows) - TOP_ROWS
             out.append(
                 '<details class="more"><summary>Ещё %d %s</summary><ol class="rows">%s</ol></details>'
                 % (more, plural(more, "модель", "модели", "моделей"),
-                   "".join(_row(i, r, section["aspects"])
+                   "".join(_row(i, r, section["aspects"], section["sizes"])
                            for i, r in enumerate(rows[TOP_ROWS:], TOP_ROWS + 1)))
             )
     else:
@@ -640,7 +650,7 @@ def render(report: dict) -> str:
 STYLE = """
 :root {
   color-scheme: light;
-  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --ink-3: #767676;
   --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.10);
   --series-1: #257de0; --spark: #a8a8a8;
   --good: #0aac23; --bad: #dc3c3d; --warn: #fbb315; --thumb: #ffffff;
@@ -648,7 +658,7 @@ STYLE = """
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #858585;
     --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
     --series-1: #338ced; --spark: #5c5c5c; --thumb: #efefef;
   }
@@ -726,6 +736,7 @@ th { color: var(--ink-2); font-weight: 400; }
 }
 .what .name { font-weight: 600; font-size: 14px; }
 .meta, .why { color: var(--ink-2); font-size: 12px; margin-top: 1px; }
+.meta.unsized { color: var(--ink-3); }
 .meta a { text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
 .deal { font-size: 12px; margin-top: 3px; }
 .score {

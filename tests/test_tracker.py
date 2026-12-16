@@ -1036,6 +1036,18 @@ class PageTest(Tracker):
         self.assertIn("обычно $250", html)
         self.assertNotIn("<s>$250</s>", html)
 
+    def test_a_shop_without_the_wanted_size_is_named_apart_with_the_sizes_it_has(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Storm Jacket Red", 90, sizes=("S",)))
+        self.scan(day(1), product(1, "Storm Jacket", 99, store="b.example", sizes=("L", "XX Large")),
+                  store="b.example")
+        html = self.render(day(1))
+        self.assertIn(
+            'Без M: <a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $99</a> (L, XXL)</div>',
+            html)
+        # A shop that has the size is already listed with it.
+        self.assertNotIn("Shop A $90", html)
+        self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
+
     def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
         html = self.render(day(1), interests=(NOTED,))
