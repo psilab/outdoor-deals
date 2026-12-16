@@ -316,18 +316,27 @@ def _shop(best: dict, today: str) -> str:
     return " · ".join(parts)
 
 
-def _card(row: dict, today: str) -> str:
-    """One of the models worth choosing between: what it is for, what to do, and the catch."""
-    card = row["notes"].get("card") or {"label": "", "text": row["why"]}
+def _card(row: dict, columns: list, today: str) -> str:
+    """One of the models to choose between. The same facts in the same order as a line of the
+    table, so that the two can be compared, with a photo, what it is the choice for, and the shop."""
+    notes = row["notes"]
     if _at_good_price(row):
         answer = '<span class="buy">★ брать: до %s</span>' % money(row["good_price"])
     else:
         answer = "ждать %s" % money(row["good_price"]) if row["good_price"] else ""
+    marks = notes.get("marks") or {}
+    facts = [("Вес", esc(weight_text(row) or "–"))] + [
+        (esc(aspect["short"]), _mark_cell(marks.get(aspect["id"]))) for aspect in columns
+    ]
     return (
         '<div class="choice">%s<div><div class="label">%s</div><h3>%s</h3>'
-        '<div class="now"><b>%s</b> %s</div><p>%s</p><div class="meta">%s</div></div></div>'
-        % (_thumb(row["best"]["image"]), esc(card["label"]), esc(row["name"]), money(row["best"]["price"]),
-           answer, esc(card["text"]), _shop(row["best"], today))
+        '<div class="now"><b>%s</b> %s</div><dl class="facts">%s</dl><p class="but">%s</p>'
+        '<div class="meta">%s</div></div></div>'
+        % (_thumb(row["best"]["image"]), esc(notes.get("choice", "")), esc(row["name"]),
+           money(row["best"]["price"]), answer,
+           "".join("<div><dt>%s</dt><dd>%s</dd></div>" % fact for fact in facts),
+           "<span>Но:</span> %s" % esc(notes["but"]) if notes.get("but") else esc(row["why"]),
+           _shop(row["best"], today))
     )
 
 
@@ -433,7 +442,7 @@ def _table(section: dict, today: str) -> str:
     if not best and not rest:
         out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
     if best:
-        out.append('<div class="choices">%s</div>' % "".join(_card(row, today) for row in best))
+        out.append('<div class="choices">%s</div>' % "".join(_card(row, columns, today) for row in best))
         out += [
             '<details class="more"><summary>Подробно: %s</summary>%s</details>'
             % (esc(row["name"]), _opened(row, section["aspects"], section["sizes"], today))
@@ -729,6 +738,11 @@ th { color: var(--ink-2); font-weight: 400; }
 .choice .now { margin: 4px 0 8px; font-size: 15px; color: var(--ink-2); }
 .choice .now b { font-size: 22px; font-weight: 650; color: var(--ink); margin-right: 6px; }
 .choice .meta { margin-top: 8px; }
+.choice .but span { color: var(--ink-2); }
+.facts { display: flex; gap: 0 26px; margin: 0 0 8px; font-size: 14px; }
+.facts dt { font-size: 12px; color: var(--ink-2); }
+.facts dd { margin: 0; }
+.facts .mark { margin-right: 0; }
 .buy { color: var(--good-ink); font-weight: 650; white-space: nowrap; }
 .rest { font-size: 15px; font-weight: 650; margin: 26px 0 0; }
 .table ol { list-style: none; margin: 0; padding: 0; }
@@ -746,7 +760,7 @@ summary.line:hover { background: var(--plane); }
 .line .price { font-weight: 650; }
 .line .but { padding-left: 10px; }
 .mk { text-align: center; }
-summary .mk { cursor: help; }
+summary .mk, .facts .mk { cursor: help; }
 .opened { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; padding: 8px 0 18px; }
 .opened .thumb { width: 96px; height: 96px; }
 .opened p { margin-top: 3px; }

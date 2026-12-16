@@ -871,10 +871,7 @@ class ShippedFilesTest(unittest.TestCase):
                 # What the page says about it before anything is opened.
                 self.assertTrue(notes["but"], name)
                 self.assertLessEqual(len(notes["but"]), 40, name)
-                self.assertEqual("card" in notes, notes["rating"] >= hunt.PICK_RATING, name)
-                if "card" in notes:
-                    self.assertTrue(notes["card"]["label"] and notes["card"]["text"], name)
-                    self.assertLessEqual(len(notes["card"]["text"]), 110, name)
+                self.assertEqual(bool(notes.get("choice")), notes["rating"] >= hunt.PICK_RATING, name)
                 for review in notes.get("reviews", []):
                     self.assertTrue(review["url"].startswith("https://"), name)
                     self.assertTrue(review["source"] and review["says"], name)
@@ -1146,11 +1143,12 @@ class PageTest(Tracker):
         self.assertIn('<span class="num"><span class="buy">★ брать</span></span>', self.table(190))
 
     def test_the_models_to_choose_between_stand_above_the_table(self):
-        card = {"label": "Надёжно", "text": "Сухо. Но <тяжело>."}
-        html = self.table(250, rating=4, card=card)
+        html = self.table(250, rating=4, choice="Надёжно")
+        # The same facts as in a line of the table: price, what to wait for, weight, signs, catch.
         self.assertIn(
             '<div class="label">Надёжно</div><h3>Storm</h3><div class="now"><b>$250</b> ждать $200</div>'
-            "<p>Сухо. Но &lt;тяжело&gt;.</p>", html)
+            '<dl class="facts"><div><dt>Вес</dt><dd>250–300 г</dd></div><div><dt>Дождь</dt><dd><span class="mk"', html)
+        self.assertIn('<p class="but"><span>Но:</span> &lt;течёт&gt;</p>', html)
         self.assertIn("<summary>Подробно: Storm</summary>", html)
         self.assertNotIn('class="table"', html)
 
