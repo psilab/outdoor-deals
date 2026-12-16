@@ -6,7 +6,7 @@ import json
 
 from . import hunt
 from .digest import CONFIDENCE, confidence_text, deal_text, rating_text, size_text, weight_text
-from .words import grams, long_day, money, plural, short_day
+from .words import clock, grams, long_day, money, plural, short_day
 
 # (icon, css class) per note kind. The text beside the icon carries the meaning.
 NOTE_ICONS = {"down": ("▼", "good"), "up": ("▲", "bad"), "low": ("★", "good")}
@@ -402,7 +402,7 @@ def _worth_now(row: dict) -> bool:
     return bool(row["deal"]) and (not row["good_price"] or _at_good_price(row))
 
 
-def _cost(row: dict) -> str:
+def _cost(row: dict, today: str) -> str:
     """The price, what to do about it, and where."""
     best = row["best"]
     if not _advised(row):
@@ -415,11 +415,13 @@ def _cost(row: dict) -> str:
         answer = '<div class="answer buy">★ скидка</div>'
     else:
         answer = ""
+    read = clock(best["at"], today)
+    read = '<div class="meta read">цена на %s</div>' % read if read else ""
     club = '<div class="meta">в клубе %s</div>' % money(best["member"]) if best["member"] else ""
     return (
         '<div class="cost"><div class="price">%s</div>%s%s<div class="meta">'
-        '<a href="%s" target="_blank" rel="noopener">%s ↗</a></div></div>'
-        % (money(best["price"]), answer, club, _link(best["url"]), esc(best["shop"]))
+        '<a href="%s" target="_blank" rel="noopener">%s ↗</a></div>%s</div>'
+        % (money(best["price"]), answer, club, _link(best["url"]), esc(best["shop"]), read)
     )
 
 
@@ -480,7 +482,7 @@ def _opened(row: dict, aspects: list, wanted: list) -> str:
     return '<div class="opened">%s</div>' % "".join(out)
 
 
-def _row(row: dict, aspects: list, wanted: list) -> str:
+def _row(row: dict, aspects: list, wanted: list, today: str) -> str:
     """One model: a line of the table that opens into everything known about it."""
     advised = _advised(row)
     facts = " · ".join(part for part in (
@@ -494,14 +496,14 @@ def _row(row: dict, aspects: list, wanted: list) -> str:
         '<div class="what"><span class="name">%s</span>%s%s</div>%s%s</summary>%s</details></li>'
         % ("" if advised else " weak", _thumb(row["best"]["image"]), esc(row["name"]), _score(row["rating"]),
            '<div class="meta">%s</div>' % facts if facts else "",
-           _cost(row), points, _opened(row, aspects, wanted))
+           _cost(row, today), points, _opened(row, aspects, wanted))
     )
 
 
-def _table(section: dict) -> str:
+def _table(section: dict, today: str) -> str:
     """The models worth buying, best suited first, and under them the ones that are not."""
     def lines(rows):
-        return "".join(_row(row, section["aspects"], section["sizes"]) for row in rows)
+        return "".join(_row(row, section["aspects"], section["sizes"], today) for row in rows)
 
     advised = [row for row in section["models"] if _advised(row)]
     weak = [row for row in section["models"] if not _advised(row)]
@@ -587,7 +589,7 @@ def _folded(summary: str, items: list) -> str:
     )
 
 
-def _section(index: int, section: dict) -> str:
+def _section(index: int, section: dict, today: str) -> str:
     rows = section["models"]
     advised = [row for row in rows if _advised(row)]
     out = ['<section class="card">', '<header class="head"><div>']
@@ -607,7 +609,7 @@ def _section(index: int, section: dict) -> str:
             % (money(min(row["best"]["price"] for row in advised)), _notes(_trend_notes(section["series"])))
         )
     out.append("</header>")
-    out.append(_table(section))
+    out.append(_table(section, today))
     if section["no_size"]:
         out.append(
             _folded(
@@ -681,8 +683,12 @@ def render(report: dict) -> str:
     shops = len(report["shop_names"])
     charts = [section["series"] for section in report["interests"]]
     data = json.dumps({"charts": charts}, ensure_ascii=False).replace("<", "\\u003c")
-    sub = "Обновлено %s · %d %s · %d %s в наличии" % (
-        long_day(report["day"]),
+    read = [clock(at, report["day"]) for at in report["read_at"]]
+    when = long_day(report["day"])
+    if read:
+        when += ", " + (read[0] if read[0] == read[-1] else "с %s до %s" % (read[0], read[-1]))
+    sub = "Цены проверены %s · %d %s · %d %s в наличии" % (
+        when,
         shops, plural(shops, "магазин", "магазина", "магазинов"),
         report["products"], plural(report["products"], "товар", "товара", "товаров"),
     )
@@ -709,8 +715,8 @@ def render(report: dict) -> str:
         "<main>",
         '<header class="top"><h1>Аутдор-скидки</h1><p class="sub">%s</p>%s</header>' % (esc(sub), stale),
         _deals(report),
-        "".join(_section(index, section) for index, section in enumerate(report["interests"])),
-        '<footer>%s<p>Зачёркнутая цена — та, что заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
+        "".join(_section(index, section, report["day"]) for index, section in enumerate(report["interests"])),
+        '<footer>%s<p>Магазин может поменять цену в любой момент: время проверки стоит рядом с ней. Зачёркнутая цена — та, что заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
         % (opinion, since, esc(", ".join(report["shop_names"]))),
         "</main>",
         '<div id="float" class="tip" hidden></div>',
@@ -824,6 +830,7 @@ details[open] > summary.line .name::after { content: "\\00a0▾"; }
 .opened { padding: 0 0 16px 64px; }
 .opened > p { margin-top: 3px; }
 .history { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.read { color: var(--ink-3); }
 .answer { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .answer.buy { color: var(--good-ink); font-weight: 650; }
 .thumb {

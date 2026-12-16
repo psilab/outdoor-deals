@@ -4,6 +4,7 @@ import re
 import sqlite3
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -511,6 +512,26 @@ class StorefrontTest(unittest.TestCase):
 
 
 class ScanTest(Tracker):
+    def scan_at(self, now, price):
+        stores = [{"name": "Shop A", "domain": "a.example"}]
+        clock = mock.Mock(wraps=datetime, now=lambda: datetime.fromisoformat(now))
+        with mock.patch.object(cli, "log"), mock.patch.object(cli, "datetime", clock), \
+                mock.patch.object(shopify, "fetch_store", return_value=[product(1, "Storm Jacket", price)]) as asked:
+            cli.scan(self.conn, stores, {"request_delay": 0}, now[:10])
+        return asked.call_count
+
+    def test_a_later_run_on_the_same_day_reads_the_prices_again(self):
+        """The morning's $169 was still on the page in the evening, when the shop asked $229.99."""
+        self.assertEqual(self.scan_at("2026-01-01T08:10", 169), 1)
+        self.assertEqual(self.scan_at("2026-01-01T10:00", 200), 0)
+        self.assertEqual(self.scan_at("2026-01-01T21:10", 229.99), 1)
+        row = self.models(day(1))[0]
+        self.assertEqual((row["best"]["price"], row["best"]["at"]), (229.99, "2026-01-01T21:10"))
+        html = page.render(self.report(day(1)))
+        self.assertIn("цена на 21:10", html)
+        self.assertIn("Цены проверены 1 января 2026, 21:10 ·", html)
+        self.assertIn("цена на 01.01 в 21:10", page.render(self.report(day(2))))
+
     def test_a_refusal_by_shopify_leaves_out_only_its_own_shops(self):
         stores = [{"domain": "a.example"}, {"domain": "b.example"},
                   {"domain": "c.example", "kind": "macpac", "sections": ["/rain"]}]

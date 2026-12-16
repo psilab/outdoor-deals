@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS scans (
     store TEXT NOT NULL,
     day TEXT NOT NULL,
     ok INTEGER, products INTEGER, error TEXT,
+    at TEXT,  -- local time of the day's last good scan, "2026-12-16T08:10"
     PRIMARY KEY (store, day)
 );
 -- The best price of a shortlisted model on each day it was reported.
@@ -51,10 +52,13 @@ def connect(path=None) -> sqlite3.Connection:
     # Databases created before weights were read lack the column.
     if "weight" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
         conn.execute("ALTER TABLE products ADD COLUMN weight INTEGER")
+    # ... and those from before a day could have several scans lack their time.
+    if "at" not in {row["name"] for row in conn.execute("PRAGMA table_info(scans)")}:
+        conn.execute("ALTER TABLE scans ADD COLUMN at TEXT")
     return conn
 
 
-def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str) -> dict:
+def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at=None) -> dict:
     """Store a full catalogue snapshot; returns counts of what changed."""
     known = {
         row["pid"]: (row["price"], row["compare_at"], row["available"])
@@ -106,7 +110,8 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str) ->
                 "UPDATE products SET available = 0 WHERE store = ? AND pid = ?", (store, pid)
             )
     conn.execute(
-        "INSERT OR REPLACE INTO scans VALUES (?, ?, 1, ?, NULL)", (store, day, len(products))
+        "INSERT OR REPLACE INTO scans (store, day, ok, products, error, at) VALUES (?, ?, 1, ?, NULL, ?)",
+        (store, day, len(products), at),
     )
     conn.commit()
     return stats
@@ -115,7 +120,8 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str) ->
 def save_failed_scan(conn: sqlite3.Connection, store: str, day: str, error: str) -> None:
     # A later failure must not hide a snapshot that already succeeded today.
     conn.execute(
-        "INSERT OR IGNORE INTO scans VALUES (?, ?, 0, 0, ?)", (store, day, error)
+        "INSERT OR IGNORE INTO scans (store, day, ok, products, error) VALUES (?, ?, 0, 0, ?)",
+        (store, day, error),
     )
     conn.commit()
 
@@ -172,13 +178,13 @@ def first_day(conn: sqlite3.Connection):
 
 
 def last_scans(conn: sqlite3.Connection) -> dict:
-    """Per shop: its latest scan row, plus the day of its latest good scan."""
+    """Per shop: its latest scan row, plus the day and the time of its latest good scan."""
     result = {}
     for row in conn.execute("SELECT * FROM scans ORDER BY day"):
-        entry = result.setdefault(row["store"], {"last_ok": None})
+        entry = result.setdefault(row["store"], {"last_ok": None, "at": None})
         entry.update(day=row["day"], ok=bool(row["ok"]), products=row["products"], error=row["error"])
         if row["ok"]:
-            entry["last_ok"] = row["day"]
+            entry["last_ok"], entry["at"] = row["day"], row["at"]
     return result
 
 

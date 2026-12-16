@@ -60,8 +60,15 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
             stale.append("%s (нет данных)" % name)
         elif scan["last_ok"] != today:
             stale.append("%s (данные от %s)" % (name, short_day(scan["last_ok"])))
+    times = {name: scans[domain]["at"] for domain, name in names.items()
+             if domain in scans and scans[domain]["at"]}
+    for section in sections:
+        for row in section["models"]:
+            # When the price was read: the shop may have changed it since.
+            row["best"]["at"] = times.get(row["best"]["shop"])
     return {
         "day": today,
+        "read_at": sorted(times.values()),
         "first_day": db.first_day(conn),
         "interests": sections,
         "news": any(s["starter"] or any(row["news"] for row in s["models"]) for s in sections),

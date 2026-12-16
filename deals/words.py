@@ -27,6 +27,14 @@ def short_day(day: str) -> str:
     return date.fromisoformat(day).strftime("%d.%m")
 
 
+def clock(at, today: str) -> str:
+    """A scan's time as "08:10", with its date when it was not today; "" when unknown."""
+    if not at:
+        return ""
+    day, time = at.split("T")
+    return time if day == today else "%s в %s" % (short_day(day), time)
+
+
 def long_day(day: str) -> str:
     parsed = date.fromisoformat(day)
     return "%d %s %d" % (parsed.day, MONTHS[parsed.month - 1], parsed.year)
