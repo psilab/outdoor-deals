@@ -666,7 +666,7 @@ class PageTest(Tracker):
         self.assertIn("<h2>Сейчас выгодно</h2>", html)
         self.assertIn("на 27% дешевле, чем в других магазинах: Shop B $260", html)
         self.assertIn("на 24% ниже обычной цены: $250 по наблюдениям за 8 дней", html)
-        self.assertIn('<a href="https://b.example/products/p1" rel="noopener">Shop B $260</a>', html)
+        self.assertIn('<a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $260</a>', html)
         self.assertIn("обычно $250", html)
         self.assertNotIn("<s>$250</s>", html)
 
@@ -675,7 +675,7 @@ class PageTest(Tracker):
         html = self.render(day(1), interests=(NOTED,))
         self.assertIn("В поход на пять дней.", html)
         self.assertIn('<p class="criteria">Важны вес и вентиляция.</p><p class="criteria">Пять — лучшая.</p>', html)
-        self.assertIn('<a href="https://track.example/notes" rel="noopener">Track notes</a>', html)
+        self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
         self.assertIn('<h3>Что я бы взял сегодня</h3><p class="pick-main"><a href="https://a.example/products/p1"', html)
         self.assertIn("На 4% ниже хорошей цены $260. Лучший для похода.", html)
         self.assertIn('Storm</a><span class="score" title="Оценка для этой задачи">5/5</span>', html)
@@ -685,7 +685,7 @@ class PageTest(Tracker):
         self.assertIn("<dt>Вес</dt><dd>280 г</dd>", html)
         self.assertIn("<dt>Вентиляция</dt><dd>есть</dd>", html)
         self.assertIn("<dt>Убирается в карман</dt><dd>нет</dd>", html)
-        self.assertIn('<a href="https://reviews.example/storm" rel="noopener">Gear Lab</a>: Хвалят.', html)
+        self.assertIn('<a href="https://reviews.example/storm" target="_blank" rel="noopener">Gear Lab</a>: Хвалят.', html)
         self.assertIn("Чего не знаю: Нет данных о мембране.", html)
         # The comparison lists the whole shortlist, best rated first, on offer or not.
         self.assertIn(

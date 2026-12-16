@@ -88,7 +88,7 @@ def _analysis(notes: dict) -> str:
     if notes.get("reviews"):
         parts.append(
             "<h4>Что пишут в обзорах</h4><ul>%s</ul>" % "".join(
-                '<li><a href="%s" rel="noopener">%s</a>: %s</li>'
+                '<li><a href="%s" target="_blank" rel="noopener">%s</a>: %s</li>'
                 % (_link(review["url"]), esc(review["source"]), esc(review["says"]))
                 for review in notes["reviews"]
             )
@@ -112,7 +112,7 @@ def _pick(section: dict) -> str:
         return ""
     first = chosen["rows"][0]
     best = first["best"]
-    name = '<a href="%s" rel="noopener">%s</a>' % (_link(best["url"]), esc(first["name"]))
+    name = '<a href="%s" target="_blank" rel="noopener">%s</a>' % (_link(best["url"]), esc(first["name"]))
     if not chosen["good"]:
         return (
             '<div class="pick"><h3>Что я бы взял сегодня</h3><p class="pick-why">По хорошей цене '
@@ -133,7 +133,7 @@ def _pick(section: dict) -> str:
     if len(chosen["rows"]) > 1:
         out.append(
             '<p class="pick-also">Ещё варианты: %s.</p>' % "; ".join(
-                '<a href="%s" rel="noopener">%s</a> — %s в %s'
+                '<a href="%s" target="_blank" rel="noopener">%s</a> — %s в %s'
                 % (_link(row["best"]["url"]), esc(row["name"]), money(row["best"]["price"]),
                    esc(row["best"]["shop"]))
                 for row in chosen["rows"][1:]
@@ -240,13 +240,13 @@ def _row(index: int, row: dict) -> str:
     others = ""
     if row["others"]:
         others = '<div class="meta">Ещё: %s</div>' % " · ".join(
-            '<a href="%s" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(o["shop"]), money(o["price"]))
+            '<a href="%s" target="_blank" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(o["shop"]), money(o["price"]))
             for o in row["others"]
         )
     series = [(point["d"], point["p"]) for point in row["series"]]
     return (
         '<li class="row"><span class="rank">%d</span>%s'
-        '<div class="what"><a class="name" href="%s" rel="noopener">%s</a>%s'
+        '<div class="what"><a class="name" href="%s" target="_blank" rel="noopener">%s</a>%s'
         '<div class="meta">%s</div>%s%s%s%s</div>'
         '%s<div class="cost"><div class="price">%s</div>%s</div></li>'
         % (index, _thumb(best["image"]), _link(best["url"]), esc(row["name"]), _score(row["rating"]),
@@ -348,7 +348,7 @@ def _section(index: int, section: dict) -> str:
     if section["sources"]:
         out.append(
             '<p class="criteria sources">Откуда данные о маршруте: %s.</p>' % "; ".join(
-                '<a href="%s" rel="noopener">%s</a>' % (_link(item["url"]), esc(item["source"]))
+                '<a href="%s" target="_blank" rel="noopener">%s</a>' % (_link(item["url"]), esc(item["source"]))
                 for item in section["sources"]
             )
         )
@@ -373,7 +373,7 @@ def _section(index: int, section: dict) -> str:
             _folded(
                 "Нет нужного размера: %d" % len(section["no_size"]),
                 [
-                    '<a href="%s" rel="noopener">%s</a>%s — %s в %s%s'
+                    '<a href="%s" target="_blank" rel="noopener">%s</a>%s — %s в %s%s'
                     % (_link(item["url"]), esc(item["name"]), _score(item["rating"]),
                        money(item["price"]), esc(item["shop"]),
                        ", есть " + esc(", ".join(item["sizes"])) if item["sizes"] else "")
@@ -386,7 +386,7 @@ def _section(index: int, section: dict) -> str:
     waiting = section["unreviewed"]
     if waiting:
         items = [
-            '<a href="%s" rel="noopener">%s</a> — %s, %s'
+            '<a href="%s" target="_blank" rel="noopener">%s</a> — %s, %s'
             % (_link(item["url"]), esc(item["title"]), money(item["price"]), esc(item["shop"]))
             for item in waiting[:UNREVIEWED_ROWS]
         ]
@@ -413,7 +413,7 @@ def _deals(report: dict) -> str:
             best = row["best"]
             items.append(
                 '<li><span class="icon good" aria-hidden="true">★</span>'
-                '<span><b>%s</b> · <a href="%s" rel="noopener">%s</a> · %s в %s · %s</span></li>'
+                '<span><b>%s</b> · <a href="%s" target="_blank" rel="noopener">%s</a> · %s в %s · %s</span></li>'
                 % (esc(section["name"]), _link(best["url"]), esc(row["name"]), money(best["price"]),
                    esc(best["shop"]), esc(deal_text(row["deal"])))
             )
