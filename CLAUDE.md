@@ -63,6 +63,8 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
 - **A model filter stands alone.** It is not combined with the interest's `candidates` filter,
   so it needs its own brand and its own garment word ("jacket").
 - **Changing a model's filter restarts its price history.**
+- **The user is a member of Macpac's club**, so `"member": true` in `stores.json` makes the club price
+  the price. Good prices are compared with it; do not write "join the club" into an analysis.
 - **A new `checked` date in an analysis sends the whole overview again.** Change it only when
   the opinion was researched anew.
 - Python 3.9, standard library only.
@@ -78,14 +80,23 @@ Everything on the page is Russian and speaks to the buyer as «вы».
 - **Rating** is for the use named in the analysis, not for the jacket in general. From 4 up a
   model needs a `good_price`; at 2 and below it must not have one. While the first aspect has
   mark 0, the rating is at most 3 (agreed with the user; a test holds it).
+- **A `good_price` is a sale price.** Look up what the model has sold for before, and stay under what
+  it costs on any ordinary day, the club price included. The user turned down $145 for a fleece that
+  is $144 with the card all year and $100-125 in sales.
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.
 - **`but`** is the one catch, at most 40 characters: all the words a model gets in the table.
   For a model rated 2 or below it is the reason not to buy. A model rated 4 or above also needs
   a **`choice`**: what it is the choice for, in two or three words beside its name.
+- **`brief`** is the choice in at most three lines above the table, each `why` at most 80
+  characters; like `summary`, it stays true whatever today's prices and stock are.
 - All models are lines of one table, grouped under their rating. Cards for the best two were
-  tried and turned down by the user.
+  tried and turned down by the user. A chart of the cheapest price across models was removed: it
+  followed the cheapest model, not a good one.
+- Each interest has its own page, `<id>.html`, by the user's choice; `index.html` only says what to buy
+  now and leads to them.
+- Green on the page means "buy now" and nothing else.
 - The page is for a computer screen only, by the user's choice; no phone layout. They found
   a table full of phrases hard to read: compare with figures and signs, not with words.
 - **Disagreeing evidence goes in**, with its source, next to the claim it contradicts.
@@ -109,6 +120,6 @@ YouTube refuses.
 `work/` is not tracked. When present it holds the research behind the analyses
 (`work/research/`, with the brief given to research agents) and `work/tools/preview.py`,
 which renders the page from a copy of the local database without touching it:
-`python3 work/tools/preview.py . /tmp/page.html`.
+`python3 work/tools/preview.py . <folder>`.
 
 The repository is public. Nothing personal and no secrets go into it.

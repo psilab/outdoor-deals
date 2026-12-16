@@ -13,6 +13,11 @@ from deals import (
     words,
 )
 
+def tables(report):
+    """The pages of the interests, without the first page."""
+    return "\n".join(html for name, html in page.render(report).items() if name != "index.html")
+
+
 STORES = [{"name": "Shop A", "domain": "a.example"}, {"name": "Shop B", "domain": "b.example"}]
 
 
@@ -96,6 +101,8 @@ DEEP = dict(
             {"id": "rain", "name": "Дождь под рюкзаком", "short": "Дождь"},
             {"id": "weight", "name": "Вес и объём", "short": "Вес"},
         ],
+        brief=[{"when": "Нужна лёгкость", "model": "Storm", "why": "280 г"},
+               {"when": "Нужно <дёшево>", "model": "Breeze", "why": "для города"}],
         advice=["Бери Storm.", "Breeze — если <дёшево>."],
         background=[
             {"title": "Как стареют куртки", "text": "Покрытие живёт лет пять.",
@@ -555,10 +562,10 @@ class ScanTest(Tracker):
         self.assertEqual(self.scan_at("2026-01-01T08:10", 169), 1)
         self.assertEqual(self.scan_at("2026-01-01T21:10", 229.99), 0)
         # In the evening the page still has the morning's price, and must not pass it for fresh.
-        html = page.render(self.report(day(1)))
+        html = tables(self.report(day(1)))
         self.assertIn("цена на 08:10", html)
         self.assertIn("Цены проверены 1 января 2026, 08:10 ·", html)
-        self.assertIn("цена на 01.01 в 08:10", page.render(self.report(day(2))))
+        self.assertIn("цена на 01.01 в 08:10", tables(self.report(day(2))))
         self.assertEqual(self.scan_at("2026-01-02T05:40", 229.99), 1)
 
     def test_a_refusal_by_shopify_leaves_out_only_its_own_shops(self):
@@ -650,7 +657,7 @@ class DigestTest(Tracker):
         self.assertIn("| 1 | [Breeze](https://a.example/products/p2) |  |  | **$180** | Shop A |  |  |", text)
         self.assertIn("| 2 | [Storm](https://a.example/products/p1) |  | ≈300 г | **$250** | Shop A |  |  |", text)
         self.assertNotIn("Я бы взял", text)
-        self.assertIn("Вся картина с графиками: https://example.test/", text)
+        self.assertIn("Вся таблица и разборы: https://example.test/rain.html", text)
 
         digest.remember(self.conn, report)
         self.scan(day(2), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 180))
@@ -936,6 +943,11 @@ class ShippedFilesTest(unittest.TestCase):
             self.assertEqual(len(aspects), len(set(aspects)), interest["id"])
             for aspect in analysis.get("aspects", []):
                 self.assertTrue(aspect["name"] and aspect["short"], interest["id"])
+            self.assertLessEqual(len(analysis.get("brief", [])), 3, interest["id"])
+            for line in analysis.get("brief", []):
+                self.assertIn(line["model"], analysis["models"], interest["id"])
+                self.assertTrue(line["when"], interest["id"])
+                self.assertTrue(0 < len(line["why"]) <= 80, line)
             for item in analysis.get("background", []):
                 self.assertTrue(item["title"] and item["text"], interest["id"])
             links = [source for item in analysis.get("background", []) for source in item.get("sources", [])]
@@ -1037,7 +1049,7 @@ class ReviewedTest(unittest.TestCase):
 class TrendTest(Tracker):
     def series(self, on, interest=LOOSE):
         report = self.sent(on, interests=(interest,))
-        return [(p["d"], p["p"]) for p in report["interests"][0]["series"]]
+        return [(p["d"], p["p"]) for p in report["interests"][0]["models"][0]["series"]]
 
     def test_product_series_carries_prices_forward_and_marks_gaps(self):
         self.scan(day(1), product(1, "Rain Jacket", 250))
@@ -1088,29 +1100,28 @@ class TrendTest(Tracker):
 
 class PageTest(Tracker):
     def render(self, on, **kwargs):
-        return page.render(self.sent(on, **kwargs))
+        return tables(self.sent(on, **kwargs))
 
-    def test_first_day_shows_the_shortlist_and_an_empty_state_instead_of_charts(self):
+    def test_first_day_shows_the_shortlist_and_no_price_history(self):
         odd = dict(JACKETS, models=[{"name": "Storm <XT>", "why": "Держит <ливень>.", "all": ["storm"]}])
         self.scan(day(1), product(1, "Storm Jacket", 249.99, "300"))
         html = self.render(day(1), interests=(odd,))
         self.assertIn("Storm &lt;XT&gt;", html)
         self.assertIn("Держит &lt;ливень&gt;.", html)
         self.assertIn("Shop A ↗</a> · <s>$300</s> −17% · размер S, M", html)
-        self.assertIn("История цен копится с 01.01", html)
-        self.assertNotIn('class="plot"', html)
+        self.assertNotIn("История цены", html)
         self.assertNotIn('class="spark"', html)
 
-    def test_second_day_adds_the_chart_its_table_view_and_sparklines(self):
+    def test_a_changed_price_is_drawn_and_an_unchanged_one_is_only_told(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
         self.render(day(1))
-        self.scan(day(2), product(1, "Storm Jacket", 200, "250"))
         html = self.render(day(2))
-        self.assertIn('class="plot" data-chart="0"', html)
+        self.assertIn("С 01.01 цена не менялась", html)
+        self.assertNotIn('class="spark"', html)
+        self.scan(day(3), product(1, "Storm Jacket", 200, "250"))
+        html = self.render(day(3))
         self.assertIn('class="spark"', html)
-        self.assertIn("на $50 дешевле, чем вчера", html)
-        self.assertIn("<td>02.01</td><td class=\"num\">$200</td>", html)
-        self.assertIn("Минимальная цена по дням с 01.01: сейчас $200, от $200 до $250", html)
+        self.assertIn("С 01.01: от $200 до $250 · на $50 дешевле, чем вчера · минимум за 3 дня", html)
 
     def test_deals_other_shops_and_the_usual_price_are_shown(self):
         for number in range(1, 9):
@@ -1120,7 +1131,8 @@ class PageTest(Tracker):
         self.scan(day(9), product(1, "Storm Jacket", 190, "250"))
         self.scan(day(9), product(1, "Storm Jacket", 260, store="b.example"), store="b.example")
         html = self.render(day(9))
-        self.assertIn('<span class="num price">$190</span><span class="num"><span class="buy">★ брать</span></span>', html)
+        self.assertIn('<span class="num price">$190</span><span class="goal"><b class="buy">★ брать</b></span>', html)
+        self.assertIn('<p class="deal buy">', html)
         self.assertIn("на 27% дешевле, чем в других магазинах: Shop B $260", html)
         self.assertIn("на 24% ниже обычной цены: $250 по наблюдениям за 8 дней", html)
         self.assertIn('<a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $260</a>', html)
@@ -1147,18 +1159,40 @@ class PageTest(Tracker):
         self.assertIn("Shop A ↗</a> · в клубе $200", html)
         self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
 
-    def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):
+    def test_a_member_is_shown_the_club_price_as_the_price(self):
+        item = product(1, "Storm Jacket", 250)
+        for variant in item["variants"]:
+            variant["m"] = 200
+        self.scan(day(1), item)
+        self.sent(day(1))
+        self.scan(day(2), item)
+        with mock.patch.dict(STORES[0], member=True):
+            report = self.sent(day(2))
+            row = report["interests"][0]["models"][0]
+            self.assertEqual((row["best"]["price"], row["best"]["full"], row["best"]["was"]), (200, 250, None))
+            # A card that always works is not a sale, and joining the club is not a price drop.
+            self.assertIsNone(row["deal"])
+            self.assertEqual([point["p"] for point in row["series"]], [200])
+            html = tables(report)
+            self.assertIn('$200<span class="choice">по карте</span>', html)
+            self.assertIn("по клубной карте, без неё $250", html)
+            self.assertIn("Shop A (клубная цена)", digest.render_text(report))
+            # From then on the days are kept.
+            self.scan(day(3), item)
+            self.assertEqual(len(self.models(day(3))[0]["series"]), 2)
+
+    def test_the_analysis_is_shown_in_the_table_in_the_row_and_under_it(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
         html = self.render(day(1), interests=(NOTED,))
         self.assertIn("В поход на пять дней.", html)
         self.assertIn(
-            "<summary>Что значат оценки и откуда данные</summary>"
+            "<summary>Об оценках</summary>"
             '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
-        self.assertIn('<span class="buy">★ брать</span>', html)
-        self.assertIn("Оценка 5/5", html)
+        self.assertIn('<b class="buy">★ брать</b><span>$260</span>', html)
+        self.assertIn("<b>Оценка 5/5.</b>", html)
         self.assertIn("Брать &lt;смело&gt;.", html)
-        self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)
+        self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)  # there are no marks to say it
         self.assertIn("<dt>Вес</dt><dd>280 г</dd>", html)
         self.assertIn("<dt>Вентиляция</dt><dd>есть</dd>", html)
         self.assertIn("<dt>Убирается в карман</dt><dd>нет</dd>", html)
@@ -1168,8 +1202,8 @@ class PageTest(Tracker):
         self.assertIn("собрано 1 января 2026", html)
         self.assertIn("За оценками 1 обзор или тест, прочитан целиком.", html)
         # Nothing of the deeper analysis is shown until somebody writes it.
-        for absent in ("По критериям", "Уверенность", 'class="legend"', "Как выбирать",
-                       "Что важно знать", "Что есть кроме шорт-листа", 'class="ratings"'):
+        for absent in ("По критериям", "уверенность", 'class="legend"', 'class="brief"', "Как выбирать",
+                       "Что важно знать", "Кроме шорт-листа", 'class="ratings"'):
             self.assertNotIn(absent, html)
 
     def table(self, price, rating=3, good_price=200, **more):
@@ -1189,23 +1223,33 @@ class PageTest(Tracker):
     def test_a_model_is_one_line_of_figures_signs_and_its_catch(self):
         html = self.table(250)
         self.assertIn(
-            '<span class="name">Storm</span><span class="num price">$250</span><span class="num">$200</span>'
+            '<span class="name">Storm</span><span class="num price">$250</span>'
+            '<span class="goal"><b>ещё −$50</b><span>$200</span><span class="bar" aria-hidden="true">'
+            '<i style="width: 80%"></i></span></span>'
             '<span class="num">250–300 г</span><span class="mk" title="Слабое место: Мокро &lt;внутри&gt;.">'
             '<span class="mark m1" aria-hidden="true"></span><span class="sr">слабое место</span></span>'
             '<span class="but">&lt;течёт&gt;</span></summary>', html)
         # Weight is told in grams, so it gets no column of signs.
         self.assertIn('<span class="mk" title="Дождь под рюкзаком">Дождь</span><span class="but">', html)
-        self.assertIn('<span class="num"><span class="buy">★ брать</span></span>', self.table(190))
+        self.assertIn('<b class="buy">★ брать</b><span>$200</span><span class="bar full"', self.table(190))
+
+    def test_within_a_rating_the_closest_to_its_good_price_comes_first(self):
+        models = {"Storm": {"rating": 3, "summary": "Итог.", "good_price": 240},
+                  "Breeze": {"rating": 3, "summary": "Итог.", "good_price": 50}}
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))
+        html = self.render(day(1), interests=(dict(JACKETS, analysis={"models": models}),))
+        self.assertLess(html.index('class="name">Storm'), html.index('class="name">Breeze'))
 
     def test_a_rating_that_rests_on_little_says_so_in_the_table(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))
-        html = page.render(self.report(day(1), interests=[DEEP]))
+        html = tables(self.report(day(1), interests=[DEEP]))
         self.assertIn('Breeze<span class="choice">мало данных</span>', html)
         self.assertNotIn('Storm<span class="choice">мало данных</span>', html)
 
     def test_the_page_knows_its_day_to_warn_when_it_gets_old(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
-        self.assertIn('id="old" data-day="2026-01-01" hidden', page.render(self.report(day(1))))
+        for html in page.render(self.report(day(1))).values():
+            self.assertIn('id="old" data-day="2026-01-01" hidden', html)
 
     def test_the_rating_heads_the_models_that_have_it(self):
         html = self.table(250, rating=4, choice="надёжно")
@@ -1216,33 +1260,46 @@ class PageTest(Tracker):
     def test_a_model_not_advised_is_folded_with_its_reason_and_no_price_to_wait_for(self):
         html = self.table(90, rating=2, good_price=None)
         self.assertIn("<summary>Не советую: 1</summary>", html)
-        self.assertIn('<span class="num price">$90</span><span class="num"></span>', html)
+        self.assertIn('<span class="num price">$90</span><span class="goal"></span>', html)
 
-    def test_several_interests_share_a_summary_that_agrees_with_their_tables(self):
+    def test_each_interest_has_its_page_and_the_first_one_leads_to_them(self):
         dear = dict(JACKETS, id="other", name="Куртка", analysis={
             "models": {"Storm": {"rating": 3, "summary": "Итог.", "good_price": 200}}})
         self.scan(day(1), product(1, "Storm Jacket", 250))
         self.scan(day(1), product(1, "Storm Jacket", 400, store="b.example"), store="b.example")
-        html = self.render(day(1), interests=(JACKETS, dear))
-        self.assertIn("<h2>Сейчас выгодно</h2><ul><li>", html)
+        site = page.render(self.sent(day(1), interests=(JACKETS, dear)))
+        self.assertEqual(list(site), ["index.html", "rain.html", "other.html"])
+        self.assertIn('<a href="rain.html" aria-current="page">Дождевик</a><a href="other.html">Куртка</a>',
+                      site["rain.html"])
+        self.assertIn("<h1>Куртка</h1>", site["other.html"])
+        self.assertNotIn("<h1>Дождевик</h1>", site["other.html"])
+        first, second = site["index.html"].split('<section class="teaser">')[1:]
+        self.assertIn('<a class="line" href="rain.html#storm">', first)
+        self.assertIn("★ брать", first)
+        self.assertIn('id="storm"', site["rain.html"])
         # Cheaper than elsewhere, and still above the price worth paying.
-        self.assertIn("можно подождать: 1", html)
-        self.assertIn("я бы ждал $200", html)
+        self.assertIn("По хорошей цене сегодня ничего нет.", second)
+        self.assertIn('<p class="deal">', site["other.html"])  # not green: it is not the time to buy
 
     def test_a_deeper_analysis_shows_its_evidence(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
         html = self.render(day(1), interests=(DEEP,))
-        self.assertIn("Оценка 5/5, уверенность высокая", html)
         self.assertIn(
-            '<summary>Как выбирать между лучшими</summary><div class="analysis"><p>Бери Storm.</p>'
+            '<ul class="brief"><li><span>Нужна лёгкость</span><span><a href="#storm">Storm</a> — 280 г</span></li>'
+            "<li><span>Нужно &lt;дёшево&gt;</span><span><b>Breeze</b> (сейчас не купить) — для города</span></li></ul>",
+            html,
+        )
+        self.assertNotIn("<h4>Плюсы</h4>", html)  # the marks say it, with reasons
+        self.assertIn(
+            '<summary>Как выбирать</summary><div class="analysis"><p>Бери Storm.</p>'
             "<p>Breeze — если &lt;дёшево&gt;.</p></div>",
             html,
         )
         # The card: confidence, a mark with its reason for each aspect, what to check.
-        self.assertIn('<p class="confidence"><b>Уверенность высокая.</b> Три теста и сотня отзывов.</p>', html)
+        self.assertIn('<p class="confidence"><b>Оценка 5/5, уверенность высокая.</b> Три теста и сотня отзывов.</p>', html)
         self.assertIn(
-            '<tr><th scope="row">Дождь под рюкзаком</th><td class="mark-word">'
-            '<span class="mark m3" aria-hidden="true"></span>сильная сторона</td>'
+            '<tr><th scope="row">Дождь под рюкзаком<span class="mark-word">'
+            '<span class="mark m3" aria-hidden="true"></span>сильная сторона</span></th>'
             "<td>Сухо &lt;весь&gt; день.</td></tr>",
             html,
         )
@@ -1262,13 +1319,13 @@ class PageTest(Tracker):
         )
         # What holds for every model, and what the tracker does not see.
         self.assertIn(
-            "<summary>Что важно знать перед выбором</summary><div class=\"analysis\"><h4>Как стареют куртки</h4>"
+            "<summary>Что важно знать</summary><div class=\"analysis\"><h4>Как стареют куртки</h4>"
             "<p>Покрытие живёт лет пять.</p><p class=\"src\">Источники: "
             '<a href="https://repair.example/age" target="_blank" rel="noopener">Repair shop</a>.</p>',
             html,
         )
         self.assertIn(
-            "<summary>Что есть кроме шорт-листа</summary><div class=\"analysis\"><p>Big Chain не отслеживается.</p>"
+            "<summary>Кроме шорт-листа</summary><div class=\"analysis\"><p>Big Chain не отслеживается.</p>"
             '<ul><li><a href="https://chain.example/gale" target="_blank" rel="noopener">Gale</a> — 300 г</li></ul>',
             html,
         )
@@ -1287,19 +1344,19 @@ class PageTest(Tracker):
         )
         html = self.render(day(1))
         self.assertIn("Сейчас ничего из шорт-листа нет в продаже в нужном размере.", html)
-        self.assertIn("Нет нужного размера: 1", html)
+        self.assertIn("<summary>Нет размера: 1</summary>", html)
         self.assertIn("$250 в Shop A, есть S, L", html)
         self.assertIn("Сейчас нигде нет: Breeze.", html)
-        self.assertIn("Не просмотрено: 1 похожий товар", html)
+        self.assertIn("<summary>Не просмотрено: 1</summary>", html)
         self.assertIn("Other Rain Jacket</a> — $99, Shop A", html)
 
-    def test_page_data_cannot_close_its_script_tag(self):
+    def test_a_name_with_markup_cannot_break_the_page(self):
         odd = (dict(JACKETS, models=[{"name": "Storm </script>", "all": ["storm"]}]),)
         self.scan(day(1), product(1, "Storm Jacket", 250))
         self.render(day(1), interests=odd)
         self.scan(day(2), product(1, "Storm Jacket", 200))
         html = self.render(day(2), interests=odd)
-        self.assertIn('"t": "Storm \\u003c/script>"', html)
+        self.assertIn("Storm &lt;/script&gt;", html)
         self.assertNotIn("Storm </script>", html)
 
     def test_plural(self):

@@ -27,6 +27,11 @@ def stores() -> list:
     return [s for s in _load("stores.json", []) if s.get("enabled", True)]
 
 
+def clubs(shops: list) -> set:
+    """Domains of the shops whose club the user is a member of."""
+    return {shop["domain"] for shop in shops if shop.get("member")}
+
+
 def interests() -> list:
     """Interests, each with its analysis (analysis/<id>.json) attached when there is one."""
     found = _load("interests.json", [])

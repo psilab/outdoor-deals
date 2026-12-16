@@ -157,6 +157,12 @@ def forget_entry_days(conn: sqlite3.Connection, entry: str) -> None:
     conn.commit()
 
 
+def forget_shop_days(conn: sqlite3.Connection, shop: str) -> None:
+    """Drop the days whose best price was this shop's (by its name)."""
+    conn.execute("DELETE FROM entry_days WHERE shop = ?", (shop,))
+    conn.commit()
+
+
 def entry_days(conn: sqlite3.Connection, entry: str) -> list:
     return [
         dict(row)

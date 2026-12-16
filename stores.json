@@ -24,7 +24,7 @@
   {"name": "Helly Hansen NZ", "domain": "www.hellyhansen.co.nz"},
   {"name": "Fjällräven NZ", "domain": "fjallraven.co.nz"},
   {"name": "Mac in a Sac NZ", "domain": "macinasac.co.nz"},
-  {"name": "Macpac", "domain": "www.macpac.co.nz", "kind": "macpac", "sections": {"/mens/jackets-vests/rain-jackets": ["Mens", "Rain Jackets"], "/mens/tops/fleece-tops": ["Mens", "Fleece"], "/mens/tops/alpine-series-tops": ["Mens", "Alpine Tops"]}},
+  {"name": "Macpac", "domain": "www.macpac.co.nz", "kind": "macpac", "member": true, "sections": {"/mens/jackets-vests/rain-jackets": ["Mens", "Rain Jackets"], "/mens/tops/fleece-tops": ["Mens", "Fleece"], "/mens/tops/alpine-series-tops": ["Mens", "Alpine Tops"]}},
   {"name": "Living Simply", "domain": "www.livingsimply.co.nz", "kind": "living-simply", "sections": {"/estore/category/clothing/men/waterproof%20shells/jackets.aspx": ["Mens", "Rain Jackets"], "/estore/category/clothing/men/fleece.aspx": ["Mens", "Fleece"]}},
   {"name": "Small Planet", "domain": "smallplanetsports.com", "kind": "bigcommerce", "sections": {"/clothing/jackets/waterproof-jackets/": ["Waterproof Jackets"], "/clothing/tops/fleece-midlayer/": ["Fleece"]}},
   {"name": "Trek 'n' Travel", "domain": "trekntravel.co.nz", "kind": "woocommerce", "sections": {"/product-category/clothing/mens/waterproof/": ["Mens", "Waterproof"], "/product-category/clothing/mens/fleece-tops/": ["Mens", "Fleece"]}},

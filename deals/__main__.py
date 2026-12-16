@@ -7,6 +7,7 @@ import sys
 from datetime import date, datetime
 
 from . import config, db, digest, fetch, hunt, match, page, shopify, storefront
+from .product import pay_as_member
 from .words import grams, money
 
 
@@ -69,16 +70,17 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
 
 def write_report(conn, today: str) -> dict:
-    """Build today's report; write the page, and the message if there is news to send."""
+    """Build today's report; write the pages, and the message if there is news to send."""
     report = digest.build(conn, config.interests(), config.stores(), today, config.reviewed())
     config.SITE_DIR.mkdir(exist_ok=True)
     config.OUT_DIR.mkdir(exist_ok=True)
-    (config.SITE_DIR / "index.html").write_text(page.render(report), encoding="utf-8")
+    for name, html in page.render(report).items():
+        (config.SITE_DIR / name).write_text(html, encoding="utf-8")
     # An empty file means "nothing to send": the workflow posts the message only when it has text.
     message = digest.render_markdown(report, os.environ.get("REPORT_URL", ""))
     (config.OUT_DIR / "digest.md").write_text(message, encoding="utf-8")
-    log("page written to %s; %s" % (config.SITE_DIR / "index.html",
-                                    "there is news to send" if message else "no news today"))
+    log("pages written to %s; %s" % (config.SITE_DIR,
+                                     "there is news to send" if message else "no news today"))
     return report
 
 
@@ -116,11 +118,19 @@ def _interest(interest_id: str) -> dict:
     raise SystemExit("no interest %r; there are: %s" % (interest_id, ", ".join(i["id"] for i in known)))
 
 
+def _in_stock() -> tuple:
+    """What can be bought now, at the prices the user pays, and the shops' names."""
+    stores = config.stores()
+    names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
+    products = db.products(db.connect(), list(names))
+    pay_as_member(products, config.clubs(stores))
+    return [p for p in products if p["available"]], names
+
+
 def cmd_models(args) -> int:
     """Show what each shortlisted model matches in the shops, to check its filter."""
     interest = _interest(args.interest)
-    names = {s["domain"]: s.get("name", s["domain"]) for s in config.stores()}
-    in_stock = [p for p in db.products(db.connect(), list(names)) if p["available"]]
+    in_stock, names = _in_stock()
     for model in interest.get("models", []):
         listed = match.find(hunt.model_entry(interest, model, sized=False), in_stock)
         print("%s: %d listings" % (model["name"], len(listed)))
@@ -140,9 +150,8 @@ def cmd_review(args) -> int:
     the rest as looked at.
     """
     interest = _interest(args.interest)
-    names = {s["domain"]: s.get("name", s["domain"]) for s in config.stores()}
+    in_stock, names = _in_stock()
     seen = config.reviewed().get(interest["id"], set())
-    in_stock = [p for p in db.products(db.connect(), list(names)) if p["available"]]
     waiting = hunt.unreviewed(interest, in_stock, names, seen)
     for item in waiting[: args.limit]:
         print(

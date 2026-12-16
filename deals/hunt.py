@@ -22,6 +22,8 @@ An interest (interests.json) is something the user wants to hear about when it g
                                     overview again, since the opinion has changed
                     aspects         [{id, name, short}] the sides of that use each model is
                                     marked on, most important first
+                    brief           [{when, model, why}] the choice in up to three lines above
+                                    the table: the need, the model, what it gives and costs
                     advice          [paragraph] how to choose among the best; true whatever
                                     today's prices are
                     background      [{title, text, sources}] what holds for every model
@@ -45,8 +47,9 @@ An interest (interests.json) is something the user wants to hear about when it g
                         reviews     [{source, url, says, read}]; read is "fragment" when
                                     only a search-result fragment was seen
                         ratings     [{where, url, score, count}] buyers' scores out of 5
-                        verdict, pros, cons, check, specs, buyers, gaps
+                        verdict, check, specs, buyers, gaps
                                     the rest of the reasoning, shown on the page (see page.py)
+                        pros, cons  shown only for a model without marks, which say the same
 
 A price counts as a deal by what was observed, not by the discount a shop claims: against
 the model's own usual price, and against the other shops selling it today. Reaching the
@@ -117,6 +120,7 @@ def offers(entry: match.Entry, in_stock: list, shop_names: dict) -> list:
             "price": hit["match_price"],
             "was": hit["match_was"],
             "member": match.member_price(entry, hit),
+            "full": match.full_price(entry, hit),
             "sizes": match.sizes_in_stock(hit),
             "weight": hit.get("weight"),
         }
@@ -208,18 +212,6 @@ def _stated_weight(listings: list):
     return int(statistics.median(weights)) if weights else None
 
 
-def _merged(rows: list) -> list:
-    """The interest's cheapest price per day across its models."""
-    by_day = {}
-    for row in rows:
-        for point in row["series"]:
-            now = by_day.get(point["d"])
-            better = point["p"] is not None and (now is None or now["p"] is None or point["p"] < now["p"])
-            if now is None or better:
-                by_day[point["d"]] = {"d": point["d"], "p": point["p"], "t": row["name"], "s": point["s"]}
-    return [by_day[day] for day in sorted(by_day)]
-
-
 def unreviewed(interest: dict, in_stock: list, shop_names: dict, reviewed: set, claimed=None) -> list:
     """Products that look like the interest, are on no model's list and were never judged."""
     if not interest.get("candidates"):
@@ -255,7 +247,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
     """Today's picture for one interest. Also records each model's best price for the day."""
     in_stock = [p for p in everything if p["available"]]
     claimed, specs = set(), {}
-    models, no_size, absent, histories, compare = [], [], [], [], []
+    models, no_size, absent, compare = [], [], [], []
     analysis = interest.get("analysis") or {}
 
     for model in interest.get("models", []):
@@ -280,9 +272,6 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
             best["shop"] if best else None,
         )
         series = trend.entry_series(conn, entry, everything, shop_names, today)
-        # A price nobody should pay attention to must not set the interest's lowest one.
-        if (notes.get("rating") or WORTH_RATING) >= WORTH_RATING:
-            histories.append({"name": model["name"], "series": series})
 
         if not listed:
             absent.append(model["name"])
@@ -342,6 +331,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         "sources": analysis.get("sources") or [],
         "checked": analysis.get("checked"),
         "aspects": analysis.get("aspects") or [],
+        "brief": analysis.get("brief") or [],
         "advice": analysis.get("advice") or [],
         "background": analysis.get("background") or [],
         "outside": analysis.get("outside") or {},
@@ -353,7 +343,6 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         "models": models,
         "no_size": no_size,
         "absent": absent,
-        "series": _merged(histories),
         "unreviewed": unreviewed(interest, in_stock, shop_names, reviewed, claimed),
         "specs": specs,
     }

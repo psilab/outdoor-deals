@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import db, hunt
+from . import config, db, hunt
+from .product import pay_as_member
 from .words import grams, money, plural, short_day
 
 # What each model's filter was at the last run, to notice when it changes.
@@ -12,6 +13,8 @@ SPECS_KEY = "hunt_specs"
 ANNOUNCED_KEY = "hunt_announced"
 # Interests whose opening overview has been sent.
 STARTED_KEY = "hunt_started"
+# Shops whose club prices the stored days are in.
+CLUBS_KEY = "hunt_clubs"
 FORGET_AFTER_DAYS = 90
 MAIL_ROWS = 20
 # How firm the evidence behind a rating is.
@@ -23,6 +26,11 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
     _drop_empty_claims(everything, {s["domain"] for s in stores if not s.get("claims", True)})
+    clubs = config.clubs(stores)
+    pay_as_member(everything, clubs)
+    for domain in clubs.symmetric_difference(db.get_state(conn, CLUBS_KEY, [])) & set(names):
+        # The stored days are in the other price: beside today's they would look like a change.
+        db.forget_shop_days(conn, names[domain])
     scans = db.last_scans(conn)
     outdated = {domain for domain in names if scans.get(domain, {}).get("last_ok")
                 and db.days_old(scans[domain]["last_ok"], today) >= db.TRUST_DAYS}
@@ -85,6 +93,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         "state": {
             SPECS_KEY: specs,
             ANNOUNCED_KEY: holding,
+            CLUBS_KEY: sorted(clubs),
             STARTED_KEY: sorted(set(started) | {s["marker"] for s in sections if s["starter"]}),
         },
     }
@@ -109,6 +118,11 @@ def remember(conn, report: dict) -> None:
     """Count this report as sent: its deals are reported, its filters are the known ones."""
     for key, value in report["state"].items():
         db.set_state(conn, key, value)
+
+
+def page_name(section: dict) -> str:
+    """The file of the interest's own page."""
+    return section["id"] + ".html"
 
 
 def deal_text(deal: dict) -> str:
@@ -157,6 +171,11 @@ def confidence_text(level) -> str:
     return "уверенность " + CONFIDENCE[level] if level in CONFIDENCE else ""
 
 
+def shop_text(offer: dict) -> str:
+    """The shop, and that its price needs the club card."""
+    return offer["shop"] + (" (клубная цена)" if offer["full"] else "")
+
+
 def pick_text(pick) -> str:
     """The pick of the day in one plain sentence, or "" when there is no analysis."""
     if not pick:
@@ -164,9 +183,9 @@ def pick_text(pick) -> str:
     row = pick["rows"][0]
     best = row["best"]
     if pick["good"]:
-        return "Я бы взял сегодня: %s — %s в %s." % (row["name"], money(best["price"]), best["shop"])
+        return "Я бы взял сегодня: %s — %s в %s." % (row["name"], money(best["price"]), shop_text(best))
     return "Среди моделей с оценкой от 4 по хорошей цене сегодня ничего нет. Ближе всех %s: %s в %s при хорошей цене %s." % (
-        row["name"], money(best["price"]), best["shop"], money(row["good_price"]),
+        row["name"], money(best["price"]), shop_text(best), money(row["good_price"]),
     )
 
 
@@ -189,10 +208,10 @@ def render_text(report: dict) -> str:
                 mark = ("  ★ " if row["news"] else "  · ") + deal_text(row["deal"])
                 if not hunt.worth_now(row):
                     mark += "; ждать %s" % money(row["good_price"])
-            others = "".join("; %s %s" % (o["shop"], money(o["price"])) for o in row["others"])
+            others = "".join("; %s %s" % (shop_text(o), money(o["price"])) for o in row["others"])
             lines.append(
                 "  %6s  %-3s %s [%s%s]%s"
-                % (money(best["price"]), rating_text(row["rating"]), row["name"], best["shop"],
+                % (money(best["price"]), rating_text(row["rating"]), row["name"], shop_text(best),
                    others, mark)
             )
         for item in section["no_size"]:
@@ -214,7 +233,7 @@ def _cell(text: str) -> str:
 
 
 def _others(row: dict, limit: int = 2) -> str:
-    shown = ["%s %s" % (_cell(o["shop"]), money(o["price"])) for o in row["others"][:limit]]
+    shown = ["%s %s" % (_cell(shop_text(o)), money(o["price"])) for o in row["others"][:limit]]
     if len(row["others"]) > limit:
         shown.append("и ещё %d" % (len(row["others"]) - limit))
     return ", ".join(shown)
@@ -232,7 +251,7 @@ def _overview(section: dict) -> list:
         out.append(
             "| %d | [%s](%s) | %s | %s | **%s** | %s | %s | %s |"
             % (index, _cell(row["name"]), best["url"], rating_text(row["rating"]), weight_text(row),
-               money(best["price"]), _cell(best["shop"]), _others(row), why_now)
+               money(best["price"]), _cell(shop_text(best)), _others(row), why_now)
         )
     out.append("")
     if section["no_size"]:
@@ -255,7 +274,7 @@ def _fresh(rows: list) -> list:
         facts = ", ".join(part for part in (weight_text(row), size_text(best["sizes"])) if part)
         out.append(
             "- **[%s](%s) — %s** в %s%s  "
-            % (_cell(row["name"]), best["url"], money(best["price"]), _cell(best["shop"]),
+            % (_cell(row["name"]), best["url"], money(best["price"]), _cell(shop_text(best)),
                " · " + facts if facts else "")
         )
         reason = _cell(deal_text(row["deal"]))
@@ -280,6 +299,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
     out = ["## Аутдор-скидки, %s" % short_day(report["day"]), ""]
     for section in report["interests"]:
         fresh = [row for row in section["models"] if row["news"]]
+        page = ["Вся таблица и разборы: %s%s" % (report_url, page_name(section)), ""] if report_url else []
         wanted = " · ".join(
             part for part in (_cell(section["wish"]), size_text(section["sizes"])) if part
         )
@@ -290,7 +310,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
             advice = [
                 "**Я бы взял сегодня:** [%s](%s) — %s в %s. %s"
                 % (_cell(row["name"]), row["best"]["url"], money(row["best"]["price"]),
-                   _cell(row["best"]["shop"]), _cell(row["why"])),
+                   _cell(shop_text(row["best"])), _cell(row["why"])),
                 "",
             ]
         if section["starter"]:
@@ -299,7 +319,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
                 out += [wanted, ""]
             if section["use"]:
                 out += ["Оценки — насколько модель подходит под задачу: %s" % _cell(section["use"]), ""]
-            out += advice + _overview(section)
+            out += advice + _overview(section) + page
         elif fresh:
             count = len(fresh)
             out += [
@@ -308,7 +328,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
                    plural(count, "новая скидка", "новые скидки", "новых скидок")),
                 "",
             ]
-            out += advice + _fresh(fresh)
+            out += advice + _fresh(fresh) + page
     waiting = sum(len(section["unreviewed"]) for section in report["interests"])
     if waiting:
         out += [
@@ -319,5 +339,5 @@ def render_markdown(report: dict, report_url: str = "") -> str:
     if report["stale"]:
         out += ["Не обновились сегодня: %s" % _cell(", ".join(report["stale"])), ""]
     if report_url:
-        out += ["Вся картина с графиками: %s" % report_url, ""]
+        out += ["Все подборы: %s" % report_url, ""]
     return "\n".join(out).rstrip() + "\n"

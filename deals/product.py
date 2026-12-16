@@ -28,6 +28,25 @@ def variant(title: str, now, was, available, member=None):
     return result
 
 
+def pay_as_member(products: list, shops: set) -> None:
+    """In shops whose club the user belongs to, the club price is the price.
+
+    The price for everyone is kept as "full", to be named beside it. It does not become a
+    "before" price: a card that always works is not a sale.
+    """
+    for item in products:
+        if item["store"] not in shops:
+            continue
+        item["club"] = True
+        for one in item["variants"]:
+            if one.get("m"):
+                one["full"], one["p"] = one["p"], one.pop("m")
+        best = min([v for v in item["variants"] if v["a"]] or item["variants"],
+                   key=lambda v: v["p"], default=None)
+        if best:
+            item["price"], item["compare_at"] = best["p"], best["c"]
+
+
 def record(domain: str, pid: int, title: str, variants: list, *, url: str, handle: str = "",
            vendor=None, ptype=None, tags=(), image: str = "", description=None):
     """The record, or None when no variant has a price."""

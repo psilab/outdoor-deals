@@ -182,6 +182,12 @@ def member_price(entry: Entry, product: dict):
     return min(prices) if prices else None
 
 
+def full_price(entry: Entry, product: dict):
+    """What the variant price_for found costs without the club card, or None if the same."""
+    fitting = [v for v in product["variants"] if entry._variant_fits(v)]
+    return min(fitting, key=lambda v: v["p"]).get("full") if fitting else None
+
+
 def sizes_in_stock(product: dict) -> list:
     """Clothing sizes that can be bought now, smallest first, spelled one way ("M", "XL")."""
     found = set()

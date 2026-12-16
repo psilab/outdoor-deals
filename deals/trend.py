@@ -36,7 +36,7 @@ def entry_series(conn, entry, products: list, shop_names: dict, today: str) -> l
     before its filter last changed, are rebuilt from product price logs. Those logs know
     nothing about sizes, so an entry with a size filter gets no rebuilt days: its history
     starts on the day it is first reported, and it shows no price that was never on offer
-    in that size.
+    in that size. Nor do they know club prices, so a shop where the user pays one is left out.
     """
     stored = {row["day"]: row for row in db.entry_days(conn, entry.name)}
     first_stored = min(stored) if stored else None
@@ -44,7 +44,7 @@ def entry_series(conn, entry, products: list, shop_names: dict, today: str) -> l
     series = []
     logs = []
     for product in products:
-        if entry.matches(product):
+        if entry.matches(product) and not product.get("club"):
             log = db.history(conn, product["store"], product["pid"])
             if log:
                 logs.append((product, log, [row["day"] for row in log]))
