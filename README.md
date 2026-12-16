@@ -18,24 +18,13 @@
 | Где лежит результат | `interests.json`, `analysis/`, `reviewed/` | База в релизе `data`, GitHub Pages |
 
 ```mermaid
-flowchart TB
-    wish["Что хочется купить"]
-    subgraph one["1. Оценка товаров: в чате, по необходимости"]
-        shortlist["Шорт-лист<br/>interests.json"]
-        analysis["Разбор моделей<br/>analysis/*.json"]
-        reviewed["Просмотрено и не взято<br/>reviewed/*.json"]
-    end
-    subgraph two["2. Мониторинг цен: в облаке, раз в день"]
-        shops["Магазины<br/>stores.json"] --> base[("История цен")]
-        base --> deals["Предложения и скидки"]
-        deals --> page["Страница"]
-        deals --> mail["Письмо"]
-    end
-    wish --> shortlist --> analysis
-    shortlist -- "что искать" --> deals
-    analysis -- "оценка и хорошая цена" --> deals
-    reviewed -- "что не показывать снова" --> deals
-    deals -. "новые похожие товары" .-> shortlist
+flowchart LR
+    wish["Что хочется<br/>купить"] --> one["<b>1. Оценка товаров</b><br/>в чате, по необходимости"]
+    one -- "шорт-лист, оценки,<br/>хорошие цены" --> two["<b>2. Мониторинг цен</b><br/>в облаке, раз в день"]
+    two -. "новые похожие<br/>товары" .-> one
+    shops["Магазины"] --> two
+    two --> page["Страница"]
+    two --> mail["Письмо<br/>о скидке"]
 ```
 
 Модули связаны только через файлы в репозитории. Оценка говорит мониторингу, какие модели искать,
