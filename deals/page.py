@@ -173,7 +173,7 @@ def _advice(section: dict) -> str:
     if not section["advice"]:
         return ""
     return (
-        '<details><summary>Как выбирать между лучшими</summary><div class="analysis">%s</div></details>'
+        '<details class="more"><summary>Как выбирать между лучшими</summary><div class="analysis">%s</div></details>'
         % "".join("<p>%s</p>" % esc(paragraph) for paragraph in section["advice"])
     )
 
@@ -191,7 +191,7 @@ def _background(section: dict) -> str:
                '<p class="src">Источники: %s.</p>' % links if links else "")
         )
     return (
-        '<details><summary>Что важно знать перед выбором</summary>'
+        '<details class="more"><summary>Что важно знать перед выбором</summary>'
         '<div class="analysis">%s</div></details>' % "".join(parts)
     )
 
@@ -207,7 +207,7 @@ def _outside(section: dict) -> str:
         for model in outside.get("models") or []
     )
     return (
-        '<details><summary>Что есть кроме шорт-листа</summary><div class="analysis">'
+        '<details class="more"><summary>Что есть кроме шорт-листа</summary><div class="analysis">'
         "<p>%s</p>%s</div></details>" % (esc(outside.get("text", "")), "<ul>%s</ul>" % items if items else "")
     )
 
@@ -236,14 +236,14 @@ def _method(section: dict) -> str:
 
 def _grounds(section: dict) -> str:
     """What the ratings mean and what they rest on."""
-    parts = ["<p>%s</p>" % esc(text) for text in (section["use"], section["criteria"], section["scale"]) if text]
+    parts = ["<p>%s</p>" % esc(text) for text in (section["criteria"], section["scale"]) if text]
     if section["sources"]:
         parts.append('<p class="src">Откуда данные о маршруте: %s.</p>' % _links(section["sources"]))
     parts.append(_method(section))
     if not any(parts):
         return ""
     return (
-        '<details><summary>Что значат оценки и откуда данные</summary>'
+        '<details class="more"><summary>Что значат оценки и откуда данные</summary>'
         '<div class="analysis">%s</div></details>' % "".join(parts)
     )
 
@@ -324,10 +324,10 @@ def _card(row: dict, today: str) -> str:
     else:
         answer = "ждать %s" % money(row["good_price"]) if row["good_price"] else ""
     return (
-        '<div class="choice">%s<div><h3>%s<span class="label">%s</span></h3>'
-        '<div class="now"><b>%s</b> %s<span class="meta">%s</span></div><p>%s</p></div></div>'
-        % (_thumb(row["best"]["image"]), esc(row["name"]), esc(card["label"]), money(row["best"]["price"]),
-           answer, _shop(row["best"], today), esc(card["text"]))
+        '<div class="choice">%s<div><div class="label">%s</div><h3>%s</h3>'
+        '<div class="now"><b>%s</b> %s</div><p>%s</p><div class="meta">%s</div></div></div>'
+        % (_thumb(row["best"]["image"]), esc(card["label"]), esc(row["name"]), money(row["best"]["price"]),
+           answer, esc(card["text"]), _shop(row["best"], today))
     )
 
 
@@ -399,7 +399,7 @@ def _row(row: dict, section: dict, columns: list, today: str) -> str:
         answer = money(row["good_price"])
     marks = notes.get("marks") or {}
     return (
-        '<li class="item"><details><summary class="entry"><span class="name">%s</span>'
+        '<li class="item"><details><summary class="line"><span class="name">%s</span>'
         '<span class="num price">%s</span><span class="num">%s</span><span class="num">%s</span>%s'
         '<span class="but">%s</span></summary>%s</details></li>'
         % (esc(row["name"]), money(row["best"]["price"]), answer, weight_text(row) or "–",
@@ -408,16 +408,14 @@ def _row(row: dict, section: dict, columns: list, today: str) -> str:
     )
 
 
-def _table(section: dict, today: str) -> tuple:
-    """(the few models to choose between and the rest a line each, those not advised folded)."""
-    best = [row for row in section["models"] if (row["rating"] or 0) >= hunt.PICK_RATING]
+def _table(section: dict, today: str) -> str:
+    """The few models to choose between, then the rest a line each, then those not advised."""
     # Weight has its own column in grams, which says more than a sign.
     columns = [aspect for aspect in section["aspects"] if aspect["id"] != "weight"][:TABLE_ASPECTS]
     style = ' style="--signs: %d"' % len(columns)
     head = (
-        '<div class="entry columns"><span>%s</span><span class="num">Цена</span><span class="num">Ждать</span>'
+        '<div class="line columns"><span>Модель</span><span class="num">Цена</span><span class="num">Ждать</span>'
         '<span class="num">Вес</span>%s<span class="but">%s</span></div>' % (
-            "Остальные" if best else "Модель",
             "".join('<span class="mk" title="%s">%s</span>' % (esc(a["name"], quote=True), esc(a["short"]))
                     for a in columns),
             "Главное «но»" if section["checked"] else "")
@@ -427,6 +425,7 @@ def _table(section: dict, today: str) -> tuple:
         return '<div class="table"%s>%s<ol>%s</ol></div>' % (
             style, head, "".join(_row(row, section, columns, today) for row in rows))
 
+    best = [row for row in section["models"] if (row["rating"] or 0) >= hunt.PICK_RATING]
     rest = [row for row in section["models"] if _advised(row) and row not in best]
     rest.sort(key=lambda row: (not _at_good_price(row), row["best"]["price"]))
     weak = [row for row in section["models"] if not _advised(row)]
@@ -435,21 +434,22 @@ def _table(section: dict, today: str) -> tuple:
         out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
     if best:
         out.append('<div class="choices">%s</div>' % "".join(_card(row, today) for row in best))
-        out.append('<div class="folds">%s</div>' % "".join(
-            "<details><summary>Подробно: %s</summary>%s</details>"
+        out += [
+            '<details class="more"><summary>Подробно: %s</summary>%s</details>'
             % (esc(row["name"]), _opened(row, section["aspects"], section["sizes"], today))
             for row in best
-        ))
+        ]
     if rest:
+        if best:
+            out.append('<h3 class="rest">Остальные</h3>')
         out.append(lines(rest))
         if columns:
             out.append('<p class="legend">%s</p>' % " ".join(
                 "<span>%s%s</span>" % (_mark(level), MARKS[level][1]) for level in (3, 2, 1, 0)))
-    folded = ""
     if weak:
-        folded = "<details><summary>Не советую: %d</summary>%s</details>" % (
-            len(weak), lines(weak).replace(">Ждать<", "><", 1).replace(">Остальные<", ">Модель<", 1))
-    return "".join(out), folded
+        out.append('<details class="more"><summary>Не советую: %d</summary>%s</details>'
+                   % (len(weak), lines(weak).replace(">Ждать<", "><", 1)))
+    return "".join(out)
 
 
 def _trend_notes(series: list) -> list:
@@ -496,71 +496,75 @@ def _chart(index: int, section: dict) -> str:
     if len(series) < 2 or not known:
         since = short_day(series[0]["d"]) if series else ""
         return (
-            '<details><summary>График цены</summary><p class="empty">История цен копится с %s. График '
-            "появится, когда наберётся хотя бы два дня наблюдений.</p></details>" % since
+            '<p class="empty">История цен копится с %s. График появится, когда наберётся '
+            "хотя бы два дня наблюдений.</p>" % since
         )
     prices = [point["p"] for point in known]
     label = "Минимальная цена по дням с %s: сейчас %s, от %s до %s" % (
         short_day(series[0]["d"]), money(known[-1]["p"]), money(min(prices)), money(max(prices)),
     )
     return (
-        '<details><summary>График цены</summary><figure class="chart"><figcaption>Минимальная цена по дням%s</figcaption>'
+        '<figure class="chart"><figcaption>Минимальная цена по дням%s</figcaption>'
         '<div class="plot" data-chart="%d" data-label="%s">'
         '<div class="tip" hidden><div class="tip-value"></div><div class="tip-day"></div>'
-        '<div class="tip-what"></div></div></div>%s</figure></details>'
+        '<div class="tip-what"></div></div></div>%s</figure>'
         % (_notes(_trend_notes(series)), index, esc(label, quote=True), _table_view(series))
     )
 
 
 def _folded(summary: str, items: list) -> str:
     return (
-        '<details><summary>%s</summary><ul class="plain">%s</ul></details>'
+        '<details class="more"><summary>%s</summary><ul class="plain">%s</ul></details>'
         % (esc(summary), "".join("<li>%s</li>" % item for item in items))
     )
 
 
-def _waiting(items: list) -> str:
-    """Products that look like the interest and that nobody has judged yet."""
-    if not items:
-        return ""
-    lines = [
-        '<a href="%s" target="_blank" rel="noopener">%s</a> — %s, %s'
-        % (_link(item["url"]), esc(item["title"]), money(item["price"]), esc(item["shop"]))
-        for item in items[:UNREVIEWED_ROWS]
-    ]
-    if len(items) > UNREVIEWED_ROWS:
-        lines.append("и ещё %d" % (len(items) - UNREVIEWED_ROWS))
-    return _folded(
-        "Не просмотрено: %d %s"
-        % (len(items), plural(len(items), "похожий товар", "похожих товара", "похожих товаров")), lines)
-
-
-def _no_size(items: list) -> str:
-    if not items:
-        return ""
-    return _folded("Нет нужного размера: %d" % len(items), [
-        '<a href="%s" target="_blank" rel="noopener">%s</a>%s — %s в %s%s'
-        % (_link(item["url"]), esc(item["name"]), _score(item["rating"]), money(item["price"]), esc(item["shop"]),
-           ", есть " + esc(", ".join(item["sizes"])) if item["sizes"] else "")
-        for item in items
-    ])
-
-
 def _section(index: int, section: dict, today: str) -> str:
+    out = ['<section class="card">', "<h2>%s</h2>" % esc(section["name"])]
     wanted = " · ".join(part for part in (section["wish"], size_text(section["sizes"])) if part)
-    table, weak = _table(section, today)
-    absent = ""
+    for line in (wanted, section["use"]):
+        if line:
+            out.append('<p class="sub">%s</p>' % esc(line))
+    out.append(_table(section, today))
+    if section["no_size"]:
+        out.append(
+            _folded(
+                "Нет нужного размера: %d" % len(section["no_size"]),
+                [
+                    '<a href="%s" target="_blank" rel="noopener">%s</a>%s — %s в %s%s'
+                    % (_link(item["url"]), esc(item["name"]), _score(item["rating"]),
+                       money(item["price"]), esc(item["shop"]),
+                       ", есть " + esc(", ".join(item["sizes"])) if item["sizes"] else "")
+                    for item in section["no_size"]
+                ],
+            )
+        )
     if section["absent"]:
-        absent = '<p class="quiet">Сейчас нигде нет: %s.</p>' % esc(", ".join(section["absent"]))
-    folds = (
-        weak, _no_size(section["no_size"]), _waiting(section["unreviewed"]),
-        _chart(index, section) if section["models"] else "",
-        _advice(section), _background(section), _outside(section), _grounds(section),
-    )
-    return (
-        '<section class="card"><header class="title"><h2>%s</h2><p class="sub">%s</p></header>%s%s'
-        '<div class="folds">%s</div></section>' % (esc(section["name"]), esc(wanted), table, absent, "".join(folds))
-    )
+        out.append('<p class="quiet">Сейчас нигде нет: %s.</p>' % esc(", ".join(section["absent"])))
+    waiting = section["unreviewed"]
+    if waiting:
+        items = [
+            '<a href="%s" target="_blank" rel="noopener">%s</a> — %s, %s'
+            % (_link(item["url"]), esc(item["title"]), money(item["price"]), esc(item["shop"]))
+            for item in waiting[:UNREVIEWED_ROWS]
+        ]
+        if len(waiting) > UNREVIEWED_ROWS:
+            items.append("и ещё %d" % (len(waiting) - UNREVIEWED_ROWS))
+        out.append(
+            _folded(
+                "Не просмотрено: %d %s"
+                % (len(waiting), plural(len(waiting), "похожий товар", "похожих товара", "похожих товаров")),
+                items,
+            )
+        )
+    if section["models"]:
+        out.append(_chart(index, section))
+    out.append(_advice(section))
+    out.append(_background(section))
+    out.append(_outside(section))
+    out.append(_grounds(section))
+    out.append("</section>")
+    return "".join(out)
 
 
 def _deals(report: dict) -> str:
@@ -625,7 +629,7 @@ def render(report: dict) -> str:
         )
     body = [
         "<main>",
-        '<header class="title"><h1>Аутдор-скидки</h1><p class="sub">%s</p></header>%s' % (esc(sub), stale),
+        '<header class="top"><h1>Аутдор-скидки</h1><p class="sub">%s</p>%s</header>' % (esc(sub), stale),
         _deals(report),
         "".join(_section(index, section, report["day"]) for index, section in enumerate(report["interests"])),
         '<footer>%s<p>Магазин может поменять цену в любой момент: время проверки стоит рядом с ней. Зачёркнутая цена — та, что заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
@@ -666,19 +670,17 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-text-size-adjust: 100%;
 }
-main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 32px; }
-.title { display: flex; align-items: baseline; gap: 12px; }
-.title .sub { margin: 0; }
-h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
-h2 { font-size: 16px; font-weight: 650; margin: 0; }
+main { max-width: 1180px; margin: 0 auto; padding: 32px 16px 56px; }
+h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+h2 { font-size: 19px; font-weight: 650; margin: 0; }
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; }
 .sub { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
-.stale, .quiet { color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+.stale, .quiet { color: var(--ink-2); font-size: 13px; margin-top: 12px; }
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-  padding: 12px 16px; margin-top: 10px;
+  padding: 20px; margin-top: 16px;
 }
 .notes { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
 .note { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
@@ -690,7 +692,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
   width: 15px; height: 15px; border-radius: 50%; background: var(--warn); color: #0b0b0b;
   text-align: center; line-height: 15px; margin-right: 6px;
 }
-.empty { color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+.empty { color: var(--ink-2); font-size: 13px; margin-top: 16px; }
 .chart { margin: 18px 0 0; }
 figcaption { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
 .plot { position: relative; min-height: 190px; }
@@ -710,42 +712,39 @@ figcaption { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
 }
 #float { position: fixed; white-space: nowrap; color: var(--ink); }
 .tip-value { font-size: 15px; font-weight: 650; color: var(--ink); }
-.table-view, .more { margin-top: 8px; }
-/* Folded blocks share a line; an opened one takes the whole width under it. */
-.folds { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; }
-.folds > details[open] { flex: 1 0 100%; }
+.table-view, .more { margin-top: 10px; }
 summary { cursor: pointer; font-size: 13px; color: var(--ink-2); width: fit-content; }
 table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 13px; }
 th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th { color: var(--ink-2); font-weight: 400; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
 .choice {
-  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: 10px; background: var(--plane); font-size: 13px;
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 18px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--plane);
 }
-.choice .thumb { width: 64px; height: 64px; }
-.choice h3 { font-size: 15px; font-weight: 650; margin: 0; }
-.choice .label { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
-.choice .now { color: var(--ink-2); }
-.choice .now b { font-size: 18px; font-weight: 650; color: var(--ink); margin-right: 4px; }
-.choice .meta { margin-left: 12px; }
+.choice .thumb { width: 96px; height: 96px; }
+.choice .label { font-size: 13px; color: var(--ink-2); }
+.choice h3 { font-size: 17px; font-weight: 650; margin: 0; }
+.choice .now { margin: 4px 0 8px; font-size: 15px; color: var(--ink-2); }
+.choice .now b { font-size: 22px; font-weight: 650; color: var(--ink); margin-right: 6px; }
+.choice .meta { margin-top: 8px; }
 .buy { color: var(--good-ink); font-weight: 650; white-space: nowrap; }
-.table { margin-top: 8px; }
+.rest { font-size: 15px; font-weight: 650; margin: 26px 0 0; }
 .table ol { list-style: none; margin: 0; padding: 0; }
-.entry {
-  display: grid; align-items: baseline; gap: 0 12px; padding: 3px 0; width: auto;
+.line {
+  display: grid; align-items: baseline; gap: 0 14px; padding: 10px 0; width: auto;
   grid-template-columns: minmax(0, 1fr) 72px 72px 84px repeat(var(--signs), 64px) minmax(0, 1.2fr);
-  font-size: 13px;
+  font-size: 14px;
 }
-.columns { font-size: 12px; color: var(--ink-2); }
+.columns { font-size: 12px; color: var(--ink-2); padding: 12px 0 6px; }
 .item { border-top: 1px solid var(--grid); }
-summary.entry { color: var(--ink); list-style: none; }
-summary.entry::-webkit-details-marker { display: none; }
-summary.entry:hover { background: var(--plane); }
-.entry .name { font-weight: 600; }
-.entry .price { font-weight: 650; }
-.entry .but { padding-left: 10px; }
+summary.line { color: var(--ink); list-style: none; }
+summary.line::-webkit-details-marker { display: none; }
+summary.line:hover { background: var(--plane); }
+.line .name { font-weight: 600; }
+.line .price { font-weight: 650; }
+.line .but { padding-left: 10px; }
 .mk { text-align: center; }
 summary .mk { cursor: help; }
 .opened { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px 16px; padding: 8px 0 18px; }
@@ -772,7 +771,7 @@ summary .mk { cursor: help; }
 .m2 { color: var(--ink-2); background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .m1 { color: var(--bad); }
 .m0 { width: 8px; height: 0; border-width: 1.5px 0 0; border-radius: 0; color: var(--ink-2); vertical-align: 3px; }
-.legend { font-size: 12px; color: var(--ink-2); margin-top: 4px; display: flex; gap: 16px; }
+.legend { font-size: 12px; color: var(--ink-2); margin-top: 10px; display: flex; gap: 18px; }
 .analysis {
   margin: 8px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
   background: var(--plane); font-size: 13px;
@@ -807,7 +806,7 @@ summary .mk { cursor: help; }
 .price { font-weight: 650; font-variant-numeric: tabular-nums; }
 .changes ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
 .changes li { display: flex; gap: 4px; padding: 4px 0; }
-footer { color: var(--ink-2); font-size: 12px; margin-top: 12px; }
+footer { color: var(--ink-2); font-size: 12px; margin-top: 24px; }
 footer p + p { margin-top: 6px; }
 """
 

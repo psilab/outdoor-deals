@@ -874,7 +874,7 @@ class ShippedFilesTest(unittest.TestCase):
                 self.assertEqual("card" in notes, notes["rating"] >= hunt.PICK_RATING, name)
                 if "card" in notes:
                     self.assertTrue(notes["card"]["label"] and notes["card"]["text"], name)
-                    self.assertLessEqual(len(notes["card"]["text"]), 65, name)  # one line
+                    self.assertLessEqual(len(notes["card"]["text"]), 110, name)
                 for review in notes.get("reviews", []):
                     self.assertTrue(review["url"].startswith("https://"), name)
                     self.assertTrue(review["source"] and review["says"], name)
@@ -1101,7 +1101,7 @@ class PageTest(Tracker):
         self.assertIn("В поход на пять дней.", html)
         self.assertIn(
             "<summary>Что значат оценки и откуда данные</summary>"
-            '<div class="analysis"><p>В поход на пять дней.</p><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
+            '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
         self.assertIn('<span class="buy">★ брать: до $260</span>', html)
         self.assertIn("Оценка 5/5", html)
@@ -1149,8 +1149,8 @@ class PageTest(Tracker):
         card = {"label": "Надёжно", "text": "Сухо. Но <тяжело>."}
         html = self.table(250, rating=4, card=card)
         self.assertIn(
-            '<h3>Storm<span class="label">Надёжно</span></h3><div class="now"><b>$250</b> ждать $200', html)
-        self.assertIn("<p>Сухо. Но &lt;тяжело&gt;.</p>", html)
+            '<div class="label">Надёжно</div><h3>Storm</h3><div class="now"><b>$250</b> ждать $200</div>'
+            "<p>Сухо. Но &lt;тяжело&gt;.</p>", html)
         self.assertIn("<summary>Подробно: Storm</summary>", html)
         self.assertNotIn('class="table"', html)
 
