@@ -165,7 +165,7 @@ def pick_text(pick) -> str:
     best = row["best"]
     if pick["good"]:
         return "Я бы взял сегодня: %s — %s в %s." % (row["name"], money(best["price"]), best["shop"])
-    return "По хорошей цене сегодня ничего нет. Ближе всех %s: %s в %s при хорошей цене %s." % (
+    return "Среди моделей с оценкой от 4 по хорошей цене сегодня ничего нет. Ближе всех %s: %s в %s при хорошей цене %s." % (
         row["name"], money(best["price"]), best["shop"], money(row["good_price"]),
     )
 

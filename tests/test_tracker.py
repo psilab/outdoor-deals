@@ -836,7 +836,7 @@ class DigestTest(Tracker):
         self.scan(day(1), product(1, "Storm Jacket", 300))
         report = self.report(day(1), interests=(NOTED,))
         self.assertIn(
-            "По хорошей цене сегодня ничего нет. Ближе всех Storm: $300 в Shop A при хорошей цене $260.",
+            "Среди моделей с оценкой от 4 по хорошей цене сегодня ничего нет. Ближе всех Storm: $300 в Shop A при хорошей цене $260.",
             digest.render_text(report),
         )
         self.assertNotIn("Я бы взял", digest.render_markdown(report))
