@@ -45,8 +45,9 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
   run: a brand's own shop spells titles differently from retailers (trademark signs, vendor
   codes such as "PA" for Patagonia, the range name on gloves and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the
   new spellings there.
-- **A run re-reads only shops read more than six hours ago** (`FRESH_HOURS`). A run soon after
-  another republishes the same prices: right for a change of text, wrong for checking a price.
+- **Each shop is read once a day, by the user's choice.** A later run on the same day only
+  rebuilds the page from the morning's prices. The page shows when each price was read; before
+  telling the user to buy something, look at the shop's own page.
 - **A model filter stands alone.** It is not combined with the interest's `candidates` filter,
   so it needs its own brand and its own garment word ("jacket").
 - **Changing a model's filter restarts its price history.**

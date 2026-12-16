@@ -4,15 +4,12 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from . import config, db, digest, fetch, hunt, match, page, shopify, storefront
 from .words import grams, money
 
 
-# A shop read longer ago than this is read again, so that a second run on the same day does not
-# publish the morning's prices as today's.
-FRESH_HOURS = 6
 TIME = "%Y-%m-%dT%H:%M"
 
 
@@ -21,16 +18,15 @@ def log(message: str = "") -> None:
 
 
 def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -> None:
-    """Refresh every shop not read in the last hours, least recently refreshed first."""
+    """Refresh every shop not yet done today, least recently refreshed first."""
     scans = db.last_scans(conn)
-    stale = (datetime.now() - timedelta(hours=FRESH_HOURS)).strftime(TIME)
 
     def last_ok(store):
-        return scans.get(store["domain"], {}).get("at") or ""
+        return scans.get(store["domain"], {}).get("last_ok") or ""
 
     queue = sorted(stores, key=last_ok)
     if not rescan:
-        queue = [s for s in queue if last_ok(s) < stale]
+        queue = [s for s in queue if last_ok(s) != today]
     client = fetch.Client(delay=float(settings["request_delay"]), log=log)
     limited = False
     for store in queue:
@@ -173,7 +169,7 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("scan", help="only refresh prices")
     p.add_argument("--only", nargs="+", metavar="SHOP", help="shop domains or names")
-    p.add_argument("--rescan", action="store_true", help="also shops read in the last hours")
+    p.add_argument("--rescan", action="store_true", help="also shops already done today")
     p.set_defaults(func=cmd_scan)
 
     p = sub.add_parser("report", help="rebuild the page and the digest from stored prices")
