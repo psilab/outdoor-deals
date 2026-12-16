@@ -298,7 +298,7 @@ def _background(section: dict) -> str:
 
 
 def _outside(section: dict) -> str:
-    """Rivals sold in shops the tracker does not watch."""
+    """Rivals worth knowing that are not on the shortlist."""
     outside = section["outside"]
     if not outside:
         return ""
@@ -308,7 +308,7 @@ def _outside(section: dict) -> str:
         for model in outside.get("models") or []
     )
     return (
-        '<details class="more"><summary>Чего нет в отслеживании</summary><div class="analysis">'
+        '<details class="more"><summary>Что есть кроме шорт-листа</summary><div class="analysis">'
         "<p>%s</p>%s</div></details>" % (esc(outside.get("text", "")), "<ul>%s</ul>" % items if items else "")
     )
 

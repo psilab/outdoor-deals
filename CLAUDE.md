@@ -1,8 +1,9 @@
 # Working in this repository
 
 `README.md` (Russian) explains what the tracker does, its files and its commands. Field
-reference: the docstrings at the top of `deals/hunt.py` (interests, analysis) and
-`deals/match.py` (filters). This file holds what a maintainer needs beyond those.
+reference: the docstrings at the top of `deals/hunt.py` (interests, analysis),
+`deals/match.py` (filters) and `deals/storefront.py` (shops read page by page). This file holds
+what a maintainer needs beyond those.
 
 ## Who does what
 
@@ -33,10 +34,16 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
 - **Shop feeds cannot be fetched from a developer's machine.** Shopify rate-limits by address
   across all shops, and a home address is quickly refused (429). Scans and `probe` belong in
   the cloud job; locally, work from the downloaded database.
-- **A new shop goes last in `stores.json`**, so that a refusal from it cannot cut short the
-  scan of the others. Read its first run: a brand's own shop spells titles differently from
-  retailers (trademark signs, vendor codes such as "PA" for Patagonia, the range name on gloves
-  and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the
+- **Shops that are not on Shopify can be read from here.** Try a change to `deals/storefront.py`
+  on the live site before pushing. Their pages change without notice: "pages make no sense" in
+  the log means the reader needs mending, and until then the shop keeps its last prices.
+- **robots.txt is obeyed in code** (`fetch.Robots`). A shop behind a bot check is left out, not
+  worked around.
+- **A shop with `sections` or `sitemap` is read only there.** A new interest needs its own
+  sections, or those shops will silently have nothing for it.
+- **A new shop is scanned before the others on its first run**, as one never scanned. Read that
+  run: a brand's own shop spells titles differently from retailers (trademark signs, vendor
+  codes such as "PA" for Patagonia, the range name on gloves and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the
   new spellings there.
 - **A model filter stands alone.** It is not combined with the interest's `candidates` filter,
   so it needs its own brand and its own garment word ("jacket").

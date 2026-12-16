@@ -1,0 +1,449 @@
+"""Reads shops that have no open catalogue feed: from their ordinary pages.
+
+Such a shop is not read whole. Its entry in stores.json says which part to read:
+
+    kind      how its pages are built: one of KINDS below
+    sections  paths of the category pages to walk, or
+    sitemap   path of its sitemap, with match: a regex the product addresses must fit,
+              for a shop whose category pages are filled in by scripts
+    vendor    the maker, for a brand's own shop whose pages do not name it
+    tags      tags given to everything found there ("Mens", "Rain Jackets"): the section
+              says what the product's own title may leave out
+
+A shop kept to one section knows nothing about the rest, so a new interest needs new sections.
+robots.txt is read first on every scan, and an address it closes is never requested.
+"""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+from urllib.parse import quote, urljoin, urlsplit
+
+from . import product
+from .fetch import FetchError, Missing, Robots
+
+MAX_SECTION_PAGES = 30
+# A page that cannot be understood is skipped, but when this share of them cannot, the shop
+# has changed its pages: failing loudly beats reporting half its products as gone.
+MAX_UNREADABLE = 0.3
+
+_TAG = re.compile(r"<[^>]+>")
+
+
+class Unreadable(Exception):
+    """The page does not have what its kind of shop normally has."""
+
+
+class Shop:
+    """One shop's pages: robots.txt obeyed, addresses made whole."""
+
+    def __init__(self, client, store: dict):
+        self.client = client
+        self.store = store
+        self.domain = store["domain"]
+        self.base = "https://%s/" % self.domain
+        try:
+            self.robots = Robots(client.get_text(urljoin(self.base, "/robots.txt")))
+        except Missing:
+            self.robots = Robots("")
+
+    def url(self, link: str, page: str = "") -> str:
+        """An address from a page, whole and safe to request."""
+        return quote(urljoin(page or self.base, html.unescape(link)), safe="%/:?&=#+,;@~!$'()*[]")
+
+    def allows(self, url: str) -> bool:
+        return urlsplit(url).netloc == self.domain and self.robots.allows(url)
+
+    def get(self, url: str) -> str:
+        if not self.allows(url):
+            raise FetchError("robots.txt closes %s" % url)
+        return self.client.get_text(url, self.robots.delay)
+
+
+# --- reading pieces of a page
+
+def _text(markup) -> str:
+    return " ".join(html.unescape(_TAG.sub(" ", markup or "")).split())
+
+
+def _find(pattern: str, page: str, what: str) -> str:
+    found = re.search(pattern, page, re.S)
+    if not found:
+        raise Unreadable("no %s" % what)
+    return found.group(1)
+
+
+def _json_at(page: str, start: str, what: str):
+    """The JSON value that follows the marker, or begins with it when it opens an object."""
+    at = page.find(start)
+    if at < 0:
+        raise Unreadable("no %s" % what)
+    at += 0 if start[0] in "{[" else len(start)
+    try:
+        return json.JSONDecoder().raw_decode(page[at:].lstrip())[0]
+    except ValueError:
+        raise Unreadable("broken %s" % what)
+
+
+def _linked_data(page: str, kind: str) -> dict:
+    """The page's schema.org object of this kind."""
+    for block in re.findall(r"<script[^>]*ld\+json[^>]*>(.*?)</script>", page, re.S):
+        try:
+            data = json.loads(block, strict=False)
+        except ValueError:
+            continue
+        queue = data if isinstance(data, list) else data.get("@graph", [data])
+        for item in queue:
+            types = item.get("@type") if isinstance(item, dict) else None
+            if kind in (types if isinstance(types, list) else [types]):
+                return item
+    raise Unreadable("no %s data" % kind)
+
+
+def _brand(data: dict) -> str:
+    brand = data.get("brand") or ""
+    return brand.get("name") or "" if isinstance(brand, dict) else brand
+
+
+def _image(data: dict) -> str:
+    image = data.get("image") or ""
+    return (image[0] if image else "") if isinstance(image, list) else image
+
+
+def _number(text: str) -> int:
+    """A stable product number for a shop that only has names: the same name, the same number."""
+    return int(hashlib.sha1(text.encode("utf-8")).hexdigest()[:13], 16)
+
+
+def _money(text: str):
+    found = re.search(r"\$\s*([\d,]+(?:\.\d+)?)", text)
+    return found.group(1).replace(",", "") if found else None
+
+
+def _in_stock(offer: dict) -> bool:
+    return str(offer.get("availability", "")).endswith("InStock")
+
+
+def _links(shop: Shop, page: str, url: str, pattern: str) -> list:
+    found = [shop.url(link, url) for link in re.findall(pattern, page)]
+    return list(dict.fromkeys(link for link in found if shop.allows(link)))
+
+
+def _addresses(page: str) -> list:
+    return [html.unescape(a.strip()) for a in re.findall(r"<loc>(.*?)</loc>", page, re.S)]
+
+
+def _from_sitemap(shop: Shop) -> list:
+    """Product addresses from the sitemap, and from the sitemaps it points to, that fit match."""
+    queue, seen, found = [shop.url(shop.store["sitemap"])], set(), []
+    wanted = re.compile(shop.store["match"], re.I)
+    while queue:
+        url = queue.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        page = shop.get(url)
+        if "<sitemapindex" in page:
+            queue += _addresses(page)
+        else:
+            found += [a for a in _addresses(page) if wanted.search(urlsplit(a).path) and shop.allows(a)]
+    return list(dict.fromkeys(found))
+
+
+# --- one reader per kind of shop. Each turns a product page into a record.
+
+def _woocommerce(shop: Shop, url: str, page: str):
+    title = _text(_find(r"<h1[^>]*product_title[^>]*>(.*?)</h1>", page, "title"))
+    form = re.search(r'data-product_id="(\d+)"[^>]*data-product_variations="([^"]*)"', page)
+    listed = json.loads(html.unescape(form.group(2))) if form else None
+    if not listed:
+        # A product without sizes, sold out whole, or with more variants than fit the page.
+        raise Unreadable("no variants")
+    names = {
+        html.unescape(value): _text(label)
+        for value, label in re.findall(r'<option value="([^"]+)"[^>]*>(.*?)</option>', page, re.S)
+    }
+    variants = [
+        product.variant(
+            " / ".join(names.get(value, value) or "any" for value in item["attributes"].values()),
+            item.get("display_price"), item.get("display_regular_price"),
+            item.get("is_in_stock") and item.get("is_purchasable", True),
+        )
+        for item in listed
+    ]
+    # The menu links to every brand, so the product's own is the one its title starts with.
+    brands = [_text(b) for b in re.findall(r'href="[^"]*/brand/[^"]*"[^>]*>(.*?)</a>', page, re.S)]
+    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
+    details = re.search(r'id="tab-description"[^>]*>(.*?)<div[^>]*(?:id="tab-|class="[^"]*related)', page, re.S)
+    return product.record(
+        shop.domain, int(form.group(1)), title, variants, url=url,
+        vendor=next((b for b in brands if b and title.lower().startswith(b.lower())), ""),
+        image=image.group(1) if image else "",
+        description=details.group(1) if details else None,
+    )
+
+
+def _bigcommerce(shop: Shop, url: str, page: str):
+    data = _linked_data(page, "Product")
+    state = _json_at(page, "var BCData = ", "product data")["product_attributes"]
+    labels = {}
+    for value, label in re.findall(
+        r'data-product-attribute-value="(\d+)"[^>]*>(.*?)</label>', page, re.S
+    ):
+        labels[int(value)] = _text(label)
+    for value, label in re.findall(
+        r'<option[^>]*data-product-attribute-value="(\d+)"[^>]*>(.*?)</option>', page, re.S
+    ):
+        labels[int(value)] = _text(label)
+    price = state["price"]
+    now = (price.get("with_tax") or price.get("without_tax") or {}).get("value")
+    was = (price.get("non_sale_price_with_tax") or price.get("rrp_with_tax") or {}).get("value")
+    # The page tells which sizes and which colours have stock, not which pairs of them: a size
+    # listed here can be bought in at least one colour. Sold-out options are not in the list.
+    stocked = set(state.get("in_stock_attributes") or [])
+    variants = [product.variant(label, now, was, value in stocked) for value, label in labels.items()]
+    if not labels:
+        variants = [product.variant("", now, was, state.get("instock"))]
+    pid = _find(r'name="product_id"[^>]*value="(\d+)"', page, "product number")
+    return product.record(
+        shop.domain, int(pid), html.unescape(data["name"]), variants, url=url,
+        vendor=_brand(data), image=_image(data),
+        description=(re.search(r'id="tab-description"[^>]*>(.*?)</div>', page, re.S) or [None, None])[1],
+    )
+
+
+def _magento(shop: Shop, url: str, page: str):
+    data = _linked_data(page, "Product")
+    offers = data.get("offers") or {}
+    by_sku = {str(o.get("sku")): o for o in offers.get("offers") or [offers]}
+    variants = []
+    if '"spConfig": ' in page:
+        config = _json_at(page, '"spConfig": ', "options")
+        labels = {
+            (key, option["id"]): option["label"]
+            for key, attribute in config["attributes"].items() for option in attribute["options"]
+        }
+        for child, chosen in config["index"].items():
+            offer = by_sku.get(str(config["sku"].get(child)))
+            prices = config["optionPrices"].get(child)
+            if not offer or not prices:
+                continue
+            variants.append(product.variant(
+                " / ".join(labels.get(pair, "?") for pair in chosen.items()),
+                prices["finalPrice"]["amount"], prices["oldPrice"]["amount"], _in_stock(offer),
+            ))
+    elif "product:availability\" content=\"out of stock" in page:
+        return None
+    else:
+        variants = [product.variant("", o.get("price"), None, _in_stock(o)) for o in by_sku.values()]
+    return product.record(
+        shop.domain, _number(str(data["sku"])), html.unescape(data["name"]), variants, url=url,
+        vendor=_brand(data), image=_image(data), ptype=data.get("category"),
+        description=html.unescape(data.get("description") or ""),
+    )
+
+
+def _living_simply(shop: Shop, url: str, page: str):
+    # A call per colour and size: id, colour, id, size, four spare, stock, price, ..., sale price.
+    rows = re.findall(
+        r"SetColoursSizes\('[1-9]\d*','((?:[^'\\]|\\.)*)','\d+','((?:[^'\\]|\\.)*)',"
+        r"(?:'[^']*',){4}([\d.-]+),([\d.]+),[\d.]+,[\d.]+,[\d.]+,([\d.]+)", page)
+    if not rows:
+        raise Unreadable("no sizes")
+    # The page repeats the list, and the shop writes "Maker - Model".
+    title = html.unescape(_find(r'<meta property="og:title" content="([^"]+)"', page, "title"))
+    maker, dash, _ = title.partition(" - ")
+    variants = []
+    for colour, size, stock, full, sale in dict.fromkeys(rows):
+        sale = product.price(sale)
+        variants.append(product.variant(
+            "%s / %s" % (colour, size), sale or full, full if sale else None, float(stock) > 0))
+    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
+    return product.record(
+        shop.domain, _number(urlsplit(url).path.lower()), title, variants, url=url,
+        vendor=maker if dash else "", image=shop.url(image.group(1)) if image else "",
+    )
+
+
+def _product_group(shop: Shop, url: str, page: str):
+    data = _linked_data(page, "ProductGroup")
+    variants = [
+        product.variant(
+            " / ".join(str(v[key]) for key in ("color", "size") if v.get(key)),
+            (v.get("offers") or {}).get("price"), None, _in_stock(v.get("offers") or {}),
+        )
+        for v in data.get("hasVariant") or []
+    ]
+    return product.record(
+        shop.domain, _number(urlsplit(url).path), html.unescape(data["name"]), variants, url=url,
+        vendor=_brand(data), image=_image(data),
+        description=html.unescape(data.get("description") or ""),
+    )
+
+
+def _outlet(shop: Shop, url: str, page: str):
+    data = _json_at(page, '{"productid"', "product data")
+    colour = data["stylecolour"]
+    image = re.search(r'<meta property="og:image" content="([^"]+)"', page)
+    return product.record(
+        shop.domain, _number(colour["stylecolourid"]), data["description"],
+        [
+            product.variant(
+                "%s / %s" % (colour["colour"].title(), v["size"]), v["unitprice"], v["baseunitprice"],
+                v.get("status") != "disabled",
+            )
+            for v in colour["variants"]
+        ],
+        url=url, vendor=data.get("label"), ptype=data.get("category"),
+        image=image.group(1) if image else "",
+        description=(colour.get("attributes") or {}).get("Web Copy"),
+    )
+
+
+READERS = {
+    "woocommerce": _woocommerce,
+    "bigcommerce": _bigcommerce,
+    "magento": _magento,
+    "living-simply": _living_simply,
+    "product-group": _product_group,
+    "outlet": _outlet,
+}
+# Links to products on a category page, and to its next page, for shops read by section.
+PRODUCT_LINKS = {
+    "woocommerce": r'href="([^"?#]+/(?:shop|product)/(?!brand/)[^"/?#]+/)"',
+    "bigcommerce": r'<h4[^>]*card-title[^>]*>\s*<a[^>]*href="([^"?#]+)"',
+    "living-simply": r'<a href="([^"]*/estore/style/[^"]+)" title=',
+    "product-group": r'href="(/products/(?!gift-card)[^"?#]+)',
+}
+NEXT_LINKS = {
+    "woocommerce": r'<a[^>]*class="next page-numbers"[^>]*href="([^"]+)"',
+    "bigcommerce": r'pagination-item--next[^>]*>\s*<a[^>]*href="([^"]+)"',
+    "living-simply": r'lnkNext"[^>]*href="([^"]+)"',
+    "macpac": r'href="([^"]*[?&](?:amp;)?start=\d+[^"]*)"',
+}
+
+
+def _section_pages(shop: Shop):
+    """Every page of every section, as (address, page)."""
+    for section in shop.store["sections"]:
+        queue, seen = [shop.url(section)], set()
+        while queue and len(seen) < MAX_SECTION_PAGES:
+            url = queue.pop(0)
+            if url in seen:
+                continue
+            seen.add(url)
+            page = shop.get(url)
+            yield url, page
+            following = NEXT_LINKS.get(shop.store["kind"])
+            if following:
+                path = urlsplit(url).path
+                queue += [u for u in _links(shop, page, url, following)
+                          if urlsplit(u).path == path or "/page/" in u]
+
+
+def _read_each(shop: Shop, items: list, read) -> list:
+    """read(item) for every item, forgiving a few pages that are gone or make no sense."""
+    records, failures = [], []
+    for item in items:
+        try:
+            record = read(item)
+        except Missing:
+            continue
+        except (Unreadable, KeyError, TypeError, ValueError) as exc:
+            failures.append("%s (%s: %s)" % (item, type(exc).__name__, exc))
+            continue
+        if record:
+            records.append(record)
+    for failure in failures:
+        shop.client.log("    cannot read %s" % failure)
+    if len(failures) > len(items) * MAX_UNREADABLE:
+        raise FetchError("%d of %d product pages make no sense" % (len(failures), len(items)))
+    return records
+
+
+def _page_by_page(shop: Shop) -> list:
+    kind = shop.store["kind"]
+    if "sitemap" in shop.store:
+        urls = _from_sitemap(shop)
+    else:
+        urls = []
+        for url, page in _section_pages(shop):
+            urls += _links(shop, page, url, PRODUCT_LINKS[kind])
+    return _read_each(shop, list(dict.fromkeys(urls)), lambda url: READERS[kind](shop, url, shop.get(url)))
+
+
+def _macpac(shop: Shop) -> list:
+    """A product has one page per colour, each with that colour's sizes and price."""
+    colours = {}
+    for url, page in _section_pages(shop):
+        for link in _links(shop, page, url, r'<a (?:class="thumb-link" )?href="([^"]*/\d+\.html\?dwvar_[^"]*)"'):
+            number = int(re.search(r"/(\d+)\.html", link).group(1))
+            colours.setdefault(number, []).append(link)
+
+    def read(number: int):
+        variants, title, image = [], "", ""
+        for url in dict.fromkeys(colours[number]):
+            page = shop.get(url)
+            title = title or _text(_find(r'<h1[^>]*product-name[^>]*>(.*?)</h1>', page, "title"))
+            image = image or _find(r'<meta property="og:image" content="([^"]+)"', page, "image")
+            colour = _text(_find(r"Colour selected: <span>(.*?)</span>", page, "colour"))
+            box = _find(r'<div class="product-price[^"]*">(.*?)</div>', page, "price")
+            standard = re.search(r'<span class="price-standard[^"]*">(.*?)</span>', box, re.S)
+            special = re.search(r'<span class="price-value">(.*?)</span>', box, re.S) or re.search(
+                r'<span class="price-sales[^"]*"[^>]*>(.*?)</span>', box, re.S)
+            standard = _money(standard.group(1)) if standard else None
+            special = _money(special.group(1)) if special else None
+            club = "club-price" in box
+            now = standard if club else special or standard
+            sizes = _find(r'<ul class="swatches size[^"]*">(.*?)</ul>', page, "sizes")
+            for state, size in re.findall(
+                r'<li class="([^"]*)">\s*<a[^>]*title="[^":]*: ([^"]*)"', sizes, re.S
+            ):
+                variants.append(product.variant(
+                    "%s / %s" % (colour, html.unescape(size)), now, None if club else standard,
+                    "selectable" in state.split(), member=special if club else None,
+                ))
+        return product.record(shop.domain, number, title, variants,
+                              url=colours[number][0].split("?")[0], vendor="Macpac", image=image)
+
+    return _read_each(shop, list(colours), read)
+
+
+def _mountain_warehouse(shop: Shop) -> list:
+    """The category page itself holds every product with the stock of each size."""
+    found = {}
+    for _, page in _section_pages(shop):
+        for item in _json_at(page, '"Products":', "products"):
+            entry = found.setdefault(item["ProductId"], dict(item, variants=[]))
+            entry["variants"] += [
+                product.variant("%s / %s" % (item["Colour"], size["DisplaySize"]), item["Price"],
+                                item["Msrp"], size["StockCount"] > 0)
+                for size in item["SizeDetails"]
+            ]
+    return [record for record in (
+        product.record(
+            shop.domain, number, item["Name"], item["variants"],
+            url=shop.url("/" + item["BaseUrl"]), vendor=item["BrandName"],
+            image=urljoin(shop.base, item["Image1Url"] or ""),
+        )
+        for number, item in found.items()
+    ) if record]
+
+
+KINDS = dict({kind: _page_by_page for kind in READERS},
+             **{"macpac": _macpac, "mountain-warehouse": _mountain_warehouse})
+
+
+def fetch_store(client, store: dict) -> list:
+    """Every product in the part of the shop we follow. Raises FetchError when it cannot be read."""
+    try:
+        records = KINDS[store["kind"]](Shop(client, store))
+    except Unreadable as exc:
+        raise FetchError(str(exc))
+    unique = {record["pid"]: record for record in records}
+    for record in unique.values():
+        record["tags"] += store.get("tags", [])
+        record["vendor"] = record["vendor"] or store.get("vendor", "")
+    return list(unique.values())

@@ -16,7 +16,6 @@
         "\\btent\\b|sleeping|\\bboots?\\b|shoes?\\b|gloves?|mitts?|\\bhat\\b|\\bcap\\b|\\bcases?\\b|overpants",
         "vintage|\\bpvc\\b|rubberi[sz]ed|wind ?(jacket|breaker|shell|proof)"
       ],
-      "not_shops": ["www.armyandoutdoors.co.nz", "actionoutdoors.kiwi"],
       "min_price": 40
     },
     "models": [
@@ -40,7 +39,7 @@
         "name": "Mac in a Sac Origin",
         "brands": ["Mac in a Sac", "Mac-in-a-Sac"],
         "all": ["origin|adult rain jacket"],
-        "none": ["\\bmini\\b", "pants"]
+        "none": ["\\bmini\\b", "pants|trousers"]
       },
       {
         "name": "Marmot PreCip Eco",
@@ -87,7 +86,8 @@
       },
       {
         "name": "Rab Phantom",
-        "all": ["phantom waterproof jacket"]
+        "all": ["phantom (waterproof )?jacket"],
+        "none": ["cinder"]
       },
       {
         "name": "Rab Phantom Pull-On",

@@ -1,12 +1,16 @@
 import json
 import os
+import re
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from deals import config, db, digest, hunt, match, page, shopify, trend, weight, words
+from deals import (
+    __main__ as cli, config, db, digest, fetch, hunt, match, page, shopify, storefront, trend, weight,
+    words,
+)
 
 STORES = [{"name": "Shop A", "domain": "a.example"}, {"name": "Shop B", "domain": "b.example"}]
 
@@ -283,6 +287,238 @@ class NormalizeTest(unittest.TestCase):
 
     def test_product_without_price_is_skipped(self):
         self.assertIsNone(shopify.normalize("a.example", raw(1, "Gift", 0)))
+
+
+class RobotsTest(unittest.TestCase):
+    def test_every_group_for_all_robots_counts_and_the_longest_rule_wins(self):
+        rules = fetch.Robots(
+            "User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n\n"
+            "User-agent: *\nDisallow: /wp-json/\nDisallow: /*?*s=\nDisallow: /*.php$\n"
+            "Allow: /wp-json/open\nCrawl-delay: 10\n"
+        )
+        self.assertEqual(rules.delay, 10)
+        for path, allowed in [
+            ("/shop/jacket/", True), ("/wp-json/wc/products", False), ("/wp-json/open", True),
+            ("/jackets?page=2", True), ("/jackets?page=2&s=rain", False),
+            ("/index.php", False), ("/index.php/jackets", True),
+        ]:
+            self.assertEqual(rules.allows("https://a.example" + path), allowed, path)
+
+    def test_a_group_for_this_program_replaces_the_general_one(self):
+        rules = fetch.Robots("User-agent: *\nAllow: /\nUser-agent: outdoor-price-watch\nDisallow: /\n")
+        self.assertFalse(rules.allows("https://a.example/jackets"))
+
+    def test_no_rules_close_nothing(self):
+        self.assertTrue(fetch.Robots("").allows("https://a.example/jackets"))
+
+
+class Pages:
+    """Stands in for the web: {path: page}. Remembers what was asked for."""
+
+    def __init__(self, pages: dict):
+        self.pages = pages
+        self.asked = []
+
+    def log(self, message=""):
+        pass
+
+    def get_text(self, url, delay=0.0):
+        path = url.replace("https://a.example", "")
+        self.asked.append(path)
+        if path not in self.pages:
+            raise fetch.Missing("HTTP 404")
+        return self.pages[path]
+
+
+def linked(data: dict) -> str:
+    return '<script type="application/ld+json">%s</script>' % json.dumps(data)
+
+
+class StorefrontTest(unittest.TestCase):
+    """Each kind of shop, on a page cut down to what its reader looks at."""
+
+    def read(self, kind, pages, **store):
+        self.web = Pages(pages)
+        return storefront.fetch_store(self.web, dict({"domain": "a.example", "kind": kind}, **store))
+
+    def sizes(self, record):
+        return {v["t"]: (v["p"], v["c"], v["a"]) for v in record["variants"]}
+
+    def test_macpac_keeps_the_club_price_apart(self):
+        def page(colour, price, *sizes):
+            return (
+                '<meta property="og:image" content="https://img.example/j.jpg"/>'
+                '<h1 class="product-name">Men&#39;s Overcast Rain Jacket</h1>'
+                "<p>Colour selected: <span>%s</span></p>"
+                '<div class="product-price ">%s</div><ul class="swatches size x">%s</ul>'
+                % (colour, price, "".join(
+                    '<li class="%s variation-group-value "><a class="s" href="#" title="Select Size: %s">%s</a></li>'
+                    % (state, size, size) for state, size in sizes))
+            )
+        link = "/overcast/123549.html?dwvar_123549_color=%s"
+        tile = '<a class="thumb-link" href="%s" title="x">' % (link % "Black")
+        swatch = '<a href="%s" class="swatch">' % (link % "Red")
+        found = self.read("macpac", {
+            "/rain": tile + '<a href="https://a.example/rain?start=12&amp;sz=12">2</a>',
+            "/rain?start=12&sz=12": swatch,
+            link % "Black": page(
+                "Black",
+                '<span class="price-standard has-club-price "> NZ$299.99 </span>'
+                '<span class="price-sales club-price "><span class="price-value">NZ$239.99</span></span>',
+                ("selectable", "M"), ("unselectable", "L")),
+            link % "Red": page(
+                "Red",
+                '<span class="price-standard">NZ$299.99</span><span class="price-sales">NZ$149.99</span>',
+                ("selectable", "S")),
+        }, sections=["/rain"], tags=["Mens"])
+        self.assertEqual(len(found), 1)
+        self.assertEqual(self.sizes(found[0]), {
+            "Black / M": (299.99, None, True), "Black / L": (299.99, None, False),
+            "Red / S": (149.99, 299.99, True),
+        })
+        self.assertEqual([v.get("m") for v in found[0]["variants"]], [239.99, 239.99, None])
+        self.assertEqual((found[0]["pid"], found[0]["title"], found[0]["tags"]),
+                         (123549, "Men's Overcast Rain Jacket", ["Mens"]))
+
+    def test_woocommerce_reads_sizes_and_the_brand_of_the_product(self):
+        def variation(size, price, full, stocked):
+            return {"attributes": {"attribute_size": size, "attribute_colour": "red"},
+                    "display_price": price, "display_regular_price": full, "is_in_stock": stocked}
+        variations = [variation("x-small", 80, 100, True), variation("m", 100, 100, False)]
+        jacket = (
+            '<a href="https://a.example/shop/brand/other/">Other</a>'
+            '<a href="https://a.example/shop/brand/rab/">Rab</a>'
+            '<h1 class="product_title entry-title">Rab Downpour</h1>'
+            '<form data-product_id="7" data-product_variations="%s">'
+            '<option value="x-small">X-Small</option></form>'
+            % json.dumps(variations).replace('"', "&quot;")
+        )
+        found = self.read("woocommerce", {
+            "/robots.txt": "User-agent: *\nCrawl-delay: 10",
+            "/mens/": '<a href="https://a.example/shop/brand/rab/">Rab</a>'
+                      '<a href="https://a.example/shop/rab-downpour/">Rab</a>',
+            "/shop/rab-downpour/": jacket,
+        }, sections=["/mens/"])
+        self.assertEqual((found[0]["pid"], found[0]["vendor"]), (7, "Rab"))
+        self.assertEqual(self.sizes(found[0]), {
+            "X-Small / red": (80, 100, True), "m / red": (100, None, False)})
+
+    def test_bigcommerce_lists_the_options_that_have_stock(self):
+        page = (
+            linked({"@type": "Product", "name": "Phantom Jacket", "brand": {"name": "RAB"}})
+            + '<script>var BCData = {"product_attributes": {"price": {"with_tax": {"value": 299}, '
+              '"non_sale_price_with_tax": {"value": 399}}, "in_stock_attributes": [11], "instock": true}};</script>'
+              '<input name="product_id" type="hidden" value="42">'
+              '<label data-product-attribute-value="11"><span>M</span></label>'
+              '<label data-product-attribute-value="12"><span>L</span></label>'
+        )
+        found = self.read("bigcommerce", {
+            "/shells/": '<h4 class="card-title"><a href="https://a.example/phantom/">x</a></h4>'
+                        '<li class="pagination-item pagination-item--next"><a href="/shells/?page=2">2</a></li>',
+            "/shells/?page=2": "", "/phantom/": page,
+        }, sections=["/shells/"])
+        self.assertEqual(self.sizes(found[0]), {"M": (299, 399, True), "L": (299, 399, False)})
+        self.assertIn("/shells/?page=2", self.web.asked)
+
+    def test_magento_is_read_through_the_sitemap_and_only_where_the_address_fits(self):
+        page = (
+            linked({"@type": "Product", "name": "Rab Arc", "sku": "99", "offers": {"offers": [
+                {"sku": "99-1", "price": "100", "availability": "https://schema.org/InStock"},
+                {"sku": "99-2", "price": "100", "availability": "https://schema.org/OutOfStock"}]}})
+            + '{"spConfig": ' + json.dumps({
+                "attributes": {"5": {"options": [{"id": "1", "label": "MD"}, {"id": "2", "label": "LG"}]}},
+                "index": {"71": {"5": "1"}, "72": {"5": "2"}}, "sku": {"71": "99-1", "72": "99-2"},
+                "optionPrices": {k: {"finalPrice": {"amount": 100}, "oldPrice": {"amount": 150}}
+                                 for k in ("71", "72")}}) + "}"
+        )
+        found = self.read("magento", {
+            "/map.xml": "<sitemapindex><loc>https://a.example/map-1.xml</loc></sitemapindex>",
+            "/map-1.xml": "<urlset><loc>https://a.example/rab-arc-jacket</loc>"
+                          "<loc>https://a.example/duck-decoy</loc></urlset>",
+            "/rab-arc-jacket": page,
+        }, sitemap="/map.xml", match="^/rab-.*jacket")
+        self.assertEqual(self.sizes(found[0]), {"MD": (100, 150, True), "LG": (100, 150, False)})
+        self.assertEqual(match.sizes_in_stock(found[0]), ["M"])
+        self.assertNotIn("/duck-decoy", self.web.asked)
+
+    def test_living_simply_counts_the_stock_of_every_size(self):
+        call = "SetColoursSizes('%s','%s','%s','%s','','','','',%s,279.95002,0,0,0,%s,1,5,9999999999);"
+        page = (
+            '<meta property="og:title" content="Marmot - Precip Evo Flex Jacket Mens"/>'
+            "SetColoursSizes('0', '[Select Colour]','0','[Select Size]','0','[Select Pack]','0','x',3,279.95,0,0,0,0);"
+            + (call % ("9", "Black", "6", "M", "1", "239.95003") + call % ("9", "Black", "7", "L", "0", "0")) * 2
+        )
+        found = self.read("living-simply", {
+            "/shells.aspx": '<a href="https://a.example/estore/style/ml%201.aspx" title="x">',
+            "/estore/style/ml%201.aspx": page,
+        }, sections=["/shells.aspx"])
+        self.assertEqual(found[0]["vendor"], "Marmot")
+        self.assertEqual(self.sizes(found[0]), {
+            "Black / M": (239.95, 279.95, True), "Black / L": (279.95, None, False)})
+
+    def test_a_product_group_names_its_variants(self):
+        offer = {"price": "219.99", "availability": "https://schema.org/InStock"}
+        found = self.read("product-group", {
+            "/rain": '<a href="/products/stashlite?variant=1">',
+            "/products/stashlite": linked({
+                "@type": ["Product", "ProductGroup"], "name": "Stashlite", "brand": {"@id": "#us"},
+                "hasVariant": [{"color": "Black", "size": "M", "offers": offer}]}),
+        }, sections=["/rain"], vendor="Bushbuck")
+        self.assertEqual(self.sizes(found[0]), {"Black / M": (219.99, None, True)})
+        self.assertEqual(found[0]["vendor"], "Bushbuck")
+
+    def test_the_outlet_marks_sold_out_sizes(self):
+        sizes = [{"size": "M", "unitprice": "74.90", "baseunitprice": "179.99", "status": ""},
+                 {"size": "L", "unitprice": "74.90", "baseunitprice": "179.99", "status": "disabled"}]
+        found = self.read("outlet", {
+            "/map.xml": "<urlset><loc>https://a.example/mens-rain-jacket</loc></urlset>",
+            "/mens-rain-jacket": "window.product = " + json.dumps(
+                {"productid": 1, "description": "Men's Rain Jacket", "label": "MARMOT", "stylecolour": {
+                    "stylecolourid": "i1|red", "colour": "RED", "variants": sizes}}, separators=(",", ":")),
+        }, sitemap="/map.xml", match="jacket")
+        self.assertEqual(self.sizes(found[0]), {"Red / M": (74.9, 179.99, True), "Red / L": (74.9, 179.99, False)})
+
+    def test_mountain_warehouse_joins_the_colours_of_a_product(self):
+        def item(colour, stock):
+            return {"ProductId": 5, "Name": "Torrent Jacket", "Price": 69.99, "Msrp": 149.99, "Colour": colour,
+                    "BrandName": "MW", "BaseUrl": "nz/p/5", "Image1Url": "//img.example/1.jpg",
+                    "SizeDetails": [{"DisplaySize": "Medium", "StockCount": stock}]}
+        found = self.read("mountain-warehouse", {
+            "/nz/": '{"Subcategories":[],"Products":%s}' % json.dumps([item("Black", 0), item("Red", 4)]),
+        }, sections=["/nz/"])
+        self.assertEqual(self.sizes(found[0]), {
+            "Black / Medium": (69.99, 149.99, False), "Red / Medium": (69.99, 149.99, True)})
+        self.assertEqual((found[0]["url"], found[0]["image"]),
+                         ("https://a.example/nz/p/5", "https://img.example/1.jpg"))
+
+    def test_a_closed_address_is_never_requested(self):
+        with self.assertRaises(fetch.FetchError):
+            self.read("macpac", {"/robots.txt": "User-agent: *\nDisallow: /rain", "/rain": ""}, sections=["/rain"])
+        self.assertEqual(self.web.asked, ["/robots.txt"])
+
+    def test_one_odd_page_is_forgiven_but_a_changed_shop_is_not(self):
+        good = linked({"@type": "ProductGroup", "name": "Coat", "hasVariant": [
+            {"size": "M", "offers": {"price": "10", "availability": "InStock"}}]})
+        pages = {"/rain": "".join('<a href="/products/%d">' % n for n in range(5))}
+        pages.update({"/products/%d" % n: good for n in range(4)}, **{"/products/4": "<p>Soon</p>"})
+        self.assertEqual(len(self.read("product-group", pages, sections=["/rain"])), 4)
+        pages.update({"/products/2": "", "/products/3": ""})
+        with self.assertRaises(fetch.FetchError):
+            self.read("product-group", pages, sections=["/rain"])
+
+
+class ScanTest(Tracker):
+    def test_a_refusal_by_shopify_leaves_out_only_its_own_shops(self):
+        stores = [{"domain": "a.example"}, {"domain": "b.example"},
+                  {"domain": "c.example", "kind": "macpac", "sections": ["/rain"]}]
+        with mock.patch.object(cli, "log"), \
+                mock.patch.object(shopify, "fetch_store", side_effect=fetch.RateLimited("429")) as asked, \
+                mock.patch.object(storefront, "fetch_store", return_value=[product(1, "Coat", 10, store="c.example")]):
+            cli.scan(self.conn, stores, {"request_delay": 0}, day(1))
+        self.assertEqual(asked.call_count, 1)
+        scans = db.last_scans(self.conn)
+        self.assertEqual({d: s["ok"] for d, s in scans.items()},
+                         {"a.example": False, "b.example": False, "c.example": True})
 
 
 class HuntTest(unittest.TestCase):
@@ -573,6 +809,15 @@ class DigestTest(Tracker):
 
 
 class ShippedFilesTest(unittest.TestCase):
+    def test_every_shop_is_listed_once_and_says_how_to_read_it(self):
+        stores = config.stores()
+        self.assertEqual(len({s["domain"] for s in stores}), len(stores))
+        for store in stores:
+            if "kind" in store:
+                self.assertIn(store["kind"], storefront.KINDS, store["name"])
+                self.assertNotEqual("sections" in store, "sitemap" in store, store["name"])
+                re.compile(store.get("match", ""))
+
     """The hand-written files in the repository agree with each other."""
 
     def test_every_analysis_belongs_to_a_shortlisted_model_and_is_complete(self):
@@ -658,6 +903,11 @@ class ShippedFilesTest(unittest.TestCase):
             ("Patagonia", "Men's Torrentshell 3L Rain Pants - Regular", "Rainwear,Bottoms & One Pieces", None),
             ("Patagonia", "Women's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
             ("Patagonia", "Baby Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
+            ("Rab", "Rab Phantom Jacket", "", "Rab Phantom"),
+            ("Rab", "Rab Mens Phantom Mountain Waterproof Jacket", "", None),
+            ("", "Mac in a Sac - Origin 2 Packable Jacket", "", "Mac in a Sac Origin"),
+            # Overtrousers of the same range, priced just under what the jacket is worth.
+            ("", "Mac in a Sac Origin Overtrousers", "", None),
             ("PA", "Men's Granite Crest Rain Jacket", "Rainwear,Jackets", "Patagonia Granite Crest"),
             ("Patagonia", "Men's Granite Crest Rain Pants", "Rainwear,Bottoms & One Pieces", None),
             ("Patagonia", "Women's Granite Crest Rain Jacket", "Rainwear,Jackets", None),
@@ -816,7 +1066,7 @@ class PageTest(Tracker):
         self.assertIn("За оценками 1 обзор или тест, прочитан целиком.", html)
         # Nothing of the deeper analysis is shown until somebody writes it.
         for absent in ("По критериям", "Уверенность", 'class="legend"', 'class="advice"',
-                       "Что важно знать", "Чего нет в отслеживании", 'class="ratings"'):
+                       "Что важно знать", "Что есть кроме шорт-листа", 'class="ratings"'):
             self.assertNotIn(absent, html)
 
     def test_a_deeper_analysis_shows_its_evidence(self):
@@ -872,7 +1122,7 @@ class PageTest(Tracker):
             html,
         )
         self.assertIn(
-            "<summary>Чего нет в отслеживании</summary><div class=\"analysis\"><p>Big Chain не отслеживается.</p>"
+            "<summary>Что есть кроме шорт-листа</summary><div class=\"analysis\"><p>Big Chain не отслеживается.</p>"
             '<ul><li><a href="https://chain.example/gale" target="_blank" rel="noopener">Gale</a> — 300 г</li></ul>',
             html,
         )

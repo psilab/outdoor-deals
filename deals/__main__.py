@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import date, datetime
 
-from . import config, db, digest, hunt, match, page, shopify
+from . import config, db, digest, fetch, hunt, match, page, shopify, storefront
 from .words import grams, money
 
 
@@ -24,25 +24,30 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
     queue = sorted(stores, key=last_ok)
     if not rescan:
         queue = [s for s in queue if last_ok(s) != today]
-    client = shopify.Client(delay=float(settings["request_delay"]), log=log)
-    for index, store in enumerate(queue):
-        domain = store["domain"]
+    client = fetch.Client(delay=float(settings["request_delay"]), log=log)
+    limited = False
+    for store in queue:
+        domain, on_shopify = store["domain"], "kind" not in store
+        if limited and on_shopify:
+            db.save_failed_scan(conn, domain, today, "rate limited")
+            continue
         log("%s ..." % store.get("name", domain))
         try:
-            products = shopify.fetch_store(client, domain)
+            if on_shopify:
+                products = shopify.fetch_store(client, domain)
+            else:
+                products = storefront.fetch_store(client, store)
             if not products:
-                raise shopify.FetchError("empty catalogue")
+                raise fetch.FetchError("empty catalogue")
             stats = db.save_scan(conn, domain, products, today)
-        except shopify.RateLimited as exc:
-            # The limit is per IP, so pressing on would only prolong it for every shop.
-            for skipped in queue[index:]:
-                db.save_failed_scan(conn, skipped["domain"], today, "rate limited")
-            log("  RATE LIMITED (%s): %d shops left for the next run" % (exc, len(queue) - index))
-            return
         except Exception as exc:  # one shop's bad day must not cost the others their update
             conn.rollback()
             db.save_failed_scan(conn, domain, today, "%s: %s" % (type(exc).__name__, exc))
             log("  FAILED: %s: %s" % (type(exc).__name__, exc))
+            if on_shopify and isinstance(exc, fetch.RateLimited):
+                # Shopify's limit is per IP, so pressing on would only prolong it for its shops.
+                limited = True
+                log("  Shopify refuses: its other shops are left for the next run")
             continue
         log(
             "  %(products)d products, %(new)d new, %(changed)d changed, %(gone)d gone" % stats
@@ -142,11 +147,11 @@ def cmd_review(args) -> int:
 
 
 def cmd_probe(args) -> int:
-    client = shopify.Client(delay=float(config.settings()["request_delay"]), max_retries=0, log=log)
+    client = fetch.Client(delay=float(config.settings()["request_delay"]), max_retries=0, log=log)
     for domain in args.domains:
         try:
             answer = "ok" if shopify.probe(client, domain) else "no feed"
-        except shopify.RateLimited:
+        except fetch.RateLimited:
             answer = "rate limited, cannot tell"
         print("%s: %s" % (domain, answer))
     return 0
