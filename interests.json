@@ -55,6 +55,13 @@
         "none": ["pants?\\b"]
       },
       {
+        "name": "Marmot PreCip Evo Flex",
+        "weight": 312,
+        "brands": ["Marmot"],
+        "all": ["precip evo flex", "jacket"],
+        "none": ["pants?\\b"]
+      },
+      {
         "name": "Marmot Superalloy",
         "brands": ["Marmot"],
         "all": ["superalloy", "jacket"],
@@ -109,6 +116,13 @@
         "brands": ["Patagonia", "PA"],
         "all": ["torrentshell", "jacket"],
         "none": ["pants?\\b", "pullover"]
+      },
+      {
+        "name": "Patagonia Granite Crest",
+        "weight": 400,
+        "brands": ["Patagonia", "PA"],
+        "all": ["granite crest", "jacket"],
+        "none": ["pants?\\b"]
       },
       {
         "name": "Salomon Bonatti Waterproof",

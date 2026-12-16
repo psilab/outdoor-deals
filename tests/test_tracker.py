@@ -650,11 +650,17 @@ class ShippedFilesTest(unittest.TestCase):
             ("Marmot", "PreCip® Evo Pro Rain Jacket", "Mens Shell Jackets", "Marmot PreCip Pro"),
             ("Marmot", "Superalloy Bio Rain Jacket", "Mens Shell Jackets", "Marmot Superalloy"),
             ("Marmot", "Superalloy 2P", "Tents 2P", None),
+            ("Marmot", "PreCip® Evo Flex Rain Jacket", "Mens Shell Jackets", "Marmot PreCip Evo Flex"),
+            ("Marmot", "PreCip® Evo Flex Rain Pants", "Mens Shell Pants", None),
+            ("Marmot", "Wm's PreCip® Evo Flex Rain Jacket", "Womens Shell Jackets", None),
             # Patagonia's own shop files new colours under the vendor "PA".
             ("PA", "Men's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", "Patagonia Torrentshell 3L"),
             ("Patagonia", "Men's Torrentshell 3L Rain Pants - Regular", "Rainwear,Bottoms & One Pieces", None),
             ("Patagonia", "Women's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
             ("Patagonia", "Baby Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
+            ("PA", "Men's Granite Crest Rain Jacket", "Rainwear,Jackets", "Patagonia Granite Crest"),
+            ("Patagonia", "Men's Granite Crest Rain Pants", "Rainwear,Bottoms & One Pieces", None),
+            ("Patagonia", "Women's Granite Crest Rain Jacket", "Rainwear,Jackets", None),
         ]
         interest = next(i for i in config.interests() if i["id"] == "rain-jacket")
         entries = [(m["name"], hunt.model_entry(interest, m, sized=False)) for m in interest["models"]]
