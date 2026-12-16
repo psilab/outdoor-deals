@@ -18,6 +18,8 @@ def money(value) -> str:
 def grams(value) -> str:
     if not value:
         return ""
+    if isinstance(value, str):
+        return value  # a range the maker gives, already in words
     if value < 1000:
         return "%d г" % value
     return ("%.2f" % (value / 1000)).rstrip("0").rstrip(".").replace(".", ",") + " кг"

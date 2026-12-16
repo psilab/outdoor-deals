@@ -868,13 +868,13 @@ class ShippedFilesTest(unittest.TestCase):
                     self.assertNotIn("good_price", notes, name)
                 self.assertTrue(notes["summary"] and notes["verdict"], name)
                 self.assertLessEqual(len(notes["summary"]), 120, name)
-                # What the table shows without opening the row: short, and never one-sided.
-                points = notes["glance"]
-                advised = notes["rating"] >= hunt.WORTH_RATING
-                self.assertIn(len(points["pros"]), (1, 2, 3), name)
-                self.assertIn(len(points["cons"]), (2, 3) if advised else (1,), name)
-                for point in points["pros"] + points["cons"]:
-                    self.assertLessEqual(len(point), 40, name)
+                # What the page says about it before anything is opened.
+                self.assertTrue(notes["but"], name)
+                self.assertLessEqual(len(notes["but"]), 40, name)
+                self.assertEqual("card" in notes, notes["rating"] >= hunt.PICK_RATING, name)
+                if "card" in notes:
+                    self.assertTrue(notes["card"]["label"] and notes["card"]["text"], name)
+                    self.assertLessEqual(len(notes["card"]["text"]), 110, name)
                 for review in notes.get("reviews", []):
                     self.assertTrue(review["url"].startswith("https://"), name)
                     self.assertTrue(review["source"] and review["says"], name)
@@ -1044,9 +1044,8 @@ class PageTest(Tracker):
         html = self.render(day(1), interests=(odd,))
         self.assertIn("Storm &lt;XT&gt;", html)
         self.assertIn("Держит &lt;ливень&gt;.", html)
-        self.assertIn("Shop A $249.99</a> · <s>$300</s> −17% · размер S, M", html)
+        self.assertIn("Shop A ↗</a> · <s>$300</s> −17% · размер S, M", html)
         self.assertIn("История цен копится с 01.01", html)
-        self.assertIn("Сейчас выгодных цен нет", html)
         self.assertNotIn('class="plot"', html)
         self.assertNotIn('class="spark"', html)
 
@@ -1069,7 +1068,7 @@ class PageTest(Tracker):
         self.scan(day(9), product(1, "Storm Jacket", 190, "250"))
         self.scan(day(9), product(1, "Storm Jacket", 260, store="b.example"), store="b.example")
         html = self.render(day(9))
-        self.assertIn("<h2>Сейчас выгодно</h2>", html)
+        self.assertIn('<span class="num price">$190</span><span class="num"><span class="buy">★ брать</span></span>', html)
         self.assertIn("на 27% дешевле, чем в других магазинах: Shop B $260", html)
         self.assertIn("на 24% ниже обычной цены: $250 по наблюдениям за 8 дней", html)
         self.assertIn('<a href="https://b.example/products/p1" target="_blank" rel="noopener">Shop B $260</a>', html)
@@ -1093,7 +1092,7 @@ class PageTest(Tracker):
         item["variants"][1]["m"] = 200  # the M; the S has no club price
         self.scan(day(1), item)
         html = self.render(day(1))
-        self.assertIn('<div class="price">$250</div><div class="meta">в клубе $200</div>', html)
+        self.assertIn("Shop A ↗</a> · в клубе $200", html)
         self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
 
     def test_the_analysis_is_shown_as_a_pick_a_comparison_and_a_card(self):
@@ -1104,9 +1103,8 @@ class PageTest(Tracker):
             "<summary>Что значат оценки и откуда данные</summary>"
             '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
-        self.assertIn('<h3>Что я бы взял сегодня</h3><p class="pick-main"><a href="https://a.example/products/p1"', html)
-        self.assertIn("На 4% ниже хорошей цены $260. Лучший для похода.", html)
-        self.assertIn('Storm</span><span class="score" title="Оценка для этой задачи">5/5</span>', html)
+        self.assertIn('<span class="buy">★ брать: до $260</span>', html)
+        self.assertIn("Оценка 5/5", html)
         self.assertIn("Брать &lt;смело&gt;.", html)
         self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)
         self.assertIn("<dt>Вес</dt><dd>280 г</dd>", html)
@@ -1114,63 +1112,70 @@ class PageTest(Tracker):
         self.assertIn("<dt>Убирается в карман</dt><dd>нет</dd>", html)
         self.assertIn('<a href="https://reviews.example/storm" target="_blank" rel="noopener">Gear Lab</a>: Хвалят.', html)
         self.assertIn("Чего не знаю: Нет данных о мембране.", html)
-        # The comparison lists the whole shortlist, best rated first, on offer or not.
-        self.assertIn(
-            '<tr><td>Storm</td><td>5/5</td><td class="num">280 г</td>'
-            '<td class="num">$250</td><td class="num">$260</td></tr>'
-            '<tr><td>Breeze</td><td>3/5</td><td class="num"></td>'
-            '<td class="num">нет размера</td><td class="num">$100</td></tr>',
-            html,
-        )
         self.assertIn("мнение Claude", html)
         self.assertIn("собрано 1 января 2026", html)
         self.assertIn("За оценками 1 обзор или тест, прочитан целиком.", html)
         # Nothing of the deeper analysis is shown until somebody writes it.
-        for absent in ("По критериям", "Уверенность", 'class="legend"', 'class="advice"',
+        for absent in ("По критериям", "Уверенность", 'class="legend"', "Как выбирать",
                        "Что важно знать", "Что есть кроме шорт-листа", 'class="ratings"'):
             self.assertNotIn(absent, html)
 
-    def table(self, price, rating=4, good_price=200, **kwargs):
+    def table(self, price, rating=3, good_price=200, **more):
         """The page for one model of this rating, on sale at this price."""
-        notes = {"rating": rating, "summary": "Итог.", "verdict": "Вердикт.",
-                 "pros": ["Длинный плюс"], "cons": ["Длинный минус", "Второй"],
-                 "glance": {"pros": ["лёгкая"], "cons": ["<течёт>", "маркая"]}}
+        notes = dict({"rating": rating, "summary": "Итог.", "verdict": "Вердикт.", "but": "<течёт>",
+                      "specs": {"weight": "250–300 г"},
+                      "marks": {"rain": {"mark": 1, "why": "Мокро <внутри>."}, "weight": {"mark": 2, "why": ""}}},
+                     **more)
         if good_price:
             notes["good_price"] = good_price
-        interest = dict(JACKETS, analysis={"checked": "2026-01-01", "models": {"Storm": notes}})
-        self.scan(day(1), product(1, "Storm Jacket", price), **kwargs)
+        aspects = [{"id": "rain", "name": "Дождь под рюкзаком", "short": "Дождь"},
+                   {"id": "weight", "name": "Вес", "short": "Вес"}]
+        interest = dict(JACKETS, analysis={"checked": "2026-01-01", "aspects": aspects, "models": {"Storm": notes}})
+        self.scan(day(1), product(1, "Storm Jacket", price))
         return self.render(day(1), interests=(interest,))
 
-    def test_the_table_says_buy_or_wait_with_the_points_in_short(self):
-        html = self.table(190)
-        self.assertIn('<div class="answer buy">★ брать: до $200</div>', html)
-        self.assertIn('<ul class="pros" aria-label="Плюсы"><li>лёгкая</li></ul>', html)
-        self.assertIn('<ul class="cons" aria-label="Минусы"><li>&lt;течёт&gt;</li><li>маркая</li></ul>', html)
-        # In full only once the row is opened.
-        self.assertGreater(html.index("Длинный плюс"), html.index("</summary>"))
-        self.assertIn('<div class="answer">ждать $200</div>', self.table(250))
-
-    def test_cheaper_than_elsewhere_is_not_called_a_good_buy_above_the_good_price(self):
-        self.scan(day(1), product(1, "Storm Jacket", 400, store="b.example"), store="b.example")
+    def test_a_model_is_one_line_of_figures_signs_and_its_catch(self):
         html = self.table(250)
-        self.assertIn("По хорошей цене сегодня ничего нет.", html)
-        self.assertIn("можно подождать: 1", html)
-        self.assertIn("я бы ждал $200", html)
+        self.assertIn(
+            '<span class="name">Storm</span><span class="num price">$250</span><span class="num">$200</span>'
+            '<span class="num">250–300 г</span><span class="mk" title="Слабое место: Мокро &lt;внутри&gt;.">'
+            '<span class="mark m1" aria-hidden="true"></span><span class="sr">слабое место</span></span>'
+            '<span class="but">&lt;течёт&gt;</span></summary>', html)
+        # Weight is told in grams, so it gets no column of signs.
+        self.assertIn('<span class="mk" title="Дождь под рюкзаком">Дождь</span><span class="but">', html)
+        self.assertIn('<span class="num"><span class="buy">★ брать</span></span>', self.table(190))
 
-    def test_a_model_not_advised_is_folded_with_one_reason_and_sets_no_price(self):
+    def test_the_models_to_choose_between_stand_above_the_table(self):
+        card = {"label": "Надёжно", "text": "Сухо. Но <тяжело>."}
+        html = self.table(250, rating=4, card=card)
+        self.assertIn(
+            '<div class="label">Надёжно</div><h3>Storm</h3><div class="now"><b>$250</b> ждать $200</div>'
+            "<p>Сухо. Но &lt;тяжело&gt;.</p>", html)
+        self.assertIn("<summary>Подробно: Storm</summary>", html)
+        self.assertNotIn('class="table"', html)
+
+    def test_a_model_not_advised_is_folded_with_its_reason_and_no_price_to_wait_for(self):
         html = self.table(90, rating=2, good_price=None)
         self.assertIn("<summary>Не советую: 1</summary>", html)
-        self.assertIn('<ul class="cons" aria-label="Минусы"><li>&lt;течёт&gt;</li></ul>', html)
-        self.assertNotIn('class="stat"', html)
-        self.assertNotIn('class="pros"', html)
+        self.assertIn('<span class="num price">$90</span><span class="num"></span>', html)
+
+    def test_several_interests_share_a_summary_that_agrees_with_their_tables(self):
+        dear = dict(JACKETS, id="other", name="Куртка", analysis={
+            "models": {"Storm": {"rating": 3, "summary": "Итог.", "good_price": 200}}})
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        self.scan(day(1), product(1, "Storm Jacket", 400, store="b.example"), store="b.example")
+        html = self.render(day(1), interests=(JACKETS, dear))
+        self.assertIn("<h2>Сейчас выгодно</h2><ul><li>", html)
+        # Cheaper than elsewhere, and still above the price worth paying.
+        self.assertIn("можно подождать: 1", html)
+        self.assertIn("я бы ждал $200", html)
 
     def test_a_deeper_analysis_shows_its_evidence(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
         html = self.render(day(1), interests=(DEEP,))
-        # The pick says how firm its rating is, and the advice follows it.
-        self.assertIn('5/5</span><span class="sure">уверенность высокая</span></p>', html)
+        self.assertIn("Оценка 5/5, уверенность высокая", html)
         self.assertIn(
-            '<div class="advice"><h3>Как выбирать между лучшими</h3><p>Бери Storm.</p>'
+            '<summary>Как выбирать между лучшими</summary><div class="analysis"><p>Бери Storm.</p>'
             "<p>Breeze — если &lt;дёшево&gt;.</p></div>",
             html,
         )
@@ -1196,19 +1201,6 @@ class PageTest(Tracker):
             "прочитаны целиком. Закрытые страницы читал в браузере.",
             html,
         )
-        # The comparison: confidence in words, a mark per aspect, weight in grams and not as a mark.
-        self.assertIn(
-            '<th>Уверенность</th><th class="mk" title="Дождь под рюкзаком">Дождь</th><th class="num">Вес</th>',
-            html,
-        )
-        self.assertIn(
-            '<tr><td>Storm</td><td>5/5</td><td>высокая</td><td class="mk" title="Сильная сторона: '
-            'Сухо &lt;весь&gt; день."><span class="mark m3" aria-hidden="true"></span>'
-            '<span class="sr">сильная сторона</span></td><td class="num">280 г</td>',
-            html,
-        )
-        self.assertIn('<td>низкая</td><td class="mk" title="Слабое место: Течёт.">', html)
-        self.assertIn('<p class="legend"><span class="mark m3" aria-hidden="true"></span>сильная сторона · ', html)
         # What holds for every model, and what the tracker does not see.
         self.assertIn(
             "<summary>Что важно знать перед выбором</summary><div class=\"analysis\"><h4>Как стареют куртки</h4>"
@@ -1222,16 +1214,10 @@ class PageTest(Tracker):
             html,
         )
 
-    def test_the_headline_price_is_the_cheapest_though_the_best_rated_is_listed_first(self):
-        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))
-        html = self.render(day(1), interests=(NOTED,))
-        self.assertIn('<span class="from">от</span> $90</div>', html)
-        self.assertLess(html.index("p1\""), html.index("p2\""))
-
     def test_without_an_analysis_the_page_has_no_opinion_blocks(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
         html = self.render(day(1))
-        for absent in ('class="pick"', "Сравнить по критериям", 'class="analysis"', 'class="line columns"', "мнение Claude", 'class="score"'):
+        for absent in ('class="choice"', 'class="analysis"', "Главное «но»", "мнение Claude", "Оценка"):
             self.assertNotIn(absent, html)
 
     def test_what_cannot_be_bought_or_is_not_judged_yet_is_folded_away(self):

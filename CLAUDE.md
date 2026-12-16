@@ -68,9 +68,11 @@ Everything on the page is Russian and speaks to the buyer as «вы».
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.
-- **`glance`** is what the table shows: two or three pluses and minuses of at most 40
-  characters, what matters most for the use first. A model rated 2 or below gets one minus,
-  the reason not to buy it. `pros` and `cons` stay in full and show when the row is opened.
+- **`but`** is the one catch, at most 40 characters: all the words a model gets in the table.
+  For a model rated 2 or below it is the reason not to buy. A model rated 4 or above stands
+  above the table instead and needs a **`card`**: what it is the choice for, and two sentences.
+- The page is for a computer screen only, by the user's choice; no phone layout. They found
+  a table full of phrases hard to read: compare with figures and signs, not with words.
 - **Disagreeing evidence goes in**, with its source, next to the claim it contradicts.
 
 Marks for the rain jacket interest (3 strong, 2 fine, 1 weak, 0 unknown):

@@ -36,9 +36,10 @@ An interest (interests.json) is something the user wants to hear about when it g
                                     left out where no price would make it a good buy
                         summary     one line, shown wherever the model is; it must stay
                                     true whatever today's prices and stock are
-                        glance      {pros, cons}: two or three of each in a few words, what
-                                    matters most for the use first; one con says it all
-                                    for a model rated too low to advise
+                        but         the one catch, in a few words: all the table says
+                        card        {label, text}, for a model rated high enough to be shown
+                                    above the table: what it is the choice for, and two
+                                    short sentences, what is good and what is not
                         marks       {aspect id: {mark, why}}; mark is 3 strong, 2 fine,
                                     1 weak, 0 unknown
                         reviews     [{source, url, says, read}]; read is "fragment" when
