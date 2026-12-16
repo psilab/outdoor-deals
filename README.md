@@ -87,5 +87,6 @@ gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/
 | `.github/workflows/daily.yml` | Ежедневный запуск |
 | `tests/` | Тесты, запускаются при каждой отправке в `main` |
 | `CLAUDE.md` | Правила для Claude, который ведёт проект |
+| `.claude/skills/assess/` | Скилл `/assess`: порядок, в котором Claude оценивает новую вещь |
 
 Репозиторий открытый: личных данных и секретов в нём быть не должно.

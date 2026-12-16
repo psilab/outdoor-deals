@@ -3,3 +3,7 @@ out/
 site/
 __pycache__/
 work/
+# The skills belong to the project; personal settings do not.
+!.claude/
+.claude/*
+!.claude/skills/

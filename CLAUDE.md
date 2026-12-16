@@ -4,6 +4,7 @@ The project is two modules joined only by files in the repository, and its docum
 follow that split:
 
 - `README.md`: the overview, the commands, what lies where;
+- `.claude/skills/assess/`: the order of work for module 1, with the brief for research agents;
 - `docs/assessment.md`: module 1, judging products: the scales, the rules of evidence, the files,
   how to add an interest or a model;
 - `docs/monitoring.md`: module 2, watching prices: the daily run, what counts as a deal, shops,
