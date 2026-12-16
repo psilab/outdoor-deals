@@ -72,10 +72,23 @@ jobs:
         with:
           path: site
 
+      # GitHub sometimes does not see the page uploaded a second ago; a moment later it does.
       - id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
 
+      - name: Wait before publishing again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Publish again
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      # The deals already count as reported in the saved database, so a page that failed to
+      # publish must not cost the message: it would never be sent again.
       - name: Send the news
+        if: ${{ !cancelled() }}
         run: |
           # The message is empty on a day with nothing new, and then nothing is sent.
           if [ ! -s out/digest.md ]; then
