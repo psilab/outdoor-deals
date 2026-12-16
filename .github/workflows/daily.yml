@@ -2,9 +2,13 @@ name: Daily prices
 
 on:
   schedule:
-    # About 05:40 in New Zealand in summer, 04:40 in winter. Not on the hour: GitHub delays
-    # and sometimes drops runs scheduled at :00, and the first one never started.
+    # From 05:37 to 10:23 in New Zealand in summer, an hour earlier in winter. GitHub delays
+    # scheduled runs and sometimes drops them: the first two never started. Several tries cost
+    # nothing, because a shop read today is not read again: the later ones only rebuild the page.
     - cron: "37 16 * * *"
+    - cron: "13 18 * * *"
+    - cron: "43 19 * * *"
+    - cron: "23 21 * * *"
   workflow_dispatch:
 
 permissions:
