@@ -38,13 +38,20 @@ unknown cannot get more than 3.
 
 ### 3. Build the shortlist
 
-1. Get the current database (README has the command).
-2. Write the `candidates` filter and read what it finds. It should be wide; read the misses as well
-   as the hits, by searching titles without it. Go through it again once the models are in, before
-   the research starts: on the fleece this turned up two good models that the first pass had missed.
-3. Shops with `sections` or `sitemap` in `stores.json` know nothing outside them. Find the right
-   section of each and look there too: those shops can be read from this machine, Shopify feeds
-   cannot.
+The list comes from the catalogues, all of them, read to the end. Searching by words or on the web is how
+the first two lists missed whole ranges. Follow "Как искать, чтобы не пропустить" in
+`docs/assessment.md`:
+
+1. Get the current database (README has the command) and run `python3 -m deals audit`. A shop read in part
+   is mended first.
+2. Write `candidates` for the kind of garment, not for its fabric or maker: titles seldom name the fabric.
+   Rule out by words only what is certainly something else. Shops with `sections` or `sitemap` in
+   `stores.json` know nothing outside them: add the right sections, and look there by hand until the next
+   scan.
+3. Read all of `python3 -m deals review <interest>`, hundreds of models if need be. Each gets a decision:
+   the shortlist, or a reason (`--find "…" --mark "<reason>"`). Then come from the other side: take the
+   winners of several independent comparisons and the ranges of the makers sold here, and ask
+   `python3 -m deals why "<model>"` about each. "NOT REVIEWED" or silence means the list is not finished.
 4. Look for good models no shop on the list sells; they go to `outside` with the reason.
 
 Show the user the list as a table (model, weight, lowest price in their size, why it is in) and, in a
@@ -79,6 +86,10 @@ Mark every criterion before choosing a rating, then look at the models side by s
 marks and different ratings need a reason. The price does not raise a rating; it belongs in
 `good_price`.
 
+Collect what the models cost before (`scripts/past_prices.py <interest>`, in the background: up to an
+hour, one run at a time) and set every `good_price` from it, as "Хорошая цена" in `docs/assessment.md`
+says. Most shops here are always on sale, so a percentage off proves nothing.
+
 Write `interests.json`, `analysis/<interest>.json` and the new sections in `stores.json`. Check each
 filter with `python3 -m deals models <interest>`.
 
@@ -86,8 +97,8 @@ filter with `python3 -m deals models <interest>`.
 
 Run the tests, look at the page with `work/tools/preview.py` when it is there, commit, push, publish
 as in `docs/monitoring.md`. Shops are read once a day: new sections fill in at the next morning's scan,
-so say that instead of starting an extra one. Mark the rest as reviewed once their models are all on
-the shortlist.
+so say that instead of starting an extra one. No model may be left
+without a decision by then.
 
 ### 7. Report
 
@@ -96,7 +107,8 @@ Then one line on what is worth waiting for. Open the shop's own page before tell
 
 ## One model
 
-Check that it is not already on a shortlist, in `outside`, or judged under another name. Say what is
+Start with `python3 -m deals why "<name>"`: on a shortlist, passed over with a reason, or unseen. Unseen
+means a hole in the search: find the hole, it has swallowed more than this one. Check `outside` too. Say what is
 known of it in two lines. If it deserves an analysis, research it without agents, to the same standard
 as the rest, and compare it with the best of the list; if not, put it in `outside` with the reason. Then
 steps 5 to 7.
@@ -104,7 +116,7 @@ steps 5 to 7.
 ## Look-alikes
 
 Follow "Не просмотрено" in `docs/assessment.md`. Show the user only the ones worth an analysis, then
-treat each as **One model**. `--mark` records everything still on the list, so add the good ones first.
+treat each as **One model**. `--mark "<reason>"` passes over everything it lists, so look at the list without it first.
 
 ## Afterwards
 

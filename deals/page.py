@@ -362,6 +362,31 @@ _OLD = ('<p class="stale" id="old" data-day="%s" hidden><span class="icon bad" a
         '<span></span></p>')
 
 
+def _fair(row: dict) -> str:
+    """What the price would be on an ordinary day, where the shop's full price is not that."""
+    fair = row["fair"]
+    if not fair["discount"]:
+        return ""
+    return '<p class="meta">Адекватная цена здесь — %s: полная %s, но %s обычно торгует на %d%% дешевле</p>' % (
+        money(round(fair["price"])), money(fair["full"]), esc(row["best"]["shop"]), fair["discount"])
+
+
+def _past(row: dict) -> str:
+    """What the model cost before we began to watch it, and how often it was down to its good price."""
+    past = row["past"]
+    if not past:
+        return ""
+    low, months, good = past["low"], past["months"], row["good_price"]
+    said = "Минимум по архиву с %s года: <a href=\"%s\" target=\"_blank\" rel=\"noopener\">%s</a>, %s, %s" % (
+        min(months)[:4],
+        _link("https://web.archive.org/web/%s/%s" % (low["month"].replace("-", ""), low["url"])),
+        money(low["price"]), "%s.%s" % tuple(reversed(low["month"].split("-"))), esc(low["shop"]))
+    if good:
+        reached = sum(1 for price in months.values() if price <= good)
+        said += ". Хорошая цена или ниже — в %d из %d проверенных месяцев" % (reached, len(months))
+    return '<p class="meta">%s</p>' % said
+
+
 def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
     """What an opened row adds: on the left the thing and where it is sold, on the right the opinion."""
     best = row["best"]
@@ -389,6 +414,8 @@ def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
             ),
         ))
     out.append(_history(row["series"]))
+    out.append(_fair(row))
+    out.append(_past(row))
     out.append(_specs(row["notes"]))
     why = '<p class="why">%s</p>' % esc(row["why"]) if row["why"] else ""
     return '<div class="opened"><div class="facts">%s</div><div>%s%s</div></div>' % (

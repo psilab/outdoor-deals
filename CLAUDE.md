@@ -21,7 +21,9 @@ no model and no API key. The judgment is done in a chat session and committed:
 
 - the shortlist of models for each interest (`interests.json`);
 - the analysis of every shortlisted model (`analysis/<interest>.json`);
-- the look-alikes judged and left out (`reviewed/<interest>.json`).
+- what the models cost in earlier years (`past/<interest>.json`);
+- the models judged and left out, each with the reason (`passed/<interest>.json`; `reviewed/` holds the
+  listings judged before reasons were kept).
 
 A model never enters a shortlist without an analysis entry. The tests check only the other
 direction (every analysis belongs to a shortlisted model), so this one is on the maintainer.
@@ -30,13 +32,20 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
 
 1. The page or the message says products are "не просмотрено": fetch the data
    (`gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/deals.sqlite.gz`),
-   run `python3 -m deals review <interest>`, research and shortlist the ones worth it, record
-   the rest with `--mark`.
+   run `python3 -m deals review <interest>`, research and shortlist the ones worth it, pass over
+   the rest with `--find "…" --mark "<reason>"`.
 2. After changing a filter, run `python3 -m deals models <interest>` and read what each model
    now matches.
 3. `python3 -m unittest discover -s tests`, commit to `main`, push. A push runs only the tests;
    `gh workflow run daily.yml` publishes, `gh run watch <id> --exit-status` waits for it. Then
    read the run's report in its log and look at the live page.
+
+## Finding what is sold
+
+The user found a jacket we had missed, and they were right that more was missing. A shortlist starts from
+the full list of what the shops sell, read to the end, not from a search by words or on the web. "How to
+search" in `docs/assessment.md` has the steps. When the user names a product, answer from
+`python3 -m deals why "<name>"`, and if it finds nothing, find out why before saying anything else.
 
 ## Things that bite
 
@@ -63,6 +72,9 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
 - **A model filter stands alone.** It is not combined with the interest's `candidates` filter,
   so it needs its own brand and its own garment word ("jacket").
 - **Changing a model's filter restarts its price history.**
+- **30% off is not a bargain in a shop that always has it** (the user's point). Each shop's ordinary
+  discount is `"discount"` in `stores.json`; a price counts as a deal only well under the fair one. The
+  run's log says when a shop's habit has drifted; change the number by hand.
 - **The user is a member of Macpac's club**, so `"member": true` in `stores.json` makes the club price
   the price. Good prices are compared with it; do not write "join the club" into an analysis.
 - **A new `checked` date in an analysis sends the whole overview again.** Change it only when
@@ -80,9 +92,9 @@ Everything on the page is Russian and speaks to the buyer as «вы».
 - **Rating** is for the use named in the analysis, not for the jacket in general. From 4 up a
   model needs a `good_price`; at 2 and below it must not have one. While the first aspect has
   mark 0, the rating is at most 3 (agreed with the user; a test holds it).
-- **A `good_price` is a sale price.** Look up what the model has sold for before, and stay under what
-  it costs on any ordinary day, the club price included. The user turned down $145 for a fleece that
-  is $144 with the card all year and $100-125 in sales.
+- **A `good_price` is a past sale price**, reached more than once (`past/<interest>.json`, written by
+  `past_prices.py`), and under what the shop asks on an ordinary day, the club price included. The user
+  turned down $145 for a fleece that is $144 with the card all year and $100-120 in sales.
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.

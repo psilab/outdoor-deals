@@ -28,7 +28,8 @@ KIDS = re.compile(
     re.I,
 )
 MEN = re.compile(r"\b(men'?s?|mens|male)\b", re.I)
-WOMEN = re.compile(r"\b(women'?s?|womens|ladies|lady|female|wmns|wm'?s)\b", re.I)
+# Fjällräven ends its titles with a bare "M" or "W".
+WOMEN = re.compile(r"\b(women'?s?|womens|ladies|lady|female|wmns|wm'?s)\b|\sW$", re.I)
 
 # Smallest first; the first spelling of each is the one shown.
 SIZE_ALIASES = [

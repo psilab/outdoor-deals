@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from datetime import date, datetime
 
-from . import config, db, digest, fetch, hunt, match, page, shopify, storefront
+from . import config, db, digest, fetch, hunt, match, models, page, shopify, storefront
 from .product import pay_as_member
 from .words import grams, money
 
@@ -15,6 +16,7 @@ TIME = "%Y-%m-%dT%H:%M"
 # A shop that shows fewer products than this share of its last count has most likely answered
 # in part: taken at its word, the rest would be recorded as sold out.
 SHRUNK = 0.7
+AUDIT_DAY = 0  # Monday: is every shop still read to the end?
 SMALL_SHOP = 10  # in a shop this small a few products sold make the same difference
 
 
@@ -87,11 +89,13 @@ def write_report(conn, today: str) -> dict:
 def cmd_run(args) -> int:
     conn = db.connect()
     today = date.today().isoformat()
-    scan(conn, config.stores(), config.settings(), today)
+    scan(conn, config.stores(), config.settings(), today, rescan=args.rescan)
     report = write_report(conn, today)
     # From now on these deals count as reported.
     digest.remember(conn, report)
     print(digest.render_text(report))
+    if date.today().weekday() == AUDIT_DAY:
+        print("\n".join(audit(conn, config.stores(), config.settings())))
     return 0
 
 
@@ -144,28 +148,91 @@ def cmd_models(args) -> int:
 
 
 def cmd_review(args) -> int:
-    """List products that look like an interest and that nobody has judged yet.
+    """List models that look like an interest and that nobody has judged yet.
 
-    Add the good ones to the interest's models, then run again with --mark to record
-    the rest as looked at.
+    Add the good ones to the interest's models. Pass over the rest with a reason: --mark "why" records
+    everything listed, --find narrows the list to what the reason is true of.
     """
     interest = _interest(args.interest)
     in_stock, names = _in_stock()
-    seen = config.reviewed().get(interest["id"], set())
-    waiting = hunt.unreviewed(interest, in_stock, names, seen)
-    for item in waiting[: args.limit]:
-        print(
-            "%7s  %-14.14s %-15.15s %-70.70s %s"
-            % (money(item["price"]), item["vendor"], item["shop"], item["title"],
-               grams(item["weight"]))
-        )
-    print("%d not reviewed" % len(waiting))
-    if args.mark and waiting:
-        keys = set(seen)
-        for item in waiting:
-            domain, pid = item["key"].rsplit("|", 1)
-            keys.add((domain, int(pid)))
-        print("recorded in %s" % config.save_reviewed(interest["id"], keys))
+    waiting = hunt.unreviewed(interest, in_stock, names, config.reviewed().get(interest["id"], set()))
+    if args.find:
+        wanted = re.compile(args.find, re.I)
+        waiting = [item for item in waiting if wanted.search("%s %s" % (item["model"], item["title"]))]
+    groups = {}
+    for item in waiting:
+        groups.setdefault(item["model"], []).append(item)
+    for name in sorted(groups)[: args.limit]:
+        items = groups[name]
+        weights = [item["weight"] for item in items if item["weight"]]
+        print("%7s %6s  %s  [%s]  %s" % (
+            money(items[0]["price"]), grams(min(weights)) if weights else "?", name,
+            ", ".join(dict.fromkeys(item["shop"] for item in items)), models.facts(items)))
+    print("%d models, %d listings not reviewed" % (len(groups), len(waiting)))
+    if args.mark and groups:
+        reasons = config.passed(interest["id"])
+        reasons.update((name, args.mark) for name in groups)
+        print("recorded in %s" % config.save_passed(interest["id"], reasons))
+    return 0
+
+
+def cmd_why(args) -> int:
+    """Say what became of a product: on a shortlist, passed over and why, out of sight of the filters."""
+    wanted = re.compile(args.text, re.I)
+    stores = config.stores()
+    names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
+    everything = db.products(db.connect(), list(names))
+    pay_as_member(everything, config.clubs(stores))
+    found = models.grouped([p for p in everything if wanted.search("%s | %s" % (p["title"], models.key(p)))])
+    seen = config.reviewed()
+    for name, items in found.items():
+        shown = [p for p in items if p["available"]] or items
+        print("%s  [%s]  %s %s" % (
+            name, ", ".join(dict.fromkeys(names[p["store"]] for p in shown)), money(shown[0]["price"]),
+            "" if any(p["available"] for p in items) else "(sold out)"))
+        for interest in config.interests():
+            taken = [m["name"] for m in interest["models"]
+                     if any(hunt.model_entry(interest, m, sized=False).matches(p) for p in items)]
+            if taken:
+                said = "on the shortlist as %s" % ", ".join(taken)
+            elif name in interest["passed"]:
+                said = "passed over: %s" % interest["passed"][name]
+            elif any((p["store"], p["pid"]) in seen.get(interest["id"], ()) for p in items):
+                said = "looked at before 17 December 2026, no reason kept"
+            elif any(hunt.candidate_entry(interest).matches(p) for p in items):
+                said = "NOT REVIEWED"
+            else:
+                continue  # some other kind of thing
+            print("    %s: %s" % (interest["id"], said))
+    print("%d models" % len(found))
+    return 0
+
+
+def audit(conn, stores: list, settings: dict) -> list:
+    """Remarks on shops whose own list of products (the sitemap) has many we do not."""
+    client = fetch.Client(delay=float(settings["request_delay"]), log=log)
+    remarks = []
+    for store in stores:
+        if "kind" in store:
+            continue  # read by section on purpose
+        try:
+            listed = shopify.listed(client, store["domain"])
+        except fetch.FetchError as exc:
+            log("%s: no sitemap: %s" % (store["name"], exc))
+            continue
+        known = {(p["handle"] or "").lower() for p in db.products(conn, [store["domain"]])}
+        missing = sorted(listed - known)
+        log("%s: %d in the sitemap, %d of them unknown" % (store["name"], len(listed), len(missing)))
+        if len(missing) > max(20, len(listed) * 0.02):
+            remarks.append("%s: в карте сайта %d товаров, из них %d мы не видим" % (
+                store["name"], len(listed), len(missing)))
+    return remarks
+
+
+def cmd_audit(args) -> int:
+    stores = [s for s in config.stores() if not args.only or s.get("name") in args.only]
+    for remark in audit(db.connect(), stores, config.settings()):
+        print(remark)
     return 0
 
 
@@ -185,6 +252,7 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("run", help="scan all shops, write the page, and the message if there is news")
+    p.add_argument("--rescan", action="store_true", help="also shops already done today")
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("scan", help="only refresh prices")
@@ -199,11 +267,20 @@ def main(argv=None) -> int:
     p.add_argument("interest")
     p.set_defaults(func=cmd_models)
 
-    p = sub.add_parser("review", help="list look-alike products that are not judged yet")
+    p = sub.add_parser("review", help="list look-alike models that are not judged yet")
     p.add_argument("interest")
-    p.add_argument("--limit", type=int, default=400)
-    p.add_argument("--mark", action="store_true", help="record everything listed as looked at")
+    p.add_argument("--limit", type=int, default=2000)
+    p.add_argument("--find", metavar="REGEX", help="only models whose name matches")
+    p.add_argument("--mark", metavar="WHY", help="pass over everything listed, for this reason")
     p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("why", help="say why a product is or is not on a shortlist")
+    p.add_argument("text", help="words of its name (a regex)")
+    p.set_defaults(func=cmd_why)
+
+    p = sub.add_parser("audit", help="compare what we know of each shop with its sitemap")
+    p.add_argument("--only", nargs="+", metavar="SHOP", help="shop names")
+    p.set_defaults(func=cmd_audit)
 
     p = sub.add_parser("probe", help="check whether a domain has a catalogue feed")
     p.add_argument("domains", nargs="+")

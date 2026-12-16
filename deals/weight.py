@@ -40,7 +40,7 @@ _GRAMS = {"k": 1000.0, "g": 1.0, "o": 28.35}
 MIN_GRAMS, MAX_GRAMS = 2, 60000
 
 
-def _plain(body_html: str) -> str:
+def plain(body_html: str) -> str:
     text = _TAG.sub(" ", _BLOCK_END.sub("\n", body_html))
     text = _SPACE.sub(" ", html.unescape(text))
     return re.sub(r" ?\n[ \n]*", "\n", text)
@@ -50,7 +50,7 @@ def from_description(body_html) -> int | None:
     """Weight in grams, or None when the description does not plainly state one."""
     if not body_html:
         return None
-    for found in _LABEL.finditer(_plain(body_html)):
+    for found in _LABEL.finditer(plain(body_html)):
         before = (found.group("before") or "").strip()
         if found.group("label").lower() == "weight" and _OTHER_WEIGHT.match(before):
             continue

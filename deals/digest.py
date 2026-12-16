@@ -1,9 +1,9 @@
 """Assembles the daily report, and renders the message sent when it holds news."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
-from . import config, db, hunt
+from . import config, db, habits, hunt
 from .product import pay_as_member
 from .words import grams, money, plural, short_day
 
@@ -16,6 +16,7 @@ STARTED_KEY = "hunt_started"
 # Shops whose club prices the stored days are in.
 CLUBS_KEY = "hunt_clubs"
 FORGET_AFTER_DAYS = 90
+HABIT_DAYS = 60  # a shop's habit is judged over this many days
 MAIL_ROWS = 20
 # How firm the evidence behind a rating is.
 CONFIDENCE = {3: "высокая", 2: "средняя", 1: "низкая"}
@@ -25,7 +26,6 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     """Today's report. Also records each model's best price for the day."""
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
-    _drop_empty_claims(everything, {s["domain"] for s in stores if not s.get("claims", True)})
     clubs = config.clubs(stores)
     pay_as_member(everything, clubs)
     for domain in clubs.symmetric_difference(db.get_state(conn, CLUBS_KEY, [])) & set(names):
@@ -41,11 +41,16 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     known_specs = db.get_state(conn, SPECS_KEY, {})
     announced = db.get_state(conn, ANNOUNCED_KEY, {})
     started = db.get_state(conn, STARTED_KEY, [])
+    # Only shops read today: the others would repeat an old day under a new date.
+    fresh = {domain for domain in names if scans.get(domain, {}).get("last_ok") == today}
+    db.save_shop_days(conn, today, habits.measure([p for p in everything if p["store"] in fresh]))
+    since = (date.fromisoformat(today) - timedelta(days=HABIT_DAYS)).isoformat()
+    discounts = {s["domain"]: s["discount"] for s in stores if s.get("discount")}
     sections, specs, holding = [], {}, {}
 
     for interest in interests:
         seen = (reviewed or {}).get(interest["id"], set())
-        section = hunt.survey(conn, interest, everything, names, today, seen, known_specs)
+        section = hunt.survey(conn, interest, everything, names, today, seen, known_specs, discounts)
         specs.update(section.pop("specs"))
         # The first message about an interest shows the whole shortlist, not only the deals.
         # So does the first one after its analysis is written or redone.
@@ -90,6 +95,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         "shop_names": sorted(names.values(), key=str.lower),
         "products": sum(1 for p in everything if p["available"]),
         "stale": stale,
+        "drifted": habits.drifted(db.shop_discounts(conn, since), stores),
         "state": {
             SPECS_KEY: specs,
             ANNOUNCED_KEY: holding,
@@ -97,15 +103,6 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
             STARTED_KEY: sorted(set(started) | {s["marker"] for s in sections if s["starter"]}),
         },
     }
-
-
-def _drop_empty_claims(products: list, shops: set) -> None:
-    """Forget the "before" prices of shops that show one on nearly everything they sell."""
-    for product in products:
-        if product["store"] in shops:
-            product["compare_at"] = None
-            for variant in product["variants"]:
-                variant["c"] = None
 
 
 def _marker(interest: dict) -> str:
@@ -222,6 +219,7 @@ def render_text(report: dict) -> str:
         lines.append("")
     if report["stale"]:
         lines.append("Не обновились сегодня: " + ", ".join(report["stale"]))
+    lines += report["drifted"]
     return "\n".join(lines).rstrip() + "\n"
 
 

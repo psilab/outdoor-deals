@@ -1,0 +1,190 @@
+{
+ "Marmot PreCip Eco": {
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/asd%2028410.aspx",
+   "prices": {"2024-05": 249.95, "2025-02": 195.0, "2025-04": 249.95, "2025-05": 195.0, "2025-12": 195.0, "2026-04": 249.95, "2026-05": 195.0}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/marmot-mens-precip-eco-waterproof-jacket",
+   "prices": {"2024-02": 229.99, "2024-09": 229.99, "2025-02": 229.99, "2025-03": 229.99, "2026-05": 199.99}
+  }
+ },
+ "Mac in a Sac Origin": {
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/out%20mo.aspx",
+   "prices": {"2024-05": 99.99, "2025-02": 99.95, "2025-04": 109.99, "2025-05": 99.95, "2026-02": 109.99, "2026-04": 99.95, "2026-05": 109.99}
+  },
+  "Mac in a Sac NZ": {
+   "url": "https://macinasac.co.nz/products/origin-2-packable-jacket-black-camo",
+   "prices": {"2024-05": 99.99, "2025-01": 99.99, "2025-02": 119.99, "2025-07": 90.99, "2025-10": 90.99, "2026-01": 109.99, "2026-02": 109.99}
+  },
+  "Trek 'n' Travel": {
+   "url": "https://trekntravel.co.nz/shop/mac-in-a-sac-origin-jacket/",
+   "prices": {"2024-04": 99.9, "2024-07": 99.9, "2025-03": 99.9, "2025-07": 109.0, "2025-12": 109.0, "2026-05": 109.0}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/mac-in-a-sac-origin-2-packable-jacket",
+   "prices": {"2024-09": 89.99, "2025-09": 104.49}
+  },
+  "Hunting & Fishing": {
+   "url": "https://www.huntingandfishing.co.nz/mac-in-a-sac-mens-origin-2-packable-jacket-9928024",
+   "prices": {"2025-06": 109.99, "2025-10": 109.99, "2025-12": 109.99, "2026-01": 109.99, "2026-07": 109.99}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/mac-in-a-sac-adult-origin-2-overtrouser",
+   "prices": {"2024-04": 99.99, "2024-07": 84.99, "2024-09": 139.99, "2025-01": 84.99, "2025-04": 99.99, "2025-06": 139.99, "2025-09": 59.49, "2025-10": 59.49}
+  },
+  "Pack & Pedal": {
+   "url": "https://www.packandpedal.co.nz/products/jacket-mias-origin-2",
+   "prices": {"2025-03": 119.99, "2025-09": 119.99}
+  }
+ },
+ "Kathmandu Pocket-it": {
+  "Kathmandu": {
+   "url": "https://www.kathmandu.co.nz/products/pocket-it-2l-mns-rain-jacket-v4-black",
+   "prices": {"2025-05": 109.98, "2025-08": 109.98, "2025-12": 76.99, "2026-02": 109.98}
+  }
+ },
+ "Kathmandu Trailhead Stretch 2.5L": {
+  "Kathmandu": {
+   "url": "https://www.kathmandu.co.nz/products/trailhead-stretch-2-5l-mns-rain-jacket-washed-blue",
+   "prices": {"2025-05": 219.98, "2025-06": 153.99, "2025-08": 219.98, "2025-12": 229.98, "2026-01": 160.98, "2026-02": 114.99}
+  }
+ },
+ "Kathmandu Seeker 2.5L": {
+  "Kathmandu": {
+   "url": "https://www.kathmandu.co.nz/products/seeker-mns-2-5l-rain-jacket-hut-orange",
+   "prices": {"2025-05": 299.98, "2025-06": 189.0, "2025-12": 149.99, "2026-02": 149.99}
+  }
+ },
+ "Marmot Superalloy": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/marmot-mens-superalloy-rain-jacket",
+   "prices": {"2025-04": 399.99}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/marmot-mens-superalloy-bio-rain-jacket",
+   "prices": {"2025-07": 349.99, "2025-08": 349.99, "2025-09": 349.99}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/asd%20m15378.aspx",
+   "prices": {"2025-02": 339.95, "2025-04": 339.95, "2025-12": 339.95, "2026-05": 339.95}
+  }
+ },
+ "Rab Downpour Eco": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/mens-rab-downpour-eco-jacket",
+   "prices": {"2024-02": 279.99, "2024-05": 229.99, "2024-06": 229.99, "2024-10": 199.99, "2025-01": 199.99, "2025-02": 199.99, "2025-04": 199.99, "2025-07": 263.96, "2026-01": 263.96, "2026-02": 263.96}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/rab-mens-downpour-eco-jacket",
+   "prices": {"2025-04": 280.46}
+  },
+  "Get!Out": {
+   "url": "https://www.getout.nz/products/rab-downpour-eco-mens-jacket-1",
+   "prices": {"2026-01": 169.99, "2026-02": 169.99}
+  },
+  "Outfitters": {
+   "url": "https://www.outfittersstore.nz/products/rab-downpour-eco-jacket",
+   "prices": {"2024-04": 229.95, "2024-05": 263.99, "2024-07": 329.95, "2024-08": 263.99, "2024-11": 263.99, "2025-01": 329.95, "2025-02": 230.99, "2025-05": 329.95, "2025-06": 230.99, "2025-09": 230.99}
+  }
+ },
+ "Rab Downpour": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/rab-men-s-downpour-waterproof-jacket",
+   "prices": {"2025-05": 299.95, "2025-06": 233.96, "2025-10": 239.96, "2026-02": 239.96}
+  },
+  "MT Outdoors": {
+   "url": "https://mtoutdoors.co.nz/products/outqwf61",
+   "prices": {"2026-02": 299.99}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/rab-downpour-mens-jacket",
+   "prices": {"2025-08": 194.96}
+  },
+  "Outfitters": {
+   "url": "https://www.outfittersstore.nz/products/rab-mens-downpour-waterproof-jacket",
+   "prices": {"2025-07": 349.95, "2025-08": 299.95}
+  }
+ },
+ "Patagonia Torrentshell 3L": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/patagonia-mens-torrentshell-3l-rain-jacket",
+   "prices": {"2025-03": 279.99, "2025-07": 279.99, "2025-08": 279.99}
+  },
+  "Patagonia NZ": {
+   "url": "https://www.patagonia.co.nz/products/mens-torrentshell-3l-rain-jacket-85241-blk",
+   "prices": {"2024-02": 279.99, "2024-03": 279.99, "2024-05": 279.99, "2024-07": 279.99, "2024-09": 279.99, "2024-10": 279.99, "2025-01": 279.99, "2025-02": 279.99, "2025-05": 279.99, "2025-06": 279.99, "2025-08": 279.99, "2025-09": 279.99, "2025-10": 279.99, "2026-04": 279.99, "2026-08": 299.99}
+  },
+  "Bivouac": {
+   "url": "https://www.bivouac.co.nz/brands/patagonia/patagonia-mens-torrentshell-3l-jacket.html",
+   "prices": {"2025-07": 279.99}
+  }
+ },
+ "Patagonia Granite Crest": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/patagonia-mens-granite-crest-rain-jacket",
+   "prices": {"2025-04": 499.99, "2025-09": 499.99}
+  },
+  "Patagonia NZ": {
+   "url": "https://www.patagonia.co.nz/products/mens-granite-crest-rain-jacket-85415-blk",
+   "prices": {"2024-03": 499.99, "2024-05": 499.99, "2024-06": 499.99, "2024-10": 499.99, "2024-12": 499.99, "2025-03": 499.99, "2025-04": 499.99, "2025-07": 499.99, "2025-09": 499.99, "2025-10": 499.99, "2026-02": 499.99, "2026-06": 499.99}
+  },
+  "Bivouac": {
+   "url": "https://www.bivouac.co.nz/brands/patagonia/patagonia-mens-granite-crest-rain-jacket.html",
+   "prices": {"2025-06": 499.99}
+  }
+ },
+ "Montane Minimus Lite": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/montane-minimus-lite-jacket-mens-copy",
+   "prices": {"2024-04": 350.0, "2024-12": 350.0, "2025-01": 350.0, "2025-04": 350.0, "2025-08": 350.0, "2026-01": 210.0, "2026-02": 350.0}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/ff%20mmlij.aspx",
+   "prices": {"2024-05": 350.0, "2025-02": 350.0, "2025-04": 350.0, "2025-12": 350.0, "2026-05": 279.95}
+  }
+ },
+ "Helly Hansen Loke 2.0": {
+  "Helly Hansen NZ": {
+   "url": "https://www.hellyhansen.co.nz/products/loke-jacket-2-0-alert-red",
+   "prices": {"2025-02": 340.0, "2025-04": 340.0, "2025-06": 340.0, "2025-09": 340.0, "2026-01": 340.0}
+  }
+ },
+ "Rab Downpour (прошлая версия)": {
+  "Outfitters": {
+   "url": "https://www.outfittersstore.nz/products/rab-downpour-jacket",
+   "prices": {"2024-05": 207.99, "2024-09": 207.99, "2025-01": 207.99, "2025-02": 207.99, "2025-05": 181.99, "2025-08": 181.99, "2025-09": 181.99, "2026-02": 181.99}
+  }
+ },
+ "Marmot PreCip Pro": {
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/asd%2014500.aspx",
+   "prices": {"2024-05": 399.95, "2025-02": 339.0, "2025-04": 339.0, "2025-12": 299.95, "2026-05": 299.95}
+  }
+ },
+ "Outdoor Research Stratoburst Stretch": {
+  "Bivouac": {
+   "url": "https://www.bivouac.co.nz/brands/outdoor-research/outdoor-research-mens-stratoburst-stretch-rain-jacket.html",
+   "prices": {"2025-05": 299.99}
+  }
+ },
+ "Picture Abstral+ 2.5L": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/collections/picture-sale/products/picture-mens-abstral-2-5l-jacket-25",
+   "prices": {"2026-07": 182.6}
+  }
+ },
+ "Salomon Bonatti Trail": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/collections/mens-run-clothing/products/salomon-mens-bonatti-trail-rain-jacket",
+   "prices": {"2025-10": 399.99}
+  }
+ },
+ "The North Face Antora": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/collections/premium-down-and-insulated-jackets-for-men-women/products/the-north-face-mens-antora-jacket-2",
+   "prices": {"2025-05": 249.99}
+  }
+ }
+}

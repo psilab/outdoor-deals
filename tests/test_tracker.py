@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from deals import (
-    __main__ as cli, config, db, digest, fetch, hunt, match, page, shopify, storefront, trend, weight,
+    __main__ as cli, config, db, digest, fetch, habits, hunt, match, models, page, shopify, storefront, trend, weight,
     words,
 )
 
@@ -521,15 +521,62 @@ class StorefrontTest(unittest.TestCase):
 
 
 class ShopifyTest(unittest.TestCase):
-    FEED = "/products.json?limit=250&page=1"
+    FEED = "/products.json?limit=250&page=%d"
+    END = {"/products.json?limit=250&page=2": '{"products": []}'}
 
     def test_the_feed_is_read_only_where_robots_txt_lets_it(self):
-        pages = {self.FEED: json.dumps({"products": [raw(1, "Storm Jacket", 250)]})}
+        pages = dict(self.END, **{self.FEED % 1: json.dumps({"products": [raw(1, "Storm Jacket", 250)]})})
         self.assertEqual(len(shopify.fetch_store(Pages(pages), "a.example")), 1)
         closed = Pages(dict(pages, **{"/robots.txt": "User-agent: *\nDisallow: /products.json"}))
         with self.assertRaises(fetch.FetchError):
             shopify.fetch_store(closed, "a.example")
         self.assertEqual(closed.asked, ["/robots.txt"])
+
+    def test_a_short_page_is_not_the_end_of_the_feed(self):
+        # Shopify drops hidden products after cutting the page: 249 of 250 is no last page.
+        pages = {self.FEED % 1: json.dumps({"products": [raw(1, "Storm Jacket", 250)]}),
+                 self.FEED % 2: json.dumps({"products": [raw(2, "Breeze Jacket", 90)]}),
+                 self.FEED % 3: '{"products": []}'}
+        self.assertEqual([p["pid"] for p in shopify.fetch_store(Pages(pages), "a.example")], [1, 2])
+
+    def test_a_shop_read_in_part_is_found_out_by_its_sitemap(self):
+        place = "<url><loc>https://a.example/products/storm-%d</loc></url>"
+        pages = {
+            "/sitemap.xml": "<loc>https://a.example/sitemap_products_1.xml?from=1&amp;to=9</loc>"
+                            "<loc>https://a.example/en-au/sitemap_products_1.xml?from=1&amp;to=9</loc>",
+            "/sitemap_products_1.xml?from=1&to=9": "".join(place % n for n in range(100)),
+        }
+        web = Pages(pages)
+        self.assertEqual(len(shopify.listed(web, "a.example")), 100)
+        conn = db.connect(":memory:")
+        db.save_scan(conn, "a.example", [dict(product(n, "Storm", 10), handle="storm-%d" % n) for n in range(60)], day(1))
+        with mock.patch.object(cli, "log"), mock.patch.object(fetch, "Client", return_value=web):
+            stores = [{"name": "Shop A", "domain": "a.example"}]
+            self.assertEqual(cli.audit(conn, stores, {"request_delay": 0}),
+                             ["Shop A: в карте сайта 100 товаров, из них 40 мы не видим"])
+
+
+class ModelsTest(unittest.TestCase):
+    def key(self, title, vendor=""):
+        return models.key({"title": title, "vendor": vendor})
+
+    def test_colour_gender_and_shop_do_not_make_another_model(self):
+        for title, vendor in (("Men's Torrentshell 3L Rain Jacket", "PA"), ("Torrentshell Men's 3L Jacket", "Patagonia"),
+                              ("Patagonia Torrentshell 3L Jacket Men's - Black", ""),
+                              ("Patagonia - Torrentshell 3L Waterproof Jacket - Clearance", "Patagonia NZ")):
+            self.assertEqual(self.key(title, vendor), "patagonia torrentshell 3l jacket", title)
+        self.assertEqual(self.key("Keb Fleece Hoodie M", "Fjällräven"), "fjällräven keb fleece hoodie")
+        self.assertNotEqual(self.key("Rab Downpour Jacket"), self.key("Rab Downpour Plus Jacket"))
+
+    def test_the_description_tells_what_the_title_does_not(self):
+        item = {"title": "Glide Jacket", "about": "A 3-layer shell, 20,000 mm, with pit zips. Polartec Alpha Direct, 90 gsm."}
+        said = models.facts([item])
+        for fact in ("слои 3", "мембрана 20,000", "молнии под мышками", "polartec alpha direct", "плотность 90"):
+            self.assertIn(fact, said)
+
+    def test_a_description_is_kept_for_clothes_only(self):
+        self.assertEqual(product(1, "Storm Jacket", 10, body="<p>Light.</p><p>Dry.</p>")["about"], "Light. Dry.")
+        self.assertEqual(product(1, "Storm Stove", 10, ptype="Stoves", body="<p>Hot.</p>")["about"], "")
 
 
 class ScanTest(Tracker):
@@ -732,10 +779,59 @@ class DigestTest(Tracker):
     def test_a_shop_always_on_sale_is_not_believed(self):
         self.scan(day(1), product(1, "Storm Jacket", 160, "320"))
         self.assertEqual(self.models(day(1))[0]["deal"]["kind"], "claimed")
-        with mock.patch.dict(STORES[0], claims=False):
+        # Half off is what this shop always asks: the price is fair, and no bargain.
+        with mock.patch.dict(STORES[0], discount=50):
             row = self.models(day(1))[0]
-        self.assertIsNone(row["deal"])
-        self.assertIsNone(row["best"]["was"])
+            self.assertIsNone(row["deal"])
+            self.assertEqual(row["fair"], {"full": 320, "discount": 50, "price": 160})
+            self.assertIn("Адекватная цена здесь — $160: полная $320, но Shop A обычно торгует на 50% дешевле",
+                          tables(self.report(day(1))))
+            # Clearly under that, it is one again.
+            self.scan(day(2), product(1, "Storm Jacket", 140, "320"))
+            self.assertEqual(self.models(day(2))[0]["deal"]["kind"], "claimed")
+
+    def test_cheaper_than_elsewhere_is_no_deal_when_the_shop_is_ordinarily_that_cheap(self):
+        self.scan(day(1), product(1, "Storm Jacket", 237, "300"))
+        self.scan(day(1), product(1, "Storm Jacket", 299, store="b.example"), store="b.example")
+        self.assertEqual(self.models(day(1))[0]["deal"]["kind"], "gap")
+        with mock.patch.dict(STORES[0], discount=20):
+            self.assertIsNone(self.models(day(1))[0]["deal"])
+        # The good price is an opinion about the thing, and needs no comparison with the shop.
+        noted = dict(JACKETS, analysis={"models": {"Storm": {"rating": 4, "good_price": 240, "summary": "Итог."}}})
+        with mock.patch.dict(STORES[0], discount=20):
+            self.assertEqual(self.models(day(1), interests=(noted,))[0]["deal"]["kind"], "good")
+
+    def test_a_shops_habit_is_measured_daily_and_a_changed_one_is_reported(self):
+        on_sale = [product(n, "Storm Jacket %d" % n, 70, "100") for n in range(1, 16)]
+        full = [product(n, "Storm Jacket %d" % n, 100) for n in range(16, 31)]
+        measured = habits.measure(on_sale + full)["a.example"]
+        self.assertEqual((measured["items"], measured["share"], measured["discount"]), (30, 0.5, 15))
+        self.assertEqual(habits.measure(on_sale[:10] + full)["a.example"]["discount"], 30)  # it goes round
+        self.assertEqual(habits.measure(on_sale[:3] + full + full)["a.example"]["discount"], 0)
+        half = [product(n, "Storm Jacket %d" % n, 50, "100") for n in range(1, 8)]
+        self.assertEqual(habits.measure(half + full)["a.example"]["discount"], 0)  # ends of lines
+        self.assertEqual(habits.measure(on_sale), {})  # too few to judge
+        store = {"domain": "a.example", "name": "Shop A", "discount": 10}
+        self.assertEqual(habits.drifted({"a.example": [30] * 13}, [store]), [])
+        self.assertEqual(habits.drifted({"a.example": [30] * 14}, [store]),
+                         ["Shop A: обычная скидка за 14 дней наблюдений 30%, в stores.json 10%"])
+        self.assertEqual(habits.drifted({"a.example": [15] * 14}, [store]), [])
+        self.scan(day(1), *on_sale[:10], *full)
+        self.report(day(1))
+        self.report(day(2))  # nothing was read that day
+        self.assertEqual(db.shop_discounts(self.conn, day(1)), {"a.example": [30]})
+
+    def test_past_prices_show_the_low_and_how_often_the_good_price_was_reached(self):
+        past = {"Storm": {"Shop A": {"url": "https://a.example/storm", "prices": {"2024-11": 180, "2025-03": 250}},
+                          "Shop B": {"url": "https://b.example/storm", "prices": {"2024-11": 240, "2025-06": 180}}}}
+        noted = dict(JACKETS, past=past,
+                     analysis={"models": {"Storm": {"rating": 4, "good_price": 200, "summary": "Итог."}}})
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        html = tables(self.report(day(1), interests=(noted,)))
+        self.assertIn(
+            'Минимум по архиву с 2024 года: <a href="https://web.archive.org/web/202506/https://b.example/storm" '
+            'target="_blank" rel="noopener">$180</a>, 06.2025, Shop B. '
+            "Хорошая цена или ниже — в 2 из 3 проверенных месяцев", html)
 
     def test_models_without_the_size_or_without_stock_are_listed_apart(self):
         self.scan(day(1), product(1, "Storm Jacket", 250, sizes=("S", "XX Large")))
@@ -746,6 +842,13 @@ class DigestTest(Tracker):
         self.assertEqual(section["absent"], ["Breeze"])
         # Nothing to buy yet, so the opening message waits for the day there is.
         self.assertFalse(report["news"])
+
+    def test_a_model_passed_over_stays_so_in_a_new_colour(self):
+        self.scan(day(1), product(1, "Gale Rain Jacket - Black", 99), product(2, "Gale Rain Jacket - Red", 89),
+                  product(3, "Squall Rain Jacket", 79))
+        judged = dict(JACKETS, passed={models.key({"title": "Gale Rain Jacket", "vendor": product(1, "x", 1)["vendor"]}): "тяжёлая"})
+        waiting = self.report(day(1), interests=(judged,))["interests"][0]["unreviewed"]
+        self.assertEqual([item["title"] for item in waiting], ["Squall Rain Jacket"])
 
     def test_look_alikes_wait_for_a_review(self):
         self.scan(
@@ -1036,14 +1139,12 @@ class ReviewedTest(unittest.TestCase):
             self.assertEqual(noted["analysis"]["models"]["Storm"]["rating"], 5)
             self.assertIsNone(plain["analysis"])
 
-    def test_reviewed_products_round_trip_through_their_file(self):
-        keys = {("b.example", 2), ("a.example", 7), ("a.example", 3)}
+    def test_models_passed_over_round_trip_through_their_file(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "ROOT", Path(folder)):
             (Path(folder) / "interests.json").write_text(json.dumps([JACKETS]), encoding="utf-8")
             self.assertEqual(config.reviewed(), {"rain": set()})
-            path = config.save_reviewed("rain", keys)
-            self.assertEqual(json.loads(path.read_text()), {"a.example": [3, 7], "b.example": [2]})
-            self.assertEqual(config.reviewed(), {"rain": keys})
+            config.save_passed("rain", {"gale jacket": "тяжёлая"})
+            self.assertEqual(config.interests()[0]["passed"], {"gale jacket": "тяжёлая"})
 
 
 class TrendTest(Tracker):

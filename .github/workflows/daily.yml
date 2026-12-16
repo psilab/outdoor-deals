@@ -4,6 +4,11 @@ on:
   # Started by cron-job.org every day at 06:00 New Zealand time. There is no schedule here:
   # GitHub had not started a single scheduled run by 17 December 2026.
   workflow_dispatch:
+    inputs:
+      rescan:
+        description: Read every shop again, though it was read today
+        type: boolean
+        default: false
 
 permissions:
   contents: write # the price history is kept as a release asset
@@ -52,7 +57,7 @@ jobs:
           fi
 
       - name: Scan the shops and build the report
-        run: python3 -m deals run
+        run: python3 -m deals run ${{ inputs.rescan && '--rescan' || '' }}
 
       - name: Save the price history
         run: |

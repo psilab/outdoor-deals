@@ -16,7 +16,7 @@
 | Кто работает | Человек и Claude в чате | Программа в GitHub Actions, без моделей и платных сервисов |
 | Когда | Для новой вещи и когда в магазинах появились новые модели | Раз в день, утром по Новой Зеландии |
 | Что получается | Шорт-лист и разбор каждой модели: оценка, «хорошая цена», сильные и слабые стороны | Страницы, история цен и письмо, если появилась скидка |
-| Где лежит результат | `interests.json`, `analysis/`, `reviewed/` | База в релизе `data`, GitHub Pages |
+| Где лежит результат | `interests.json`, `analysis/`, `past/`, `passed/` | База в релизе `data`, GitHub Pages |
 
 ```mermaid
 flowchart LR
@@ -66,14 +66,16 @@ flowchart LR
 
 ```sh
 python3 -m deals models rain-jacket        # что находит фильтр каждой модели шорт-листа
-python3 -m deals review rain-jacket        # похожие товары, которые ещё не оценены
-python3 -m deals review rain-jacket --mark # записать их все как просмотренные
+python3 -m deals review rain-jacket        # похожие модели, которые ещё не оценены
+python3 -m deals review rain-jacket --find 'goldwin' --mark 'дороже $800' # отсеять с причиной
+python3 -m deals why "raintower"           # почему вещи нет в подборе (или почему она есть)
+python3 -m deals audit                     # все ли товары магазинов мы видим
 python3 -m deals report                    # собрать страницу из сохранённых цен, магазины не читать
 python3 -m deals run                       # обойти магазины, собрать страницу и письмо (работа облака)
 python3 -m unittest discover -s tests      # проверить код и файлы разборов
 ```
 
-Первым четырём нужна база цен. Скачать её:
+Всем, кроме `run`, `audit` и тестов, нужна база цен. Скачать её:
 
 ```sh
 gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/deals.sqlite.gz
@@ -85,7 +87,8 @@ gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/
 |---|---|
 | `interests.json` | Интересы и шорт-листы моделей |
 | `analysis/<интерес>.json` | Разборы моделей |
-| `reviewed/<интерес>.json` | Товары, которые просмотрели и не взяли |
+| `passed/<интерес>.json` | Модели, которые просмотрели и не взяли, с причиной |
+| `reviewed/<интерес>.json` | То же до 17 декабря 2026 года: номера товаров без причин. Больше не пополняется |
 | `stores.json` | Магазины |
 | `settings.json` | Пауза между запросами |
 | `deals/` | Код. Какой файл за что отвечает, [написано здесь](docs/monitoring.md#код) |

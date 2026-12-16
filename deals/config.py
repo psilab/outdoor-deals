@@ -33,19 +33,23 @@ def clubs(shops: list) -> set:
 
 
 def interests() -> list:
-    """Interests, each with its analysis (analysis/<id>.json) attached when there is one."""
+    """Interests, each with its analysis (analysis/<id>.json) and what its models cost in earlier
+    years (past/<id>.json) attached when there are any."""
     found = _load("interests.json", [])
     for interest in found:
         interest["analysis"] = _load("analysis/%s.json" % interest["id"], None)
+        interest["passed"] = passed(interest["id"])
+        interest["past"] = _load("past/%s.json" % interest["id"], {})
     return found
 
 
-def reviewed_path(interest_id: str) -> Path:
-    return ROOT / "reviewed" / ("%s.json" % interest_id)
+def past_path(interest_id: str) -> Path:
+    return ROOT / "past" / ("%s.json" % interest_id)
 
 
 def reviewed() -> dict:
-    """{interest id: {(shop domain, product id)}}: products looked at and left off the shortlist."""
+    """{interest id: {(shop domain, product id)}}: products left off the shortlist before reasons were
+    kept by model (passed/). Nothing is added here any more."""
     result = {}
     for interest in interests():
         data = _load("reviewed/%s.json" % interest["id"], {})
@@ -53,14 +57,15 @@ def reviewed() -> dict:
     return result
 
 
-def save_reviewed(interest_id: str, keys: set) -> Path:
-    by_shop = {}
-    for domain, pid in sorted(keys):
-        by_shop.setdefault(domain, []).append(pid)
-    path = reviewed_path(interest_id)
+def passed(interest_id: str) -> dict:
+    """{model key: why it was not taken} (see models.key)."""
+    return _load("passed/%s.json" % interest_id, {})
+
+
+def save_passed(interest_id: str, reasons: dict) -> Path:
+    path = ROOT / "passed" / ("%s.json" % interest_id)
     path.parent.mkdir(exist_ok=True)
-    lines = ['  %s: %s' % (json.dumps(domain), json.dumps(pids)) for domain, pids in by_shop.items()]
-    path.write_text("{\n%s\n}\n" % ",\n".join(lines), encoding="utf-8")
+    path.write_text(json.dumps(reasons, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return path
 
 

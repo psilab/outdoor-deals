@@ -1,7 +1,14 @@
 """The flat product record every collector produces and the database stores."""
 from __future__ import annotations
 
+import re
+
 from . import weight
+
+# A description is kept for what could be on a shortlist: the title often does not say what it is made of.
+DESCRIBED = re.compile(
+    r"jacket|coat|anorak|parka|smock|shell|hood|fleece|pullover|pull-?on|\bzip|crew|mid-?layer|\btop\b|sweater", re.I)
+ABOUT_LENGTH = 1500
 
 
 def price(value):
@@ -47,6 +54,12 @@ def pay_as_member(products: list, shops: set) -> None:
             item["price"], item["compare_at"] = best["p"], best["c"]
 
 
+def _about(name: str, description) -> str:
+    if not description or not DESCRIBED.search(name):
+        return ""
+    return " ".join(weight.plain(description).split())[:ABOUT_LENGTH]
+
+
 def record(domain: str, pid: int, title: str, variants: list, *, url: str, handle: str = "",
            vendor=None, ptype=None, tags=(), image: str = "", description=None):
     """The record, or None when no variant has a price."""
@@ -66,6 +79,7 @@ def record(domain: str, pid: int, title: str, variants: list, *, url: str, handl
         "url": url,
         "image": image or "",
         "weight": weight.from_description(description),
+        "about": _about("%s %s" % (title, ptype), description),
         "variants": variants,
         "price": best["p"],
         "compare_at": best["c"],

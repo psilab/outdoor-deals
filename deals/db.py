@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS products (
     price REAL, compare_at REAL, available INTEGER,
     first_seen TEXT, last_seen TEXT,
     weight INTEGER,  -- grams, when the shop states it
+    about TEXT,  -- the description without its markup, for clothes
     PRIMARY KEY (store, pid)
 );
 -- One row per change of (price, compare_at, available), not one per day.
@@ -43,6 +44,13 @@ CREATE TABLE IF NOT EXISTS entry_days (
     price REAL, title TEXT, shop TEXT,
     PRIMARY KEY (entry, day)
 );
+-- How much each shop took off its clothes that day (habits.measure).
+CREATE TABLE IF NOT EXISTS shop_days (
+    store TEXT NOT NULL,
+    day TEXT NOT NULL,
+    items INTEGER, share REAL, discount INTEGER,
+    PRIMARY KEY (store, day)
+);
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT);
 """
 
@@ -57,6 +65,8 @@ def connect(path=None) -> sqlite3.Connection:
     # Databases created before weights were read lack the column.
     if "weight" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
         conn.execute("ALTER TABLE products ADD COLUMN weight INTEGER")
+    if "about" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
+        conn.execute("ALTER TABLE products ADD COLUMN about TEXT")
     # ... and those from before a day could have several scans lack their time.
     if "at" not in {row["name"] for row in conn.execute("PRAGMA table_info(scans)")}:
         conn.execute("ALTER TABLE scans ADD COLUMN at TEXT")
@@ -87,20 +97,22 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
             """
             INSERT INTO products (store, pid, handle, title, vendor, ptype, tags, url, image,
                                   variants, price, compare_at, available, first_seen, last_seen,
-                                  weight)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  weight, about)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (store, pid) DO UPDATE SET
                 handle = excluded.handle, title = excluded.title, vendor = excluded.vendor,
                 ptype = excluded.ptype, tags = excluded.tags, url = excluded.url,
                 image = excluded.image, variants = excluded.variants, price = excluded.price,
                 compare_at = excluded.compare_at, available = excluded.available,
-                last_seen = excluded.last_seen, weight = excluded.weight
+                last_seen = excluded.last_seen, weight = excluded.weight,
+                about = excluded.about
             """,
             (
                 store, p["pid"], p["handle"], p["title"], p["vendor"], p["ptype"],
                 json.dumps(p["tags"], ensure_ascii=False), p["url"], p["image"],
                 json.dumps(p["variants"], ensure_ascii=False),
                 p["price"], p["compare_at"], int(p["available"]), day, day, p.get("weight"),
+                p.get("about"),
             ),
         )
     # Products that left the catalogue count as out of stock from today.
@@ -170,6 +182,22 @@ def entry_days(conn: sqlite3.Connection, entry: str) -> list:
             "SELECT day, price, title, shop FROM entry_days WHERE entry = ? ORDER BY day", (entry,)
         )
     ]
+
+
+def save_shop_days(conn: sqlite3.Connection, day: str, measured: dict) -> None:
+    conn.executemany(
+        "INSERT OR REPLACE INTO shop_days VALUES (?, ?, ?, ?, ?)",
+        [(store, day, one["items"], one["share"], one["discount"]) for store, one in measured.items()],
+    )
+    conn.commit()
+
+
+def shop_discounts(conn: sqlite3.Connection, since: str) -> dict:
+    """{shop: [discount measured on each day since then]}"""
+    result = {}
+    for row in conn.execute("SELECT store, discount FROM shop_days WHERE day >= ? ORDER BY day", (since,)):
+        result.setdefault(row["store"], []).append(row["discount"])
+    return result
 
 
 def history(conn: sqlite3.Connection, store: str, pid: int) -> list:

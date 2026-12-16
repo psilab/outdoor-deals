@@ -1,0 +1,46 @@
+{
+ "Macpac Nitro": {
+  "Macpac": {
+   "url": "https://www.macpac.co.nz/macpac-mens-nitro-fleece-pullover/115606.html",
+   "prices": {"2024-03": 107.99, "2024-04": 109.99, "2024-05": 143.99, "2024-09": 143.99, "2024-10": 143.99, "2024-11": 99.99, "2024-12": 99.99, "2025-01": 119.99, "2025-02": 107.99, "2025-03": 107.99, "2025-06": 134.99, "2025-09": 107.99, "2025-10": 107.99, "2026-01": 143.99, "2026-02": 143.99, "2026-03": 143.99, "2026-05": 143.99, "2026-08": 143.99}
+  }
+ },
+ "Montane Protium Lite": {
+  "Small Planet": {
+   "url": "https://smallplanetsports.com/camp-hike/montane-protium-lite-pull-on/",
+   "prices": {"2026-01": 149.0, "2026-07": 149.0}
+  },
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/montane-clearance-protium-lite-pull-on-mens",
+   "prices": {"2025-01": 179.0, "2025-02": 129.0, "2025-04": 179.0, "2026-01": 89.4, "2026-02": 149.0}
+  }
+ },
+ "OMM Core Hoodie": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/omm-nz-core-hoodie-mens",
+   "prices": {"2025-02": 219.99, "2025-09": 219.99, "2026-01": 219.99}
+  }
+ },
+ "OMM Core Jacket": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/omm-nz-core-jacket-mens",
+   "prices": {"2025-05": 199.99, "2026-01": 249.99}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/ff%20oc155.aspx",
+   "prices": {"2026-05": 249.95}
+  }
+ },
+ "OMM Core+ Hoodie": {
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/ff%20oc165.aspx",
+   "prices": {"2026-05": 229.95}
+  }
+ },
+ "The North Face Summit FutureFleece": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/the-north-face-mens-summit-futurefleece-full-zip-hoodie",
+   "prices": {"2025-02": 299.99, "2025-07": 299.99}
+  }
+ }
+}

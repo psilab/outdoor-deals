@@ -1,6 +1,10 @@
 """Reads a Shopify shop's public catalogue feed (/products.json)."""
 from __future__ import annotations
 
+import html
+import re
+from urllib.parse import unquote
+
 from . import product
 from .fetch import Client, FetchError, RateLimited
 
@@ -40,15 +44,31 @@ def fetch_store(client: Client, domain: str) -> list:
             raise FetchError("robots.txt closes %s" % url)
         data = client.get_json(url, robots.delay)
         items = data.get("products") if isinstance(data, dict) else None
+        # Only an empty page is the last. A short one is not: Shopify leaves hidden products out of a
+        # page after cutting it, and taking 249 for the end once cost a shop over half its catalogue.
         if not items:
             break
         for raw in items:
             record = normalize(domain, raw)
             if record:
                 products[record["pid"]] = record
-        if len(items) < PAGE_SIZE:
-            break
     return list(products.values())
+
+
+def listed(client: Client, domain: str) -> set:
+    """Handles of every product in the shop's sitemap: its own word on how many there are."""
+    robots = client.get_robots(domain)
+    index = client.get_text("https://%s/sitemap.xml" % domain, robots.delay)
+    # A shop with several languages repeats the list under /en-au/ and the like.
+    maps = [html.unescape(url) for url in re.findall(r"<loc>\s*([^<]+?)\s*</loc>", index)
+            if re.match(r"https?://[^/]+/sitemap_products", url)]
+    found = set()
+    for url in maps:
+        found.update(unquote(handle).lower() for handle in re.findall(
+            r"<loc>[^<]*/products/([^<?/\s]+)", client.get_text(url, robots.delay)))
+    if not found:
+        raise FetchError("no products in it")
+    return found
 
 
 def probe(client: Client, domain: str) -> bool:

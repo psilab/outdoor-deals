@@ -10,8 +10,8 @@ Such a shop is not read whole. Its entry in stores.json says which part to read:
     vendor    the maker, for a brand's own shop whose pages do not name it
     tags      the same tags for a shop read through its sitemap
 
-Any shop's entry, on Shopify or not, may also say "claims": false. Its "before" prices are then
-not believed: it shows one on nearly everything, so they say nothing about today's price.
+Any shop's entry, on Shopify or not, may also say "discount": 30, the percentage it ordinarily takes
+off the full price (see habits.py), and "member": true, when the user pays its club price.
 
 A shop kept to one section knows nothing about the rest, so a new interest needs new sections.
 robots.txt is read first on every scan, and an address it closes is never requested.
