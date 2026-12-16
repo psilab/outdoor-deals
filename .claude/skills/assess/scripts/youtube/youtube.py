@@ -7,8 +7,9 @@
 Needs Docker; the image is built on first use from the Dockerfile beside this file.
 Only the original language is asked for: translated tracks are soon refused (429).
 A video already saved is skipped, so a run that was cut short can simply be repeated.
-At a refusal it stops. Wait till the next day, do not look for a way round: two hours later YouTube
-still refused (December 2026).
+At a refusal it stops and prints YouTube's own words. "Confirm you're not a bot" is a check, not a
+rate limit: do not look for a way round it (cookies, other clients), read the video in Chrome instead.
+It came after about fifteen videos in December 2026 and was still on nine hours later.
 Writes OUT_DIR/<id>.md: title, channel, date, description, transcript, comments without names.
 """
 import json
@@ -21,7 +22,7 @@ from pathlib import Path
 
 IMAGE = "outdoor-deals-youtube"
 WATCH = "https://www.youtube.com/watch?v="
-PAUSE = 60  # seconds between videos; with 15 YouTube refused after about fifteen
+PAUSE = 60  # seconds between videos, out of politeness: it is not known what sets the check off
 
 
 def build(*options):
@@ -71,7 +72,8 @@ def get(out, *ids):
                           "--extractor-args", "youtube:max_comments=200", "--sub-format", "json3",
                           "-o", "/out/%(id)s", WATCH + video, folder=folder)
             if "429" in done.stderr or "not a bot" in done.stderr:
-                sys.exit("YouTube refuses at %s. Run the same command again tomorrow: two hours is not enough." % video)
+                said = [line for line in done.stderr.splitlines() if "429" in line or "not a bot" in line]
+                sys.exit("YouTube refuses at %s: %s" % (video, said[0]))
             info = Path(folder, video + ".info.json")
             if not info.exists():
                 print(video, "FAILED:", done.stderr.strip()[-400:])
