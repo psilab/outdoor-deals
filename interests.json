@@ -44,8 +44,8 @@
       {
         "name": "Marmot PreCip Eco",
         "brands": ["Marmot"],
-        "all": ["precip eco", "jacket"],
-        "none": ["\\bpro\\b", "pants?\\b"]
+        "all": ["precip (eco|jacket)", "jacket"],
+        "none": ["\\bpro\\b", "pants?\\b", "^jacket precip"]
       },
       {
         "name": "Marmot PreCip Pro",

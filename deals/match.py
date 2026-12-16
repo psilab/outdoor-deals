@@ -71,7 +71,7 @@ _SPLIT_SIZE = re.compile(r"\b(x{1,3}|[23]x)[\s-]+(small|large)\b")
 
 def _size_label(option: str):
     """The clothing size a variant option names ("M", "XXL"), or None if it names none."""
-    option = _SPLIT_SIZE.sub(r"\1-\2", option.strip().lower())
+    option = _SPLIT_SIZE.sub(r"\1-\2", option.strip().lstrip("#").lower())
     for token in [option] + re.split(r"[/\s]+", option):
         if token in _SIZE_LABEL:
             return _SIZE_LABEL[token]

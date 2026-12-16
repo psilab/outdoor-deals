@@ -197,6 +197,9 @@ class MatchTest(unittest.TestCase):
         self.assertIsNotNone(self.price({"sizes": ["xxl"]}, item))
         self.assertIsNotNone(self.price({"sizes": ["Medium"]}, item))
 
+    def test_a_size_with_a_number_sign_is_that_size(self):
+        self.assertEqual(match.sizes_in_stock(product(1, "Jacket", 100, sizes=("#M", "#2XL"))), ["M", "XXL"])
+
     def test_weight_limit_keeps_products_without_a_stated_weight(self):
         light = product(1, "Rain Jacket", 250, body="Weight: 300g")
         heavy = product(2, "Rain Jacket", 250, body="Weight: 520g")
@@ -886,6 +889,10 @@ class ShippedFilesTest(unittest.TestCase):
         cases = [
             ("Marmot", "Precip Eco Jacket", "Mens Shell Jackets", "Marmot PreCip Eco"),
             ("Marmot", "Marmot PreCip Eco Men's Rain Jacket Rain Cloud", "", "Marmot PreCip Eco"),
+            # Racers Edge drops "Eco": same weight, same price.
+            ("Marmot", "Marmot Mens PreCip Jacket", "Clothing - Jackets - Rain Jackets", "Marmot PreCip Eco"),
+            # Pack & Pedal's is the women's jacket, and only its photo says so.
+            ("MARMOT", "Jacket Precip Eco", "CLOTHING", None),
             # The same range name on gloves cost a day of a false low price.
             ("Marmot", "PreCip Eco Undercuff Glove", "Mens Gloves", None),
             ("Marmot", "PreCip Eco Full Zip Pant", "Mens Shell Pants", None),
