@@ -1001,6 +1001,9 @@ class ShippedFilesTest(unittest.TestCase):
             ("PA", "Men's Granite Crest Rain Jacket", "Rainwear,Jackets", "Patagonia Granite Crest"),
             ("Patagonia", "Men's Granite Crest Rain Pants", "Rainwear,Bottoms & One Pieces", None),
             ("Patagonia", "Women's Granite Crest Rain Jacket", "Rainwear,Jackets", None),
+            ("Kathmandu", "Men's XT Series Cordura 3L Rain Jacket - Magma", "", "Kathmandu XT Series 3L"),
+            ("Kathmandu", "Men's XT Series Cordura 3L Rain Pant - Black Stingray", "", None),
+            ("Kathmandu", "Men's XT Series Cordura LT Down Hooded Jacket - Moon", "", None),
         ]
         interest = next(i for i in config.interests() if i["id"] == "rain-jacket")
         entries = [(m["name"], hunt.model_entry(interest, m, sized=False)) for m in interest["models"]]

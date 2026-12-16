@@ -167,6 +167,11 @@
         "name": "Macpac Aelous",
         "brands": ["Macpac"],
         "all": ["aelous", "jacket"]
+      },
+      {
+        "name": "Kathmandu XT Series 3L",
+        "brands": ["Kathmandu"],
+        "all": ["xt series", "\\b3l\\b", "rain jacket"]
       }
     ]
   },
