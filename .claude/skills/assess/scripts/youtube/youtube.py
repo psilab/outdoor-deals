@@ -7,7 +7,8 @@
 Needs Docker; the image is built on first use from the Dockerfile beside this file.
 Only the original language is asked for: translated tracks are soon refused (429).
 A video already saved is skipped, so a run that was cut short can simply be repeated.
-At a refusal it stops: wait some hours, do not look for a way round.
+At a refusal it stops. Wait till the next day, do not look for a way round: two hours later YouTube
+still refused (December 2026).
 Writes OUT_DIR/<id>.md: title, channel, date, description, transcript, comments without names.
 """
 import json
@@ -70,7 +71,7 @@ def get(out, *ids):
                           "--extractor-args", "youtube:max_comments=200", "--sub-format", "json3",
                           "-o", "/out/%(id)s", WATCH + video, folder=folder)
             if "429" in done.stderr or "not a bot" in done.stderr:
-                sys.exit("YouTube refuses at %s. Wait some hours and run the same command again." % video)
+                sys.exit("YouTube refuses at %s. Run the same command again tomorrow: two hours is not enough." % video)
             info = Path(folder, video + ".info.json")
             if not info.exists():
                 print(video, "FAILED:", done.stderr.strip()[-400:])
