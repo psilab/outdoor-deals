@@ -23,7 +23,7 @@ TABLE_ASPECTS = 3
 SPEC_LABELS = [
     ("weight", "Вес"), ("layers", "Слои"), ("fabric", "Ткань"), ("waterproof", "Водостойкость"),
     ("breathability", "Паропроницаемость"), ("vents", "Вентиляция"), ("packs", "Убирается в карман"),
-    ("hood", "Капюшон"), ("pockets", "Карманы"), ("size", "Размер по таблице"),
+    ("hood", "Капюшон"), ("zip", "Молния"), ("pockets", "Карманы"), ("size", "Размер по таблице"),
     ("warranty", "Гарантия"),
 ]
 # How a model does on one aspect of the use: (css class, what it means). The marks are drawn

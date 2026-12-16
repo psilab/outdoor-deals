@@ -169,5 +169,38 @@
         "all": ["aelous", "jacket"]
       }
     ]
+  },
+  {
+    "id": "light-fleece",
+    "name": "Лёгкий технологичный флис",
+    "wish": "Мужской флис из современной ткани: максимум тепла при наименьшем весе",
+    "gender": "men",
+    "sizes": ["M"],
+    "candidates": {
+      "any": ["polartec", "\\balpha\\b", "\\bocta\\b", "evolve", "primaloft active", "aerothermal", "future ?fleece", "farpointe", "zpacks", "senchi", "\\bomm core\\b|\\bcore\\+? (hoodie|jacket|press)", "nitro", "warm1", "skygoat", "ultra ?light.*(fleece|hood|pullover|zip)|fleece.*ultra ?light", "air ?mesh", "power ?air"],
+      "all": ["hood(y|ie|ed)?\\b|pullover|pull-?on|pullie|\\bzip\\b|crew|jacket|fleece|\\btop\\b"],
+      "none": ["pants?\\b|tights|trousers|joggers|bottoms|boxers|\\bbibs?\\b|shorts?\\b|leggings", "gloves?|mitts?\\b|\\bhat\\b|beanie|socks?\\b|\\bneck\\b|gaiter|balaclava|headband|booties|ubertube|octaclava", "\\bvest\\b|gilet", "gore-?tex|waterproof|\\brain\\b|hard ?shell|wind ?breaker", "\\bdown\\b|puffer|warmcube", "\\btent\\b|sleeping|\\bliner\\b|quilt|\\bpacks?\\b|\\bbag\\b|backpack", "\\bski(s|ing)?\\b|goggles?|helmet|carabiner|\\brope\\b|\\bshoes?\\b|boots?\\b", "\\bdog\\b|camo|merino|\\bsun\\b", "polartec 200|heritage|retro|sherpa|\\bpile\\b", "\\balpha (sl|sv|jacket|men|lifaloft)"],
+      "tags": false,
+      "min_price": 40,
+      "max_weight": 300
+    },
+    "models": [
+      {"name": "Macpac Nitro", "brands": ["Macpac"], "all": ["nitro", "fleece|pullover"], "none": ["hybrid"]},
+      {"name": "OMM Core+ Hoodie", "brands": ["OMM"], "all": ["core ?(\\+|plus)", "hood"]},
+      {"name": "OMM Core Hoodie", "brands": ["OMM"], "all": ["\\bcore hood(ie|y)"]},
+      {"name": "OMM Core Jacket", "brands": ["OMM"], "all": ["\\bcore (fleece )?jacket"], "none": ["mountain"]},
+      {"name": "Farpointe Alpha Cruiser", "brands": ["Farpointe"], "all": ["alpha cruiser"]},
+      {"name": "Farpointe Alpha Crewneck", "brands": ["Farpointe"], "all": ["alpha crew ?neck"]},
+      {"name": "Kathmandu XT Octa Hooded", "brands": ["Kathmandu"], "all": ["octa", "hooded (long sleeve )?top"], "none": ["hybrid"]},
+      {"name": "Kathmandu XT Octa 1/2 Zip", "brands": ["Kathmandu"], "all": ["octa", "(1/2|½|half)[ -]?zip"], "none": ["hybrid"]},
+      {"name": "The North Face Summit FutureFleece", "brands": ["The North Face", "TNF"], "all": ["future ?fleece", "full[ -]zip hood"], "none": ["wind jacket"]},
+      {"name": "Zpacks Octa Hoody", "brands": ["Zpacks"], "all": ["\\bocta\\b", "hood"]},
+      {"name": "SkyGoat Ultralight 115", "brands": ["SkyGoat"], "all": ["ultralight 115"]},
+      {"name": "SkyGoat Air 70", "brands": ["SkyGoat"], "all": ["\\bair 70"]},
+      {"name": "Norrøna Falketind warm1 Hood", "brands": ["Norrona", "Norrøna"], "all": ["falketind warm1 hood"]},
+      {"name": "Marmot Aerothermal Hoody", "brands": ["Marmot"], "all": ["aerothermal", "hood"], "none": ["warmcube"]},
+      {"name": "Montane Protium Lite", "brands": ["Montane"], "all": ["protium lite", "pull-?on|hood"]},
+      {"name": "Patagonia R1 Ultralight Hoody", "brands": ["Patagonia", "PA"], "all": ["r1 ?ultralight", "hood"]}
+    ]
   }
 ]

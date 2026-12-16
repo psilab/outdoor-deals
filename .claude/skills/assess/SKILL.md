@@ -40,7 +40,8 @@ unknown cannot get more than 3.
 
 1. Get the current database (README has the command).
 2. Write the `candidates` filter and read what it finds. It should be wide; read the misses as well
-   as the hits, by searching titles without it.
+   as the hits, by searching titles without it. Go through it again once the models are in, before
+   the research starts: on the fleece this turned up two good models that the first pass had missed.
 3. Shops with `sections` or `sitemap` in `stores.json` know nothing outside them. Find the right
    section of each and look there too: those shops can be read from this machine, Shopify feeds
    cannot.
