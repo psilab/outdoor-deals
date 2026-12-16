@@ -82,6 +82,45 @@ NOTED = dict(
 LOOSE = {"id": "loose", "name": "Куртка", "models": [dict(RAIN)]}
 
 
+# The same again with the evidence spelled out: marks per aspect, confidence, buyers' scores.
+DEEP = dict(
+    NOTED,
+    analysis=dict(
+        NOTED["analysis"],
+        aspects=[
+            {"id": "rain", "name": "Дождь под рюкзаком", "short": "Дождь"},
+            {"id": "weight", "name": "Вес и объём", "short": "Вес"},
+        ],
+        advice=["Бери Storm.", "Breeze — если <дёшево>."],
+        background=[
+            {"title": "Как стареют куртки", "text": "Покрытие живёт лет пять.",
+             "sources": [{"source": "Repair shop", "url": "https://repair.example/age"}]},
+        ],
+        outside={"text": "Big Chain не отслеживается.",
+                 "models": [{"name": "Gale", "url": "https://chain.example/gale", "note": "300 г"}]},
+        method="Закрытые страницы читал в браузере.",
+        models={
+            "Storm": dict(
+                NOTED["analysis"]["models"]["Storm"],
+                confidence=3,
+                confidence_why="Три теста и сотня отзывов.",
+                marks={"rain": {"mark": 3, "why": "Сухо <весь> день."},
+                       "weight": {"mark": 2, "why": "Средний вес."}},
+                check=["Проклейку швов"],
+                ratings=[{"where": "Maker", "url": "https://maker.example/storm", "score": 4.4, "count": 95},
+                         {"where": "Shop", "url": "https://shop.example/storm", "score": 5, "count": 1}],
+                reviews=[
+                    {"source": "Gear Lab", "url": "https://reviews.example/storm", "says": "Хвалят."},
+                    {"source": "Forum", "url": "https://forum.example/storm", "says": "Ругают.", "read": "fragment"},
+                ],
+            ),
+            "Breeze": dict(NOTED["analysis"]["models"]["Breeze"], confidence=1,
+                           marks={"rain": {"mark": 1, "why": "Течёт."}}),
+        },
+    ),
+)
+
+
 class Tracker(unittest.TestCase):
     def setUp(self):
         self.conn = db.connect(":memory:")
@@ -458,6 +497,13 @@ class DigestTest(Tracker):
         self.assertIn("На 12% ниже хорошей цены $260.", later)
         self.assertIn("Оценка 5/5. Лучший для похода.", later)
 
+    def test_a_fresh_deal_says_how_firm_its_rating_is(self):
+        self.scan(day(1), product(1, "Storm Jacket", 270))
+        self.sent(day(1), interests=(DEEP,))
+        self.scan(day(2), product(1, "Storm Jacket", 230))
+        later = digest.render_markdown(self.report(day(2), interests=(DEEP,)))
+        self.assertIn("Оценка 5/5, уверенность высокая. Лучший для похода.", later)
+
     def test_a_cheap_price_on_a_poorly_rated_model_is_not_a_deal(self):
         poor = dict(NOTED, analysis=dict(NOTED["analysis"], models={"Storm": {"rating": 2, "summary": "Не для похода."}}))
         self.scan(day(1), product(1, "Storm Jacket", 100, "400"), product(2, "Breeze Jacket", 100, "400"))
@@ -543,7 +589,37 @@ class ShippedFilesTest(unittest.TestCase):
                 for review in notes.get("reviews", []):
                     self.assertTrue(review["url"].startswith("https://"), name)
                     self.assertTrue(review["source"] and review["says"], name)
+                    self.assertIn(review.get("read"), (None, *page.READ_TAGS), name)
                 self.assertEqual(set(notes.get("specs", {})) - {key for key, _ in page.SPEC_LABELS}, set(), name)
+
+    def test_the_evidence_behind_every_rating_is_spelled_out(self):
+        for interest in config.interests():
+            analysis = interest["analysis"]
+            if not analysis:
+                continue
+            aspects = [aspect["id"] for aspect in analysis.get("aspects", [])]
+            self.assertEqual(len(aspects), len(set(aspects)), interest["id"])
+            for aspect in analysis.get("aspects", []):
+                self.assertTrue(aspect["name"] and aspect["short"], interest["id"])
+            for item in analysis.get("background", []):
+                self.assertTrue(item["title"] and item["text"], interest["id"])
+            links = [source for item in analysis.get("background", []) for source in item.get("sources", [])]
+            links += (analysis.get("outside") or {}).get("models", [])
+            for link in links:
+                self.assertTrue(link["url"].startswith("https://"), link)
+            for name, notes in analysis["models"].items():
+                if "confidence" in notes:
+                    # How sure a rating is means nothing without saying what it rests on.
+                    self.assertIn(notes["confidence"], digest.CONFIDENCE, name)
+                    self.assertTrue(notes["confidence_why"], name)
+                # A model is marked on every aspect or on none, so the comparison has no holes.
+                self.assertIn(list(notes.get("marks", {})), ([], aspects), name)
+                for mark in notes.get("marks", {}).values():
+                    self.assertIn(mark["mark"], page.MARKS, name)
+                    self.assertTrue(mark["why"], name)
+                for rating in notes.get("ratings", []):
+                    self.assertTrue(rating["url"].startswith("https://") and rating["where"], name)
+                    self.assertTrue(0 < rating["score"] <= 5 and rating["count"] > 0, name)
 
     def test_shortlist_names_are_unique_and_filters_compile(self):
         for interest in config.interests():
@@ -689,14 +765,77 @@ class PageTest(Tracker):
         self.assertIn("Чего не знаю: Нет данных о мембране.", html)
         # The comparison lists the whole shortlist, best rated first, on offer or not.
         self.assertIn(
-            '<tr><td>Storm</td><td>5/5</td><td class="num">280 г</td><td>2,5</td><td>есть</td>'
+            '<tr><td>Storm</td><td>5/5</td><td class="num">280 г</td>'
             '<td class="num">$250</td><td class="num">$260</td></tr>'
-            '<tr><td>Breeze</td><td>3/5</td><td class="num"></td><td></td><td></td>'
+            '<tr><td>Breeze</td><td>3/5</td><td class="num"></td>'
             '<td class="num">нет размера</td><td class="num">$100</td></tr>',
             html,
         )
         self.assertIn("мнение Claude", html)
         self.assertIn("собрано 1 января 2026", html)
+        self.assertIn("За оценками 1 обзор или тест, прочитан целиком.", html)
+        # Nothing of the deeper analysis is shown until somebody writes it.
+        for absent in ("По критериям", "Уверенность", 'class="legend"', 'class="advice"',
+                       "Что важно знать", "Чего нет в отслеживании", 'class="ratings"'):
+            self.assertNotIn(absent, html)
+
+    def test_a_deeper_analysis_shows_its_evidence(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))
+        html = self.render(day(1), interests=(DEEP,))
+        # The pick says how firm its rating is, and the advice follows it.
+        self.assertIn('5/5</span><span class="sure">уверенность высокая</span></p>', html)
+        self.assertIn(
+            '<div class="advice"><h3>Как выбирать между лучшими</h3><p>Бери Storm.</p>'
+            "<p>Breeze — если &lt;дёшево&gt;.</p></div>",
+            html,
+        )
+        # The card: confidence, a mark with its reason for each aspect, what to check.
+        self.assertIn('<p class="confidence"><b>Уверенность высокая.</b> Три теста и сотня отзывов.</p>', html)
+        self.assertIn(
+            '<tr><th scope="row">Дождь под рюкзаком</th><td class="mark-word">'
+            '<span class="mark m3" aria-hidden="true"></span>сильная сторона</td>'
+            "<td>Сухо &lt;весь&gt; день.</td></tr>",
+            html,
+        )
+        self.assertIn("<h4>Что проверить при покупке</h4><ul><li>Проклейку швов</li></ul>", html)
+        # Buyers' scores link to where they were seen; a source seen only in part says so.
+        self.assertIn(
+            '<p class="ratings"><a href="https://maker.example/storm" target="_blank" rel="noopener">Maker</a>'
+            ': 4,4 из 5 по 95 отзывам; <a href="https://shop.example/storm" target="_blank" rel="noopener">'
+            "Shop</a>: 5,0 из 5 по 1 отзыву.</p>",
+            html,
+        )
+        self.assertIn('Forum</a> <span class="tag">только фрагмент в поиске</span>: Ругают.', html)
+        self.assertIn(
+            "За оценками 2 обзора и теста: 1 из них я видел только во фрагментах поиска, остальные "
+            "прочитаны целиком. Закрытые страницы читал в браузере.",
+            html,
+        )
+        # The comparison: confidence in words, a mark per aspect, weight in grams and not as a mark.
+        self.assertIn(
+            '<th>Уверенность</th><th class="mk" title="Дождь под рюкзаком">Дождь</th><th class="num">Вес</th>',
+            html,
+        )
+        self.assertIn(
+            '<tr><td>Storm</td><td>5/5</td><td>высокая</td><td class="mk" title="Сильная сторона: '
+            'Сухо &lt;весь&gt; день."><span class="mark m3" aria-hidden="true"></span>'
+            '<span class="sr">сильная сторона</span></td><td class="num">280 г</td>',
+            html,
+        )
+        self.assertIn('<td>низкая</td><td class="mk" title="Слабое место: Течёт.">', html)
+        self.assertIn('<p class="legend"><span class="mark m3" aria-hidden="true"></span>сильная сторона · ', html)
+        # What holds for every model, and what the tracker does not see.
+        self.assertIn(
+            "<summary>Что важно знать перед выбором</summary><div class=\"analysis\"><h4>Как стареют куртки</h4>"
+            "<p>Покрытие живёт лет пять.</p><p class=\"src\">Источники: "
+            '<a href="https://repair.example/age" target="_blank" rel="noopener">Repair shop</a>.</p>',
+            html,
+        )
+        self.assertIn(
+            "<summary>Чего нет в отслеживании</summary><div class=\"analysis\"><p>Big Chain не отслеживается.</p>"
+            '<ul><li><a href="https://chain.example/gale" target="_blank" rel="noopener">Gale</a> — 300 г</li></ul>',
+            html,
+        )
 
     def test_the_headline_price_is_the_cheapest_though_the_best_rated_is_listed_first(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))

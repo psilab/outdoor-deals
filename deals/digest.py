@@ -14,6 +14,8 @@ ANNOUNCED_KEY = "hunt_announced"
 STARTED_KEY = "hunt_started"
 FORGET_AFTER_DAYS = 90
 MAIL_ROWS = 20
+# How firm the evidence behind a rating is.
+CONFIDENCE = {3: "высокая", 2: "средняя", 1: "низкая"}
 
 
 def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dict:
@@ -126,6 +128,11 @@ def rating_text(rating) -> str:
     return "%d/5" % rating if rating else ""
 
 
+def confidence_text(level) -> str:
+    """How far a rating can be trusted, in words; "" where the analysis does not say."""
+    return "уверенность " + CONFIDENCE[level] if level in CONFIDENCE else ""
+
+
 def pick_text(pick) -> str:
     """The pick of the day in one plain sentence, or "" when there is no analysis."""
     if not pick:
@@ -227,9 +234,12 @@ def _fresh(rows: list) -> list:
         )
         reason = _cell(deal_text(row["deal"]))
         out.append("  %s%s.  " % (reason[0].upper(), reason[1:]))
+        rated = ", ".join(
+            part for part in (rating_text(row["rating"]), confidence_text(row["notes"].get("confidence")))
+            if part
+        )
         opinion = " ".join(
-            part for part in ("Оценка %s." % rating_text(row["rating"]) if row["rating"] else "",
-                              _cell(row["why"])) if part
+            part for part in ("Оценка %s." % rated if row["rating"] else "", _cell(row["why"])) if part
         )
         if opinion:
             out.append("  %s" % opinion)

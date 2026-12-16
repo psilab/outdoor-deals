@@ -4,7 +4,7 @@ from __future__ import annotations
 import html
 import json
 
-from .digest import deal_text, rating_text, size_text, weight_text
+from .digest import CONFIDENCE, confidence_text, deal_text, rating_text, size_text, weight_text
 from .words import grams, long_day, money, plural, short_day
 
 # (icon, css class) per note kind. The text beside the icon carries the meaning.
@@ -17,9 +17,20 @@ UNREVIEWED_ROWS = 40
 SPEC_LABELS = [
     ("weight", "Вес"), ("layers", "Слои"), ("fabric", "Ткань"), ("waterproof", "Водостойкость"),
     ("breathability", "Паропроницаемость"), ("vents", "Вентиляция"), ("packs", "Убирается в карман"),
-    ("hood", "Капюшон"), ("pockets", "Карманы"),
+    ("hood", "Капюшон"), ("pockets", "Карманы"), ("size", "Размер по таблице"),
+    ("warranty", "Гарантия"),
 ]
 COMPARE_STATES = {"no_size": "нет размера", "absent": "нет в продаже"}
+# How a model does on one aspect of the use: (css class, what it means). The marks are drawn
+# full, half, hollow and as a dash, so the meaning does not rest on colour.
+MARKS = {
+    3: ("m3", "сильная сторона"),
+    2: ("m2", "нормально"),
+    1: ("m1", "слабое место"),
+    0: ("m0", "нет данных"),
+}
+# How a source was read, when not in full.
+READ_TAGS = {"fragment": "только фрагмент в поиске", "video": "видео"}
 
 esc = html.escape
 
@@ -54,6 +65,15 @@ def _score(rating) -> str:
     return '<span class="score" title="Оценка для этой задачи">%s</span>' % rating_text(rating)
 
 
+def _mark(level: int) -> str:
+    return '<span class="mark %s" aria-hidden="true"></span>' % MARKS[level][0]
+
+
+def _sure(notes: dict) -> str:
+    sure = confidence_text(notes.get("confidence"))
+    return '<span class="sure">%s</span>' % sure if sure else ""
+
+
 def _spec(key: str, value) -> str:
     if key == "weight":
         return grams(value)
@@ -70,14 +90,60 @@ def _list(title: str, items) -> str:
     return "<div><h4>%s</h4><ul>%s</ul></div>" % (title, "".join("<li>%s</li>" % esc(i) for i in items))
 
 
-def _analysis(notes: dict) -> str:
+def _links(items) -> str:
+    return ", ".join(
+        '<a href="%s" target="_blank" rel="noopener">%s</a>' % (_link(item["url"]), esc(item["source"]))
+        for item in items or []
+    )
+
+
+def _marks(notes: dict, aspects: list) -> str:
+    """How the model does on each side of the use, and why."""
+    marks = notes.get("marks") or {}
+    rows = []
+    for aspect in aspects:
+        mark = marks.get(aspect["id"])
+        if not mark:
+            continue
+        rows.append(
+            '<tr><th scope="row">%s</th><td class="mark-word">%s%s</td><td>%s</td></tr>'
+            % (esc(aspect["name"]), _mark(mark["mark"]), MARKS[mark["mark"]][1], esc(mark.get("why", "")))
+        )
+    if not rows:
+        return ""
+    return '<h4>По критериям</h4><table class="marks"><tbody>%s</tbody></table>' % "".join(rows)
+
+
+def _ratings(items) -> str:
+    """Buyers' scores, each linked to where it was seen."""
+    out = []
+    for item in items or []:
+        text = ("%.1f" % item["score"]).replace(".", ",") + " из 5"
+        if item.get("count"):
+            text += " по %d %s" % (item["count"], plural(item["count"], "отзыву", "отзывам", "отзывам"))
+        out.append(
+            '<a href="%s" target="_blank" rel="noopener">%s</a>: %s'
+            % (_link(item["url"]), esc(item["where"]), text)
+        )
+    return '<p class="ratings">%s.</p>' % "; ".join(out) if out else ""
+
+
+def _analysis(notes: dict, aspects: list) -> str:
     """The reasoning behind a model's rating, folded under its row."""
     parts = []
     if notes.get("verdict"):
         parts.append('<p class="verdict">%s</p>' % esc(notes["verdict"]))
+    sure = confidence_text(notes.get("confidence"))
+    if sure:
+        parts.append(
+            '<p class="confidence"><b>%s.</b> %s</p>'
+            % (sure[0].upper() + sure[1:], esc(notes.get("confidence_why", "")))
+        )
+    parts.append(_marks(notes, aspects))
     lists = _list("Плюсы", notes.get("pros")) + _list("Минусы", notes.get("cons"))
     if lists:
         parts.append('<div class="cols">%s</div>' % lists)
+    parts.append(_list("Что проверить при покупке", notes.get("check")))
     specs = notes.get("specs") or {}
     facts = "".join(
         "<div><dt>%s</dt><dd>%s</dd></div>" % (label, esc(_spec(key, specs[key])))
@@ -86,17 +152,22 @@ def _analysis(notes: dict) -> str:
     if facts:
         parts.append('<h4>Характеристики</h4><dl class="specs">%s</dl>' % facts)
     if notes.get("reviews"):
-        parts.append(
-            "<h4>Что пишут в обзорах</h4><ul>%s</ul>" % "".join(
-                '<li><a href="%s" target="_blank" rel="noopener">%s</a>: %s</li>'
-                % (_link(review["url"]), esc(review["source"]), esc(review["says"]))
-                for review in notes["reviews"]
+        items = []
+        for review in notes["reviews"]:
+            tag = READ_TAGS.get(review.get("read"))
+            items.append(
+                '<li><a href="%s" target="_blank" rel="noopener">%s</a>%s: %s</li>'
+                % (_link(review["url"]), esc(review["source"]),
+                   ' <span class="tag">%s</span>' % tag if tag else "", esc(review["says"]))
             )
-        )
-    if notes.get("buyers"):
-        parts.append("<h4>Что пишут покупатели</h4><p>%s</p>" % esc(notes["buyers"]))
+        parts.append("<h4>Что пишут в обзорах</h4><ul>%s</ul>" % "".join(items))
+    if notes.get("buyers") or notes.get("ratings"):
+        parts.append("<h4>Что пишут покупатели</h4>" + _ratings(notes.get("ratings")))
+        if notes.get("buyers"):
+            parts.append("<p>%s</p>" % esc(notes["buyers"]))
     if notes.get("gaps"):
         parts.append('<p class="gaps">Чего не знаю: %s</p>' % esc(notes["gaps"]))
+    parts = [part for part in parts if part]
     if not parts:
         return ""
     return (
@@ -126,8 +197,9 @@ def _pick(section: dict) -> str:
     why[0] = why[0][0].upper() + why[0][1:] + "."
     out = [
         '<div class="pick"><h3>Что я бы взял сегодня</h3>',
-        '<p class="pick-main">%s — %s в %s%s</p>'
-        % (name, money(best["price"]), esc(best["shop"]), _score(first["rating"])),
+        '<p class="pick-main">%s — %s в %s%s%s</p>'
+        % (name, money(best["price"]), esc(best["shop"]), _score(first["rating"]),
+           _sure(first["notes"])),
         '<p class="pick-why">%s</p>' % esc(" ".join(part for part in why if part)),
     ]
     if len(chosen["rows"]) > 1:
@@ -143,36 +215,124 @@ def _pick(section: dict) -> str:
     return "".join(out)
 
 
+def _mark_cell(mark) -> str:
+    if not mark:
+        return '<td class="mk"></td>'
+    label = MARKS[mark["mark"]][1]
+    tip = label[0].upper() + label[1:] + (": " + mark["why"] if mark.get("why") else "")
+    return '<td class="mk" title="%s">%s<span class="sr">%s</span></td>' % (
+        esc(tip, quote=True), _mark(mark["mark"]), label)
+
+
 def _compare(section: dict) -> str:
     """Every model of the shortlist side by side, best rated first."""
     lines = [line for line in section["compare"] if line["notes"]]
     if not lines:
         return ""
     lines.sort(key=lambda line: (-(line["notes"].get("rating") or 0), line["price"] or 1e9, line["name"]))
+    # Weight has its own column in grams, which says more than a mark.
+    aspects = [aspect for aspect in section["aspects"] if aspect["id"] != "weight"]
+    sure = any(line["notes"].get("confidence") for line in lines)
+    head = ["<th>Модель</th>", "<th>Оценка</th>"]
+    if sure:
+        head.append("<th>Уверенность</th>")
+    head += [
+        '<th class="mk" title="%s">%s</th>' % (esc(aspect["name"], quote=True), esc(aspect["short"]))
+        for aspect in aspects
+    ]
+    head += ['<th class="num">Вес</th>', '<th class="num">Сейчас</th>', '<th class="num">Хорошая цена</th>']
     rows = []
     for line in lines:
         notes = line["notes"]
-        specs = notes.get("specs") or {}
-        cells = [
-            esc(line["name"]),
-            rating_text(notes.get("rating")),
-            grams(specs.get("weight")),
-            esc(str(specs.get("layers") or "")),
-            "" if specs.get("vents") is None else _spec("vents", specs["vents"]),
-            money(line["price"]) if line["price"] is not None else COMPARE_STATES[line["state"]],
-            money(notes["good_price"]) if notes.get("good_price") else "",
+        marks = notes.get("marks") or {}
+        cells = ["<td>%s</td>" % esc(line["name"]), "<td>%s</td>" % rating_text(notes.get("rating"))]
+        if sure:
+            cells.append("<td>%s</td>" % CONFIDENCE.get(notes.get("confidence"), ""))
+        cells += [_mark_cell(marks.get(aspect["id"])) for aspect in aspects]
+        cells += [
+            '<td class="num">%s</td>' % value
+            for value in (
+                grams((notes.get("specs") or {}).get("weight")),
+                money(line["price"]) if line["price"] is not None else COMPARE_STATES[line["state"]],
+                money(notes["good_price"]) if notes.get("good_price") else "",
+            )
         ]
-        rows.append(
-            "<tr><td>%s</td><td>%s</td><td class=\"num\">%s</td><td>%s</td><td>%s</td>"
-            "<td class=\"num\">%s</td><td class=\"num\">%s</td></tr>" % tuple(cells)
+        rows.append("<tr>%s</tr>" % "".join(cells))
+    legend = ""
+    if aspects:
+        legend = '<p class="legend">%s</p>' % " · ".join(
+            _mark(level) + MARKS[level][1] for level in (3, 2, 1, 0)
         )
     return (
         '<details class="table-view"><summary>Сравнить все модели</summary>'
-        '<div class="scroll"><table class="compare">'
-        "<thead><tr><th>Модель</th><th>Оценка</th><th class=\"num\">Вес</th><th>Слои</th>"
-        "<th>Вентиляция</th><th class=\"num\">Сейчас</th><th class=\"num\">Хорошая цена</th></tr></thead>"
-        "<tbody>%s</tbody></table></div></details>" % "".join(rows)
+        '<div class="scroll"><table class="compare"><thead><tr>%s</tr></thead>'
+        "<tbody>%s</tbody></table></div>%s</details>" % ("".join(head), "".join(rows), legend)
     )
+
+
+def _advice(section: dict) -> str:
+    """How to choose among the best models, whatever they cost today."""
+    if not section["advice"]:
+        return ""
+    return '<div class="advice"><h3>Как выбирать между лучшими</h3>%s</div>' % "".join(
+        "<p>%s</p>" % esc(paragraph) for paragraph in section["advice"]
+    )
+
+
+def _background(section: dict) -> str:
+    """What is true of every model, and so shapes all the ratings."""
+    if not section["background"]:
+        return ""
+    parts = []
+    for item in section["background"]:
+        links = _links(item.get("sources"))
+        parts.append(
+            "<h4>%s</h4><p>%s</p>%s"
+            % (esc(item["title"]), esc(item["text"]),
+               '<p class="src">Источники: %s.</p>' % links if links else "")
+        )
+    return (
+        '<details class="more"><summary>Что важно знать перед выбором</summary>'
+        '<div class="analysis">%s</div></details>' % "".join(parts)
+    )
+
+
+def _outside(section: dict) -> str:
+    """Rivals sold in shops the tracker does not watch."""
+    outside = section["outside"]
+    if not outside:
+        return ""
+    items = "".join(
+        '<li><a href="%s" target="_blank" rel="noopener">%s</a> — %s</li>'
+        % (_link(model["url"]), esc(model["name"]), esc(model["note"]))
+        for model in outside.get("models") or []
+    )
+    return (
+        '<details class="more"><summary>Чего нет в отслеживании</summary><div class="analysis">'
+        "<p>%s</p>%s</div></details>" % (esc(outside.get("text", "")), "<ul>%s</ul>" % items if items else "")
+    )
+
+
+def _method(section: dict) -> str:
+    """How much reading stands behind the ratings, counted from the analysis itself."""
+    read = {}
+    for line in section["compare"]:
+        for review in line["notes"].get("reviews") or []:
+            # A page read in full for one model counts as read in full.
+            if read.get(review["url"]) != "full":
+                read[review["url"]] = "fragment" if review.get("read") == "fragment" else "full"
+    if not read and not section["method"]:
+        return ""
+    count = ""
+    if read:
+        fragments = sum(1 for how in read.values() if how == "fragment")
+        count = "За оценками %d %s" % (
+            len(read), plural(len(read), "обзор или тест", "обзора и теста", "обзоров и тестов"))
+        if fragments:
+            count += ": %d из них я видел только во фрагментах поиска, остальные прочитаны целиком." % fragments
+        else:
+            count += ", прочитан целиком." if len(read) == 1 else ", все прочитаны целиком."
+    return '<p class="quiet">%s</p>' % esc(" ".join(part for part in (count, section["method"]) if part))
 
 
 def sparkline(series: list) -> str:
@@ -217,7 +377,7 @@ def sparkline(series: list) -> str:
     )
 
 
-def _row(index: int, row: dict) -> str:
+def _row(index: int, row: dict, aspects: list) -> str:
     best = row["best"]
     if row["usual"]:
         # Our own observation, when there is one, says more than the shop's "was" price.
@@ -247,11 +407,11 @@ def _row(index: int, row: dict) -> str:
     return (
         '<li class="row"><span class="rank">%d</span>%s'
         '<div class="what"><a class="name" href="%s" target="_blank" rel="noopener">%s</a>%s'
-        '<div class="meta">%s</div>%s%s%s%s</div>'
-        '%s<div class="cost"><div class="price">%s</div>%s</div></li>'
+        '<div class="meta">%s</div>%s%s%s</div>'
+        '%s<div class="cost"><div class="price">%s</div>%s</div>%s</li>'
         % (index, _thumb(best["image"]), _link(best["url"]), esc(row["name"]), _score(row["rating"]),
-           meta, deal, why, others, _analysis(row["notes"]), sparkline(series),
-           money(best["price"]), under)
+           meta, deal, why, others, sparkline(series),
+           money(best["price"]), under, _analysis(row["notes"], aspects))
     )
 
 
@@ -352,19 +512,23 @@ def _section(index: int, section: dict) -> str:
                 for item in section["sources"]
             )
         )
+    out.append(_background(section))
     out.append(_pick(section))
+    out.append(_advice(section))
     out.append(_compare(section))
     if rows:
         out.append(_chart(index, section))
         out.append(
-            '<ol class="rows">%s</ol>' % "".join(_row(i, r) for i, r in enumerate(rows[:TOP_ROWS], 1))
+            '<ol class="rows">%s</ol>'
+            % "".join(_row(i, r, section["aspects"]) for i, r in enumerate(rows[:TOP_ROWS], 1))
         )
         if len(rows) > TOP_ROWS:
             more = len(rows) - TOP_ROWS
             out.append(
                 '<details class="more"><summary>Ещё %d %s</summary><ol class="rows">%s</ol></details>'
                 % (more, plural(more, "модель", "модели", "моделей"),
-                   "".join(_row(i, r) for i, r in enumerate(rows[TOP_ROWS:], TOP_ROWS + 1)))
+                   "".join(_row(i, r, section["aspects"])
+                           for i, r in enumerate(rows[TOP_ROWS:], TOP_ROWS + 1)))
             )
     else:
         out.append('<p class="empty">Сейчас ничего из шорт-листа нет в продаже в нужном размере.</p>')
@@ -399,6 +563,8 @@ def _section(index: int, section: dict) -> str:
                 items,
             )
         )
+    out.append(_outside(section))
+    out.append(_method(section))
     out.append("</section>")
     return "".join(out)
 
@@ -493,7 +659,7 @@ body {
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-text-size-adjust: 100%;
 }
-main { max-width: 820px; margin: 0 auto; padding: 32px 16px 56px; }
+main { max-width: 880px; margin: 0 auto; padding: 32px 16px 56px; }
 h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
 h2 { font-size: 19px; font-weight: 650; margin: 0; }
 p { margin: 0; }
@@ -567,6 +733,23 @@ th { color: var(--ink-2); font-weight: 400; }
   border-radius: 999px; font-size: 11px; font-weight: 650; color: var(--ink-2);
   font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: 1px;
 }
+.sure { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mark {
+  display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1.5px solid;
+  border-radius: 50%; vertical-align: -1px;
+}
+.m3 { color: var(--good); background: currentColor; }
+.m2 { color: var(--ink-2); background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.m1 { color: var(--bad); }
+.m0 { width: 8px; height: 0; border-width: 1.5px 0 0; border-radius: 0; color: var(--ink-2); vertical-align: 3px; }
+th.mk, td.mk { text-align: center; padding-left: 4px; padding-right: 4px; }
+.mk .mark { margin-right: 0; }
+td.mk { cursor: help; }
+.legend { font-size: 12px; color: var(--ink-2); margin-top: 8px; }
+.advice { margin-top: 12px; font-size: 13px; max-width: 70ch; }
+.advice h3 { font-size: 13px; font-weight: 650; margin: 0 0 4px; }
+.advice p + p { margin-top: 6px; }
 .criteria { font-size: 13px; color: var(--ink-2); margin-top: 12px; max-width: 70ch; }
 .criteria a { text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 2px; }
 .pick {
@@ -577,7 +760,7 @@ th { color: var(--ink-2); font-weight: 400; }
 .pick-main { font-size: 16px; font-weight: 650; }
 .pick-why, .pick-also { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
 .pick-why a, .pick-also a { color: var(--ink); }
-.card-notes { margin-top: 6px; }
+.card-notes { grid-column: 3 / -1; margin-top: -6px; }
 .card-notes summary { font-size: 12px; }
 .analysis {
   margin: 8px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
@@ -592,14 +775,30 @@ th { color: var(--ink-2); font-weight: 400; }
 .specs dt { font-size: 11px; color: var(--ink-2); }
 .specs dd { margin: 0; }
 .gaps { color: var(--ink-2); margin-top: 10px; }
+.analysis > :first-child { margin-top: 0; }
+.confidence { margin-top: 8px; }
+.ratings { margin-bottom: 4px; }
+.src { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.tag {
+  display: inline-block; padding: 0 6px; border: 1px solid var(--axis); border-radius: 999px;
+  font-size: 11px; color: var(--ink-2); white-space: nowrap;
+}
+.marks { margin-top: 0; }
+.marks th { color: var(--ink); font-weight: 400; width: 28%; }
+.mark-word { white-space: nowrap; width: 1%; color: var(--ink-2); }
+.marks tr:last-child th, .marks tr:last-child td { border-bottom: 0; }
 .scroll { overflow-x: auto; }
 .scroll table { min-width: 560px; }
+.compare th { vertical-align: bottom; font-size: 12px; white-space: normal; }
+/* The model's name stays in view while the rest of a wide table scrolls. */
+.compare th:first-child, .compare td:first-child { position: sticky; left: 0; background: var(--surface); }
 @media (max-width: 560px) {
-  /* On a phone the prices matter more than the layer count. */
-  .scroll table.compare { min-width: 0; }
-  .compare th:nth-child(4), .compare td:nth-child(4) { display: none; }
-  .compare th, .compare td { padding-left: 3px; padding-right: 3px; font-size: 12px; }
-  .compare th { white-space: normal; vertical-align: bottom; }
+  .scroll table.compare { min-width: 640px; }
+  .compare th, .compare td { font-size: 12px; }
+  .compare td:first-child { max-width: 150px; }
+  .marks tr { display: grid; grid-template-columns: 1fr auto; }
+  .marks th, .marks .mark-word { width: auto; border-bottom: 0; padding-bottom: 0; }
+  .marks td:last-child { grid-column: 1 / -1; padding-top: 2px; color: var(--ink-2); }
 }
 .plain { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
 .plain li { padding: 4px 0; border-top: 1px solid var(--grid); color: var(--ink-2); }
@@ -622,6 +821,7 @@ footer p + p { margin-top: 6px; }
   .row .cost { grid-column: 3; }
   .rank, .row .spark { display: none; }
   .analysis .cols { grid-template-columns: 1fr; }
+  .card-notes { grid-column: 1 / -1; }
 }
 """
 

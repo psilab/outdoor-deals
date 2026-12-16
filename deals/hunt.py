@@ -20,14 +20,29 @@ An interest (interests.json) is something the user wants to hear about when it g
                     sources         [{source, url}] behind the criteria
                     checked         the day the facts were gathered; a new day sends the
                                     overview again, since the opinion has changed
+                    aspects         [{id, name, short}] the sides of that use each model is
+                                    marked on, most important first
+                    advice          [paragraph] how to choose among the best; true whatever
+                                    today's prices are
+                    background      [{title, text, sources}] what holds for every model
+                    outside         {text, models: [{name, url, note}]} rivals sold where
+                                    the tracker does not look
+                    method          how the facts were gathered
                     models          an opinion on each model, keyed by model name:
                         rating      1-5, how well the model suits that use
+                        confidence  3 firm, 2 fair, 1 thin: how much evidence the rating
+                                    rests on; confidence_why says what that evidence is
                         good_price  the price at or under which the model is worth buying;
                                     left out where no price would make it a good buy
                         summary     one line, shown wherever the model is; it must stay
                                     true whatever today's prices and stock are
-                        verdict, pros, cons, specs, reviews, buyers, gaps
-                                    the reasoning, shown on the page (see page.py)
+                        marks       {aspect id: {mark, why}}; mark is 3 strong, 2 fine,
+                                    1 weak, 0 unknown
+                        reviews     [{source, url, says, read}]; read is "fragment" when
+                                    only a search-result fragment was seen
+                        ratings     [{where, url, score, count}] buyers' scores out of 5
+                        verdict, pros, cons, check, specs, buyers, gaps
+                                    the rest of the reasoning, shown on the page (see page.py)
 
 A price counts as a deal by what was observed, not by the discount a shop claims: against
 the model's own usual price, and against the other shops selling it today. Reaching the
@@ -304,6 +319,11 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         "scale": analysis.get("scale", ""),
         "sources": analysis.get("sources") or [],
         "checked": analysis.get("checked"),
+        "aspects": analysis.get("aspects") or [],
+        "advice": analysis.get("advice") or [],
+        "background": analysis.get("background") or [],
+        "outside": analysis.get("outside") or {},
+        "method": analysis.get("method", ""),
         "pick": pick(models),
         "compare": compare,
         "sizes": [str(size).upper() for size in interest.get("sizes") or []],
