@@ -1,9 +1,17 @@
 # Working in this repository
 
-`README.md` (Russian) explains what the tracker does, its files and its commands. Field
-reference: the docstrings at the top of `deals/hunt.py` (interests, analysis),
+The project is two modules joined only by files in the repository, and its documents (Russian)
+follow that split:
+
+- `README.md`: the overview, the commands, what lies where;
+- `docs/assessment.md`: module 1, judging products: the scales, the rules of evidence, the files,
+  how to add an interest or a model;
+- `docs/monitoring.md`: module 2, watching prices: the daily run, what counts as a deal, shops,
+  storage, what to do when something breaks.
+
+Field reference: the docstrings at the top of `deals/hunt.py` (interests, analysis),
 `deals/match.py` (filters) and `deals/storefront.py` (shops read page by page). This file holds
-what a maintainer needs beyond those.
+what a maintainer needs beyond those. A change in behaviour updates its document in the same commit.
 
 ## Who does what
 
@@ -77,17 +85,8 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   a table full of phrases hard to read: compare with figures and signs, not with words.
 - **Disagreeing evidence goes in**, with its source, next to the claim it contradicts.
 
-Marks for the rain jacket interest (3 strong, 2 fine, 1 weak, 0 unknown):
-
-| Aspect | 3 | 2 | 1 |
-|---|---|---|---|
-| rain | dry through long rain in tests or owner reports | holds ordinary rain, gives up in long heavy rain | soak-through within about an hour, or under 10,000 mm |
-| vents | pit zips, no complaints of clamminess | pit zips, but clammy or untested | no vents |
-| weight | up to 250 g | 251–350 g | over 350 g |
-| ageing | three-layer or proven over years | some evidence of years of use | known flaking, early failure or old stock |
-
-`fit` and `practical` are judged per model. A mark of 0 means there was nothing to learn it
-from, which is different from weak.
+What each mark means, with the thresholds for the rain jacket, is in `docs/assessment.md`
+("Шкалы"). A mark of 0 means there was nothing to learn it from, which is different from weak.
 
 ## Reaching pages
 
