@@ -33,9 +33,12 @@ def normalize(domain: str, raw: dict):
 def fetch_store(client: Client, domain: str) -> list:
     """Every product of the shop. Raises FetchError if a page cannot be read."""
     products = {}
+    robots = client.get_robots(domain)
     for page in range(1, MAX_PAGES + 1):
         url = "https://%s/products.json?limit=%d&page=%d" % (domain, PAGE_SIZE, page)
-        data = client.get_json(url)
+        if not robots.allows(url):
+            raise FetchError("robots.txt closes %s" % url)
+        data = client.get_json(url, robots.delay)
         items = data.get("products") if isinstance(data, dict) else None
         if not items:
             break

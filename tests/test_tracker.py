@@ -326,6 +326,11 @@ class Pages:
     def log(self, message=""):
         pass
 
+    get_robots = fetch.Client.get_robots
+
+    def get_json(self, url, delay=0.0):
+        return json.loads(self.get_text(url, delay))
+
     def get_text(self, url, delay=0.0):
         path = url.replace("https://a.example", "")
         self.asked.append(path)
@@ -511,7 +516,36 @@ class StorefrontTest(unittest.TestCase):
             self.read("product-group", pages, sections=["/rain"])
 
 
+class ShopifyTest(unittest.TestCase):
+    FEED = "/products.json?limit=250&page=1"
+
+    def test_the_feed_is_read_only_where_robots_txt_lets_it(self):
+        pages = {self.FEED: json.dumps({"products": [raw(1, "Storm Jacket", 250)]})}
+        self.assertEqual(len(shopify.fetch_store(Pages(pages), "a.example")), 1)
+        closed = Pages(dict(pages, **{"/robots.txt": "User-agent: *\nDisallow: /products.json"}))
+        with self.assertRaises(fetch.FetchError):
+            shopify.fetch_store(closed, "a.example")
+        self.assertEqual(closed.asked, ["/robots.txt"])
+
+
 class ScanTest(Tracker):
+    def scan_count(self, on, count):
+        items = [product(n, "Storm Jacket", 250) for n in range(count)]
+        with mock.patch.object(cli, "log"), mock.patch.object(shopify, "fetch_store", return_value=items):
+            cli.scan(self.conn, [{"domain": "a.example"}], {"request_delay": 0}, on)
+        return db.last_scans(self.conn)["a.example"]["ok"], sum(
+            p["available"] for p in db.products(self.conn, ["a.example"]))
+
+    def test_half_a_catalogue_is_not_taken_for_the_whole(self):
+        self.assertEqual(self.scan_count(day(1), 20), (True, 20))
+        self.assertEqual(self.scan_count(day(2), 10), (False, 20))
+        self.assertEqual(self.scan_count(day(3), 14), (True, 14))
+        # A shop that stays small has really become small.
+        self.assertEqual(self.scan_count(day(5), 5), (False, 14))
+        self.assertEqual(self.scan_count(day(6), 5), (True, 5))
+        # Where there were only a few, a few less prove nothing.
+        self.assertEqual(self.scan_count(day(7), 1), (True, 1))
+
     def scan_at(self, now, price):
         stores = [{"name": "Shop A", "domain": "a.example"}]
         clock = mock.Mock(wraps=datetime, now=lambda: datetime.fromisoformat(now))
@@ -820,6 +854,24 @@ class DigestTest(Tracker):
         stale = self.report(day(2))["stale"]
         self.assertEqual(stale, ["Shop A (данные от 01.01)", "Shop B (нет данных)"])
 
+    def test_the_prices_of_a_shop_unread_for_days_are_not_used(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        self.assertEqual(len(self.models(day(3))), 1)
+        report = self.report(day(4))
+        self.assertEqual((report["interests"][0]["models"], report["products"]), ([], 0))
+        self.assertIn("Shop A (данные от 01.01, цены не учитываются)", report["stale"])
+
+    def test_a_deal_above_the_good_price_is_shown_but_not_mailed(self):
+        self.scan(day(1), product(1, "Breeze Jacket", 200), product(3, "Storm Jacket", 300))
+        self.scan(day(1), product(2, "Breeze Jacket", 250, store="b.example"), store="b.example")
+        first = self.sent(day(1), interests=[NOTED])
+        self.assertIn("ждать $100", digest.render_text(first))
+        self.assertNotIn("дешевле", digest.render_markdown(first))
+        self.scan(day(2), product(1, "Breeze Jacket", 150), product(3, "Storm Jacket", 300))
+        self.assertFalse(self.sent(day(2), interests=[NOTED])["news"])
+        self.scan(day(3), product(1, "Breeze Jacket", 100), product(3, "Storm Jacket", 300))
+        self.assertTrue(self.sent(day(3), interests=[NOTED])["news"])
+
     def test_message_escapes_names(self):
         odd = dict(JACKETS, models=[{"name": "Storm | <XT>", "all": ["storm"]}])
         self.scan(day(1), product(1, "Storm Jacket", 249.99))
@@ -900,6 +952,9 @@ class ShippedFilesTest(unittest.TestCase):
                     self.assertTrue(notes["confidence_why"], name)
                 # A model is marked on every aspect or on none, so the comparison has no holes.
                 self.assertIn(list(notes.get("marks", {})), ([], aspects), name)
+                if aspects and notes.get("marks") and not notes["marks"][aspects[0]]["mark"]:
+                    # Suits the use, when nothing is known of what matters most in it?
+                    self.assertLess(notes["rating"], hunt.PICK_RATING, name)
                 for mark in notes.get("marks", {}).values():
                     self.assertIn(mark["mark"], page.MARKS, name)
                     self.assertTrue(mark["why"], name)
@@ -1141,6 +1196,16 @@ class PageTest(Tracker):
         # Weight is told in grams, so it gets no column of signs.
         self.assertIn('<span class="mk" title="Дождь под рюкзаком">Дождь</span><span class="but">', html)
         self.assertIn('<span class="num"><span class="buy">★ брать</span></span>', self.table(190))
+
+    def test_a_rating_that_rests_on_little_says_so_in_the_table(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90))
+        html = page.render(self.report(day(1), interests=[DEEP]))
+        self.assertIn('Breeze<span class="choice">мало данных</span>', html)
+        self.assertNotIn('Storm<span class="choice">мало данных</span>', html)
+
+    def test_the_page_knows_its_day_to_warn_when_it_gets_old(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        self.assertIn('id="old" data-day="2026-01-01" hidden', page.render(self.report(day(1))))
 
     def test_the_rating_heads_the_models_that_have_it(self):
         html = self.table(250, rating=4, choice="надёжно")

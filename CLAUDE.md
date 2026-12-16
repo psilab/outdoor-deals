@@ -33,7 +33,7 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
    the rest with `--mark`.
 2. After changing a filter, run `python3 -m deals models <interest>` and read what each model
    now matches.
-3. `python3 -m unittest discover -s tests`, commit to `main`, push. A push starts nothing;
+3. `python3 -m unittest discover -s tests`, commit to `main`, push. A push runs only the tests;
    `gh workflow run daily.yml` publishes, `gh run watch <id> --exit-status` waits for it. Then
    read the run's report in its log and look at the live page.
 
@@ -72,7 +72,8 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   generation a test covered. A source seen only as a search fragment gets `"read": "fragment"`.
   Reviews are retold in Russian with a link; no verbatim quotes.
 - **Rating** is for the use named in the analysis, not for the jacket in general. From 4 up a
-  model needs a `good_price`; at 2 and below it must not have one.
+  model needs a `good_price`; at 2 and below it must not have one. While the first aspect has
+  mark 0, the rating is at most 3 (agreed with the user; a test holds it).
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.

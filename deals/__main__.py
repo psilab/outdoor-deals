@@ -11,6 +11,10 @@ from .words import grams, money
 
 
 TIME = "%Y-%m-%dT%H:%M"
+# A shop that shows fewer products than this share of its last count has most likely answered
+# in part: taken at its word, the rest would be recorded as sold out.
+SHRUNK = 0.7
+SMALL_SHOP = 10  # in a shop this small a few products sold make the same difference
 
 
 def log(message: str = "") -> None:
@@ -42,6 +46,13 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
                 products = storefront.fetch_store(client, store)
             if not products:
                 raise fetch.FetchError("empty catalogue")
+            before = scans.get(domain, {})
+            # Once the last count is too old to be used, the shop really has become smaller.
+            if (before.get("last_ok") and db.days_old(before["last_ok"], today) < db.TRUST_DAYS
+                    and before["last_count"] >= SMALL_SHOP
+                    and len(products) < before["last_count"] * SHRUNK):
+                raise fetch.FetchError(
+                    "only %d products, %d last time" % (len(products), before["last_count"]))
             stats = db.save_scan(conn, domain, products, today, datetime.now().strftime(TIME))
         except Exception as exc:  # one shop's bad day must not cost the others their update
             conn.rollback()

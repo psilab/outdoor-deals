@@ -2,8 +2,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import date
 
 from . import config
+
+# For this many days a shop that cannot be read keeps the prices last seen there. After that they
+# are not used: nobody knows what it asks now.
+TRUST_DAYS = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS products (
@@ -177,14 +182,18 @@ def first_day(conn: sqlite3.Connection):
     return conn.execute("SELECT MIN(day) FROM prices").fetchone()[0]
 
 
+def days_old(day: str, today: str) -> int:
+    return (date.fromisoformat(today) - date.fromisoformat(day)).days
+
+
 def last_scans(conn: sqlite3.Connection) -> dict:
-    """Per shop: its latest scan row, plus the day and the time of its latest good scan."""
+    """Per shop: its latest scan row, plus the day, the time and the size of its latest good scan."""
     result = {}
     for row in conn.execute("SELECT * FROM scans ORDER BY day"):
-        entry = result.setdefault(row["store"], {"last_ok": None, "at": None})
+        entry = result.setdefault(row["store"], {"last_ok": None, "at": None, "last_count": 0})
         entry.update(day=row["day"], ok=bool(row["ok"]), products=row["products"], error=row["error"])
         if row["ok"]:
-            entry["last_ok"], entry["at"] = row["day"], row["at"]
+            entry["last_ok"], entry["at"], entry["last_count"] = row["day"], row["at"], row["products"]
     return result
 
 

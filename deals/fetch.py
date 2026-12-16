@@ -37,13 +37,20 @@ class Client:
         self.log = log
         self._last = 0.0
 
-    def get_json(self, url: str):
-        return self._get(url, "application/json", json.loads)
+    def get_json(self, url: str, delay: float = 0.0):
+        return self._get(url, "application/json", json.loads, delay)
 
     def get_text(self, url: str, delay: float = 0.0) -> str:
-        """A page as text. delay is the pause this shop asks for, when longer than ours."""
+        """A page as text. delay, here and above, is the pause the shop asks for, when longer than ours."""
         return self._get(url, "text/html,application/xml,text/plain,*/*;q=0.5",
                          lambda body: body.decode("utf-8", "replace"), delay)
+
+    def get_robots(self, domain: str) -> "Robots":
+        """The shop's robots.txt; a shop without one closes nothing."""
+        try:
+            return Robots(self.get_text("https://%s/robots.txt" % domain))
+        except Missing:
+            return Robots("")
 
     def _get(self, url: str, accept: str, read, delay: float = 0.0):
         error, limited = "no attempt made", False

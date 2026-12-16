@@ -29,7 +29,8 @@ An interest (interests.json) is something the user wants to hear about when it g
                                     the tracker does not look
                     method          how the facts were gathered
                     models          an opinion on each model, keyed by model name:
-                        rating      1-5, how well the model suits that use
+                        rating      1-5, how well the model suits that use; at most 3 while
+                                    nothing is known of the first aspect (mark 0)
                         confidence  3 firm, 2 fair, 1 thin: how much evidence the rating
                                     rests on; confidence_why says what that evidence is
                         good_price  the price at or under which the model is worth buying;
@@ -51,7 +52,8 @@ A price counts as a deal by what was observed, not by the discount a shop claims
 the model's own usual price, and against the other shops selling it today. Reaching the
 analysis's good price counts too, and is labelled as the opinion it is. Until there is a
 history, a large claimed discount is passed on, labelled as the shop's word. A model the
-analysis rates as a poor fit is never a deal, however cheap it gets.
+analysis rates as a poor fit is never a deal, however cheap it gets. Where the analysis names a
+good price, a deal above it is shown but not mailed (worth_now).
 """
 from __future__ import annotations
 
@@ -157,6 +159,16 @@ def judge(best: dict, others: list, usual, usual_days: int, good_price=None):
     if not reasons:
         return None
     return {"kind": reasons[0]["kind"], "pct": reasons[0]["pct"], "reasons": reasons}
+
+
+def at_good_price(row: dict) -> bool:
+    return bool(row["good_price"]) and row["best"]["price"] <= row["good_price"]
+
+
+def worth_now(row: dict) -> bool:
+    """A deal to act on. One that is only cheaper than usual or than elsewhere, at a price the
+    analysis would still wait out, is not: the page says "wait", and no message may say "buy"."""
+    return bool(row["deal"]) and (not row["good_price"] or at_good_price(row))
 
 
 def pick(rows: list):

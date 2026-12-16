@@ -300,16 +300,6 @@ def _advised(row: dict) -> bool:
     return (row["rating"] or hunt.WORTH_RATING) >= hunt.WORTH_RATING
 
 
-def _at_good_price(row: dict) -> bool:
-    return bool(row["good_price"]) and row["best"]["price"] <= row["good_price"]
-
-
-def _worth_now(row: dict) -> bool:
-    """A deal to act on. One that is only cheaper than elsewhere, at a price the analysis
-    would still wait out, is not: the row says "wait", and nothing else may say "buy"."""
-    return bool(row["deal"]) and (not row["good_price"] or _at_good_price(row))
-
-
 def _shop(best: dict, today: str) -> str:
     """Where the price was seen, and when: the shop may have changed it since."""
     parts = ['<a href="%s" target="_blank" rel="noopener">%s ↗</a>' % (_link(best["url"]), esc(best["shop"]))]
@@ -331,6 +321,12 @@ def _was(row: dict) -> str:
         off = round((1 - best["price"] / best["was"]) * 100)
         return "<s>%s</s> −%d%%" % (money(best["was"]), off)
     return ""
+
+
+# Shown by the script when the page itself has gone old: without the daily run there is nobody
+# to rebuild it, and a missing message looks the same as a day without deals.
+_OLD = ('<p class="stale" id="old" data-day="%s" hidden><span class="icon bad" aria-hidden="true">!</span>'
+        '<span></span></p>')
 
 
 def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
@@ -383,16 +379,18 @@ def _row(row: dict, section: dict, columns: list, today: str) -> str:
     notes = row["notes"]
     if not _advised(row):
         answer = ""
-    elif _at_good_price(row) or (row["deal"] and not row["good_price"]):
+    elif hunt.worth_now(row):
         answer = '<span class="buy">★ брать</span>'
     else:
         answer = money(row["good_price"])
     marks = notes.get("marks") or {}
+    # Beside the name: what the model is the choice for, and that its rating rests on little.
+    tags = [notes.get("choice"), "мало данных" if notes.get("confidence") == 1 else ""]
     return (
         '<li class="item"><details><summary class="line"><span class="name">%s%s</span>'
         '<span class="num price">%s</span><span class="num">%s</span><span class="num">%s</span>%s'
         '<span class="but">%s</span></summary>%s</details></li>'
-        % (esc(row["name"]), '<span class="choice">%s</span>' % esc(notes["choice"]) if notes.get("choice") else "",
+        % (esc(row["name"]), "".join('<span class="choice">%s</span>' % esc(tag) for tag in tags if tag),
            money(row["best"]["price"]), answer, weight_text(row) or "–",
            "".join(_mark_cell(marks.get(aspect["id"])) for aspect in columns),
            esc(notes.get("but") or row["why"]), _opened(row, section["aspects"], section["sizes"], today))
@@ -417,7 +415,7 @@ def _table(section: dict, today: str) -> str:
         # The rating is the heading of a group: in a column it would be the same figure all the way down.
         for rating in sorted({row["rating"] or 0 for row in rows}, reverse=True):
             group = [row for row in rows if (row["rating"] or 0) == rating]
-            group.sort(key=lambda row: (not _at_good_price(row), row["best"]["price"]))
+            group.sort(key=lambda row: (not hunt.at_good_price(row), row["best"]["price"]))
             if rating:
                 groups.append('<h3 class="group">%d из 5 <span>%s</span></h3>' % (rating, RATINGS[rating]))
             groups.append("<ol>%s</ol>" % "".join(_row(row, section, columns, today) for row in group))
@@ -566,7 +564,7 @@ def _deals(report: dict) -> str:
             text = '<b>%s</b> · <a href="%s" target="_blank" rel="noopener">%s</a> · %s в %s · %s' % (
                 esc(section["name"]), _link(best["url"]), esc(row["name"]), money(best["price"]),
                 esc(best["shop"]), esc(deal_text(row["deal"])))
-            if _worth_now(row):
+            if hunt.worth_now(row):
                 now.append('<li><span class="icon good" aria-hidden="true">★</span><span>%s</span></li>' % text)
             else:
                 wait.append("<li><span>%s; я бы ждал %s</span></li>" % (text, money(row["good_price"])))
@@ -615,7 +613,8 @@ def render(report: dict) -> str:
         )
     body = [
         "<main>",
-        '<header class="top"><h1>Аутдор-скидки</h1><p class="sub">%s</p>%s</header>' % (esc(sub), stale),
+        '<header class="top"><h1>Аутдор-скидки</h1><p class="sub">%s</p>%s%s</header>'
+        % (esc(sub), _OLD % report["day"], stale),
         _deals(report),
         "".join(_section(index, section, report["day"]) for index, section in enumerate(report["interests"])),
         '<footer>%s<p>Магазин может поменять цену в любой момент: время проверки стоит рядом с ней. Зачёркнутая цена — та, что заявляет сам магазин.%s</p><p>Магазины: %s.</p></footer>'
@@ -801,6 +800,14 @@ SCRIPT = r"""
   function dayLabel(iso) {
     var parts = iso.split("-");
     return Number(parts[2]) + " " + MONTHS[Number(parts[1]) - 1];
+  }
+
+  var old = document.getElementById("old");
+  // Counted from the morning the prices were read, New Zealand summer time.
+  if (Date.now() - Date.parse(old.dataset.day + "T06:00:00+13:00") > 2 * 864e5) {
+    old.lastElementChild.textContent = "Цены старые: страница последний раз обновлялась " +
+      dayLabel(old.dataset.day) + ". Похоже, ежедневный запуск не работает, и писем о скидках тоже не будет.";
+    old.hidden = false;
   }
   function svg(name, attrs, parent) {
     var node = document.createElementNS(NS, name);

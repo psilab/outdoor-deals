@@ -85,7 +85,7 @@ gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/
 | `settings.json` | Пауза между запросами |
 | `deals/` | Код. Какой файл за что отвечает, [написано здесь](docs/monitoring.md#код) |
 | `.github/workflows/daily.yml` | Ежедневный запуск |
-| `tests/` | Тесты |
+| `tests/` | Тесты, запускаются при каждой отправке в `main` |
 | `CLAUDE.md` | Правила для Claude, который ведёт проект |
 
 Репозиторий открытый: личных данных и секретов в нём быть не должно.

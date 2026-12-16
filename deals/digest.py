@@ -23,6 +23,13 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
     _drop_empty_claims(everything, {s["domain"] for s in stores if not s.get("claims", True)})
+    scans = db.last_scans(conn)
+    outdated = {domain for domain in names if scans.get(domain, {}).get("last_ok")
+                and db.days_old(scans[domain]["last_ok"], today) >= db.TRUST_DAYS}
+    for product in everything:
+        if product["store"] in outdated:
+            # Nobody knows what it costs now, or whether it is still there.
+            product["available"] = 0
     known_specs = db.get_state(conn, SPECS_KEY, {})
     announced = db.get_state(conn, ANNOUNCED_KEY, {})
     started = db.get_state(conn, STARTED_KEY, [])
@@ -38,7 +45,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         section["starter"] = section["marker"] not in started and bool(section["models"])
         for row in section["models"]:
             row["news"] = False
-            if row["deal"]:
+            if hunt.worth_now(row):
                 before = announced.get(row["key"])
                 row["news"] = hunt.is_news(row["best"]["price"], before, today)
                 price = row["best"]["price"] if row["news"] else before["price"]
@@ -52,14 +59,14 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         if key not in holding and age <= FORGET_AFTER_DAYS:
             holding[key] = record
 
-    scans = db.last_scans(conn)
     stale = []
     for domain, name in names.items():
         scan = scans.get(domain)
         if scan is None or scan["last_ok"] is None:
             stale.append("%s (нет данных)" % name)
         elif scan["last_ok"] != today:
-            stale.append("%s (данные от %s)" % (name, short_day(scan["last_ok"])))
+            stale.append("%s (данные от %s%s)" % (
+                name, short_day(scan["last_ok"]), ", цены не учитываются" if domain in outdated else ""))
     times = {name: scans[domain]["at"] for domain, name in names.items()
              if domain in scans and scans[domain]["at"]}
     for section in sections:
@@ -180,6 +187,8 @@ def render_text(report: dict) -> str:
             mark = ""
             if row["deal"]:
                 mark = ("  ★ " if row["news"] else "  · ") + deal_text(row["deal"])
+                if not hunt.worth_now(row):
+                    mark += "; ждать %s" % money(row["good_price"])
             others = "".join("; %s %s" % (o["shop"], money(o["price"])) for o in row["others"])
             lines.append(
                 "  %6s  %-3s %s [%s%s]%s"
@@ -219,7 +228,7 @@ def _overview(section: dict) -> list:
     ]
     for index, row in enumerate(section["models"][:MAIL_ROWS], 1):
         best = row["best"]
-        why_now = _cell(deal_text(row["deal"])) if row["deal"] else ""
+        why_now = _cell(deal_text(row["deal"])) if hunt.worth_now(row) else ""
         out.append(
             "| %d | [%s](%s) | %s | %s | **%s** | %s | %s | %s |"
             % (index, _cell(row["name"]), best["url"], rating_text(row["rating"]), weight_text(row),
@@ -303,7 +312,7 @@ def render_markdown(report: dict, report_url: str = "") -> str:
     waiting = sum(len(section["unreviewed"]) for section in report["interests"])
     if waiting:
         out += [
-            "Не просмотрено: %d %s в магазинах, похожих на то, что ты ищешь."
+            "Не просмотрено: %d %s в магазинах, похожих на то, что вы ищете."
             % (waiting, plural(waiting, "новый товар", "новых товара", "новых товаров")),
             "",
         ]

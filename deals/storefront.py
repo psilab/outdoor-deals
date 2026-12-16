@@ -25,7 +25,7 @@ import re
 from urllib.parse import quote, urljoin, urlsplit
 
 from . import product
-from .fetch import FetchError, Missing, Robots
+from .fetch import FetchError, Missing
 
 MAX_SECTION_PAGES = 30
 # A page that cannot be understood is skipped, but when this share of them cannot, the shop
@@ -47,10 +47,7 @@ class Shop:
         self.store = store
         self.domain = store["domain"]
         self.base = "https://%s/" % self.domain
-        try:
-            self.robots = Robots(client.get_text(urljoin(self.base, "/robots.txt")))
-        except Missing:
-            self.robots = Robots("")
+        self.robots = client.get_robots(self.domain)
 
     def url(self, link: str, page: str = "") -> str:
         """An address from a page, whole and safe to request."""
