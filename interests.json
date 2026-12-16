@@ -164,11 +164,6 @@
         "none": ["terra", "pants?\\b"]
       },
       {
-        "name": "EMS Thunderhead 2.5L",
-        "brands": ["EMS", "Eastern Mountain Sports"],
-        "all": ["thunderhead", "jacket"]
-      },
-      {
         "name": "Macpac Aelous",
         "brands": ["Macpac"],
         "all": ["aelous", "jacket"]

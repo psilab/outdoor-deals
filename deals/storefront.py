@@ -421,29 +421,7 @@ def _macpac(shop: Shop) -> list:
     return _read_each(shop, list(colours), read)
 
 
-def _mountain_warehouse(shop: Shop) -> list:
-    """The category page itself holds every product with the stock of each size."""
-    found = {}
-    for _, page in _section_pages(shop):
-        for item in _json_at(page, '"Products":', "products"):
-            entry = found.setdefault(item["ProductId"], dict(item, variants=[]))
-            entry["variants"] += [
-                product.variant("%s / %s" % (item["Colour"], size["DisplaySize"]), item["Price"],
-                                item["Msrp"], size["StockCount"] > 0)
-                for size in item["SizeDetails"]
-            ]
-    return [record for record in (
-        product.record(
-            shop.domain, number, item["Name"], item["variants"],
-            url=shop.url("/" + item["BaseUrl"]), vendor=item["BrandName"],
-            image=urljoin(shop.base, item["Image1Url"] or ""),
-        )
-        for number, item in found.items()
-    ) if record]
-
-
-KINDS = dict({kind: _page_by_page for kind in READERS},
-             **{"macpac": _macpac, "mountain-warehouse": _mountain_warehouse})
+KINDS = dict({kind: _page_by_page for kind in READERS}, macpac=_macpac)
 
 
 def fetch_store(client, store: dict) -> list:

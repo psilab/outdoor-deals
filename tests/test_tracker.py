@@ -487,19 +487,6 @@ class StorefrontTest(unittest.TestCase):
         }, sitemap="/map.xml", match="jacket")
         self.assertEqual(self.sizes(found[0]), {"Red / M": (74.9, 179.99, True), "Red / L": (74.9, 179.99, False)})
 
-    def test_mountain_warehouse_joins_the_colours_of_a_product(self):
-        def item(colour, stock):
-            return {"ProductId": 5, "Name": "Torrent Jacket", "Price": 69.99, "Msrp": 149.99, "Colour": colour,
-                    "BrandName": "MW", "BaseUrl": "nz/p/5", "Image1Url": "//img.example/1.jpg",
-                    "SizeDetails": [{"DisplaySize": "Medium", "StockCount": stock}]}
-        found = self.read("mountain-warehouse", {
-            "/nz/": '{"Subcategories":[],"Products":%s}' % json.dumps([item("Black", 0), item("Red", 4)]),
-        }, sections=["/nz/"])
-        self.assertEqual(self.sizes(found[0]), {
-            "Black / Medium": (69.99, 149.99, False), "Red / Medium": (69.99, 149.99, True)})
-        self.assertEqual((found[0]["url"], found[0]["image"]),
-                         ("https://a.example/nz/p/5", "https://img.example/1.jpg"))
-
     def test_a_closed_address_is_never_requested(self):
         with self.assertRaises(fetch.FetchError):
             self.read("macpac", {"/robots.txt": "User-agent: *\nDisallow: /rain", "/rain": ""}, sections=["/rain"])
