@@ -63,8 +63,8 @@ worth more than the video. `scripts/youtube/youtube.py search "<model> review"` 
 work/research/youtube <id> ...` saves the transcript and comments. Choose two or three a model: tests
 and owners after a long time, not shops' presentations. It takes a minute a video; start
 before the agents, and let only one session run it at a time. After a dozen or so YouTube may ask to
-confirm that it is not a bot. Then stop and read the two or three most important ones in the user's
-Chrome ("Show transcript"), without looking for a way round the check.
+confirm that it is not a bot. Then stop, without looking for a way round the check, and say which
+videos were left unread. Do not read them in the user's Chrome instead: they do not want that.
 
 Give the models most likely to be bought the highest priority: an error there costs the most.
 

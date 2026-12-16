@@ -8,7 +8,7 @@ Needs Docker; the image is built on first use from the Dockerfile beside this fi
 Only the original language is asked for: translated tracks are soon refused (429).
 A video already saved is skipped, so a run that was cut short can simply be repeated.
 At a refusal it stops and prints YouTube's own words. "Confirm you're not a bot" is a check, not a
-rate limit: do not look for a way round it (cookies, other clients), read the video in Chrome instead.
+rate limit: do not look for a way round it (cookies, other clients), and do not turn to the user's Chrome.
 It came after about fifteen videos in December 2026 and was still on nine hours later.
 Writes OUT_DIR/<id>.md: title, channel, date, description, transcript, comments without names.
 """
