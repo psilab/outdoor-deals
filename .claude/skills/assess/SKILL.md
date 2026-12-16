@@ -58,6 +58,12 @@ Fill in `references/research-brief.md` for this interest and save it under `work
 compares them. Pass `model` explicitly on every Agent call. Give every agent the brief's path, its
 models with their priority, and its output file.
 
+Collect YouTube first, yourself: web search hardly ever finds its videos, and the comments are often
+worth more than the video. `scripts/youtube/youtube.py search "<model> review"` lists them, `get
+work/research/youtube <id> ...` saves the transcript and comments. Choose two or three a model: tests
+and owners after a long time, not shops' presentations. It takes a minute a video and YouTube refuses
+after a few dozen, so start it before the agents and let only one session run it at a time.
+
 Give the models most likely to be bought the highest priority: an error there costs the most.
 
 When they return, check the claims that decide a rating yourself, on the page they come from. Agents

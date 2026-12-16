@@ -93,9 +93,11 @@ What each mark means, with the thresholds for the rain jacket, is in `docs/asses
 ## Reaching pages
 
 Many review and shop sites refuse automated fetchers. Such a page may be read in the user's
-own browser, where it opens as for any visitor. Never disguise a script as a browser, use a
-proxy or "reader" service, solve a CAPTCHA, or go behind a login or paywall: mark the source
-as a fragment or use another one.
+own browser, where it opens as for any visitor. Never use a proxy or "reader" service, solve a
+CAPTCHA, or go behind a login or paywall: mark the source as a fragment or use another one.
+
+YouTube is read with `.claude/skills/assess/scripts/youtube/youtube.py` (yt-dlp in Docker), by the
+user's choice. It asks for one video a minute and stops when YouTube refuses.
 
 ## Local working files
 
