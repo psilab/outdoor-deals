@@ -1,15 +1,8 @@
 name: Daily prices
 
 on:
-  schedule:
-    # A fallback. GitHub had not started a single scheduled run here by 17 December 2026, so
-    # cron-job.org starts the day's run at 05:40 New Zealand time, through workflow_dispatch below.
-    # These tries, from 05:37 to 10:23 in summer, cost nothing: a shop read today is not read
-    # again, and the later ones only rebuild the page.
-    - cron: "37 16 * * *"
-    - cron: "13 18 * * *"
-    - cron: "43 19 * * *"
-    - cron: "23 21 * * *"
+  # Started by cron-job.org every day at 06:00 New Zealand time. There is no schedule here:
+  # GitHub had not started a single scheduled run by 17 December 2026.
   workflow_dispatch:
 
 permissions:

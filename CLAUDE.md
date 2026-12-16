@@ -54,8 +54,9 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
   run: a brand's own shop spells titles differently from retailers (trademark signs, vendor
   codes such as "PA" for Patagonia, the range name on gloves and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the
   new spellings there.
-- **cron-job.org starts the daily run** at 05:40 New Zealand time, through `workflow_dispatch`, with a
-  token of the user's that only it holds. GitHub's own schedule is a fallback that has never fired.
+- **cron-job.org starts the daily run** at 06:00 New Zealand time, through `workflow_dispatch`, with a
+  token of the user's that only it holds. The workflow has no schedule of its own: GitHub never
+  fired it, and the user had it removed.
 - **Each shop is read once a day, by the user's choice.** A later run on the same day only
   rebuilds the page from the morning's prices. The page shows when each price was read; before
   telling the user to buy something, look at the shop's own page.
