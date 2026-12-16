@@ -45,13 +45,13 @@
       {
         "name": "Marmot PreCip Eco",
         "brands": ["Marmot"],
-        "all": ["precip eco"],
+        "all": ["precip eco", "jacket"],
         "none": ["\\bpro\\b", "pants?\\b"]
       },
       {
         "name": "Marmot PreCip Pro",
         "brands": ["Marmot"],
-        "all": ["precip e[cv]o pro"],
+        "all": ["precip e[cv]o pro", "jacket"],
         "none": ["pants?\\b"]
       },
       {
@@ -106,7 +106,7 @@
       {
         "name": "Patagonia Torrentshell 3L",
         "weight": 400,
-        "brands": ["Patagonia"],
+        "brands": ["Patagonia", "PA"],
         "all": ["torrentshell", "jacket"],
         "none": ["pants?\\b", "pullover"]
       },

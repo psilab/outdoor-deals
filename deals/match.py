@@ -28,7 +28,7 @@ KIDS = re.compile(
     re.I,
 )
 MEN = re.compile(r"\b(men'?s?|mens|male)\b", re.I)
-WOMEN = re.compile(r"\b(women'?s?|womens|ladies|lady|female|wmns)\b", re.I)
+WOMEN = re.compile(r"\b(women'?s?|womens|ladies|lady|female|wmns|wm'?s)\b", re.I)
 
 # Smallest first; the first spelling of each is the one shown.
 SIZE_ALIASES = [
@@ -46,7 +46,12 @@ _SIZE_ORDER = [group[0].upper() for group in SIZE_ALIASES]
 
 
 def _clean(text: str) -> str:
-    return (text or "").replace("’", "'").replace("‘", "'")
+    """Text as a filter should see it: straight apostrophes, no trademark signs.
+
+    A maker's own shop writes "PreCip® Evo Pro", and the sign would split the model name.
+    """
+    text = (text or "").replace("’", "'").replace("‘", "'")
+    return text.replace("®", "").replace("™", "")
 
 
 def _whole_word(term: str):

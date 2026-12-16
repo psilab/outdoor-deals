@@ -171,6 +171,13 @@ class MatchTest(unittest.TestCase):
         self.assertIsNotNone(self.price({"gender": "men"}, unisex))
         self.assertIsNone(self.price({"gender": "men"}, untitled))
 
+    def test_a_makers_own_spelling_is_read_like_any_other(self):
+        # Marmot's own shop: a trademark sign inside the model name, "Wm's" for women's.
+        named = product(1, "PreCip® Evo Pro Rain Jacket", 350)
+        self.assertIsNotNone(self.price({"all": ["precip evo pro"]}, named))
+        self.assertIsNone(self.price({"gender": "men"}, product(2, "Wm's Rain Jacket", 250)))
+        self.assertIsNotNone(self.price({"gender": "women"}, product(2, "Wm's Rain Jacket", 250)))
+
     def test_size_needs_an_in_stock_variant(self):
         item = shopify.normalize("a.example", raw(1, "Rain Jacket", 250, sizes=("S", "12/M", "Large")))
         item["variants"][1]["a"] = False
@@ -628,6 +635,33 @@ class ShippedFilesTest(unittest.TestCase):
             for model in interest["models"]:
                 hunt.model_entry(interest, model)
             hunt.candidate_entry(interest)
+
+    def test_shortlist_filters_tell_real_shop_titles_apart(self):
+        """Titles as shops spell them, each with the model it must be taken for (or none)."""
+        cases = [
+            ("Marmot", "Precip Eco Jacket", "Mens Shell Jackets", "Marmot PreCip Eco"),
+            ("Marmot", "Marmot PreCip Eco Men's Rain Jacket Rain Cloud", "", "Marmot PreCip Eco"),
+            # The same range name on gloves cost a day of a false low price.
+            ("Marmot", "PreCip Eco Undercuff Glove", "Mens Gloves", None),
+            ("Marmot", "PreCip Eco Full Zip Pant", "Mens Shell Pants", None),
+            ("Marmot", "Wm's PreCip Eco Jacket", "Womens Shell Jackets", None),
+            ("Marmot", "Kid's PreCip Eco Jacket", "Kids Shell Jackets", None),
+            ("Marmot", "Precip Eco Pro Jacket", "Mens Shell Jackets", "Marmot PreCip Pro"),
+            ("Marmot", "PreCip® Evo Pro Rain Jacket", "Mens Shell Jackets", "Marmot PreCip Pro"),
+            ("Marmot", "Superalloy Bio Rain Jacket", "Mens Shell Jackets", "Marmot Superalloy"),
+            ("Marmot", "Superalloy 2P", "Tents 2P", None),
+            # Patagonia's own shop files new colours under the vendor "PA".
+            ("PA", "Men's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", "Patagonia Torrentshell 3L"),
+            ("Patagonia", "Men's Torrentshell 3L Rain Pants - Regular", "Rainwear,Bottoms & One Pieces", None),
+            ("Patagonia", "Women's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
+            ("Patagonia", "Baby Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
+        ]
+        interest = next(i for i in config.interests() if i["id"] == "rain-jacket")
+        entries = [(m["name"], hunt.model_entry(interest, m, sized=False)) for m in interest["models"]]
+        for vendor, title, ptype, expected in cases:
+            item = product(1, title, 200, vendor=vendor, ptype=ptype)
+            taken = [name for name, entry in entries if entry.matches(item)]
+            self.assertEqual(taken, [expected] if expected else [], title)
 
 
 class ReviewedTest(unittest.TestCase):
