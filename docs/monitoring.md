@@ -80,10 +80,12 @@
 
 ```json
 {"name": "Small Planet", "domain": "smallplanetsports.com", "kind": "bigcommerce",
- "sections": ["/clothing/jackets/waterproof-jackets/"], "tags": ["Waterproof Jackets"]}
+ "sections": {"/clothing/jackets/waterproof-jackets/": ["Waterproof Jackets"],
+              "/clothing/tops/fleece-midlayer/": ["Fleece"]}}
 ```
 
-`kind` говорит, как устроены страницы. Если товары проще взять из карты сайта, вместо `sections`
+`kind` говорит, как устроены страницы. Рядом с каждым разделом стоят метки, которые получат все
+товары из него: в названии магазин часто не пишет, что это мужское или что это флис. Если товары проще взять из карты сайта, вместо `sections`
 пишутся `sitemap` и `match`. `"claims": false` означает «не верить старым ценам этого магазина»:
 для тех, у кого зачёркнутая цена стоит почти на всём. Сейчас таких в списке нет. Все поля описаны
 в начале [`deals/storefront.py`](../deals/storefront.py).

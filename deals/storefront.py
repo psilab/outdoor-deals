@@ -3,12 +3,12 @@
 Such a shop is not read whole. Its entry in stores.json says which part to read:
 
     kind      how its pages are built: one of KINDS below
-    sections  paths of the category pages to walk, or
+    sections  {path of a category page to walk: tags given to everything found there}. The tags
+              ("Mens", "Rain Jackets") say what a product's own title may leave out. Or
     sitemap   path of its sitemap, with match: a regex the product addresses must fit,
               for a shop whose category pages are filled in by scripts
     vendor    the maker, for a brand's own shop whose pages do not name it
-    tags      tags given to everything found there ("Mens", "Rain Jackets"): the section
-              says what the product's own title may leave out
+    tags      the same tags for a shop read through its sitemap
 
 Any shop's entry, on Shopify or not, may also say "claims": false. Its "before" prices are then
 not believed: it shows one on nearly everything, so they say nothing about today's price.
@@ -426,12 +426,16 @@ KINDS = dict({kind: _page_by_page for kind in READERS}, macpac=_macpac)
 
 def fetch_store(client, store: dict) -> list:
     """Every product in the part of the shop we follow. Raises FetchError when it cannot be read."""
-    try:
-        records = KINDS[store["kind"]](Shop(client, store))
-    except Unreadable as exc:
-        raise FetchError(str(exc))
-    unique = {record["pid"]: record for record in records}
-    for record in unique.values():
-        record["tags"] += store.get("tags", [])
-        record["vendor"] = record["vendor"] or store.get("vendor", "")
+    unique = {}
+    for path, tags in store.get("sections", {None: store.get("tags", [])}).items():
+        # One section at a time, so that a product carries the tags of the sections it is in.
+        part = Shop(client, dict(store, sections=[path]) if path else store)
+        try:
+            records = KINDS[store["kind"]](part)
+        except Unreadable as exc:
+            raise FetchError(str(exc))
+        for record in {record["pid"]: record for record in records}.values():
+            record["vendor"] = record["vendor"] or store.get("vendor", "")
+            known = unique.setdefault(record["pid"], record)
+            known["tags"] += [tag for tag in tags if tag not in known["tags"]]
     return list(unique.values())

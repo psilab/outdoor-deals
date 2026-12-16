@@ -379,7 +379,7 @@ class StorefrontTest(unittest.TestCase):
                 "Red",
                 '<span class="price-standard">NZ$299.99</span><span class="price-sales">NZ$149.99</span>',
                 ("selectable", "S")),
-        }, sections=["/rain"], tags=["Mens"])
+        }, sections={"/rain": ["Mens"]})
         self.assertEqual(len(found), 1)
         self.assertEqual(self.sizes(found[0]), {
             "Black / M": (299.99, None, True), "Black / L": (299.99, None, False),
@@ -407,7 +407,7 @@ class StorefrontTest(unittest.TestCase):
             "/mens/": '<a href="https://a.example/shop/brand/rab/">Rab</a>'
                       '<a href="https://a.example/shop/rab-downpour/">Rab</a>',
             "/shop/rab-downpour/": jacket,
-        }, sections=["/mens/"])
+        }, sections={"/mens/": []})
         self.assertEqual((found[0]["pid"], found[0]["vendor"]), (7, "Rab"))
         self.assertEqual(self.sizes(found[0]), {
             "X-Small / red": (80, 100, True), "m / red": (100, None, False)})
@@ -425,7 +425,7 @@ class StorefrontTest(unittest.TestCase):
             "/shells/": '<h4 class="card-title"><a href="https://a.example/phantom/">x</a></h4>'
                         '<li class="pagination-item pagination-item--next"><a href="/shells/?page=2">2</a></li>',
             "/shells/?page=2": "", "/phantom/": page,
-        }, sections=["/shells/"])
+        }, sections={"/shells/": []})
         self.assertEqual(self.sizes(found[0]), {"M": (299, 399, True), "L": (299, 399, False)})
         self.assertIn("/shells/?page=2", self.web.asked)
 
@@ -460,7 +460,7 @@ class StorefrontTest(unittest.TestCase):
         found = self.read("living-simply", {
             "/shells.aspx": '<a href="https://a.example/estore/style/ml%201.aspx" title="x">',
             "/estore/style/ml%201.aspx": page,
-        }, sections=["/shells.aspx"])
+        }, sections={"/shells.aspx": []})
         self.assertEqual(found[0]["vendor"], "Marmot")
         self.assertEqual(self.sizes(found[0]), {
             "Black / M": (239.95, 279.95, True), "Black / L": (279.95, None, False)})
@@ -472,7 +472,7 @@ class StorefrontTest(unittest.TestCase):
             "/products/stashlite": linked({
                 "@type": ["Product", "ProductGroup"], "name": "Stashlite", "brand": {"@id": "#us"},
                 "hasVariant": [{"color": "Black", "size": "M", "offers": offer}]}),
-        }, sections=["/rain"], vendor="Bushbuck")
+        }, sections={"/rain": []}, vendor="Bushbuck")
         self.assertEqual(self.sizes(found[0]), {"Black / M": (219.99, None, True)})
         self.assertEqual(found[0]["vendor"], "Bushbuck")
 
@@ -489,18 +489,28 @@ class StorefrontTest(unittest.TestCase):
 
     def test_a_closed_address_is_never_requested(self):
         with self.assertRaises(fetch.FetchError):
-            self.read("macpac", {"/robots.txt": "User-agent: *\nDisallow: /rain", "/rain": ""}, sections=["/rain"])
+            self.read("macpac", {"/robots.txt": "User-agent: *\nDisallow: /rain", "/rain": ""}, sections={"/rain": []})
         self.assertEqual(self.web.asked, ["/robots.txt"])
+
+    def test_a_product_carries_the_tags_of_every_section_it_is_in(self):
+        def item(name):
+            return linked({"@type": "ProductGroup", "name": name, "hasVariant": [
+                {"size": "M", "offers": {"price": "10", "availability": "InStock"}}]})
+        pages = {"/rain": '<a href="/products/1">', "/fleece": '<a href="/products/1"><a href="/products/2">',
+                 "/products/1": item("Both"), "/products/2": item("Fleece")}
+        found = self.read("product-group", pages, sections={"/rain": ["Mens", "Rain"], "/fleece": ["Mens", "Fleece"]})
+        self.assertEqual({r["title"]: r["tags"] for r in found},
+                         {"Both": ["Mens", "Rain", "Fleece"], "Fleece": ["Mens", "Fleece"]})
 
     def test_one_odd_page_is_forgiven_but_a_changed_shop_is_not(self):
         good = linked({"@type": "ProductGroup", "name": "Coat", "hasVariant": [
             {"size": "M", "offers": {"price": "10", "availability": "InStock"}}]})
         pages = {"/rain": "".join('<a href="/products/%d">' % n for n in range(5))}
         pages.update({"/products/%d" % n: good for n in range(4)}, **{"/products/4": "<p>Soon</p>"})
-        self.assertEqual(len(self.read("product-group", pages, sections=["/rain"])), 4)
+        self.assertEqual(len(self.read("product-group", pages, sections={"/rain": []})), 4)
         pages.update({"/products/2": "", "/products/3": ""})
         with self.assertRaises(fetch.FetchError):
-            self.read("product-group", pages, sections=["/rain"])
+            self.read("product-group", pages, sections={"/rain": []})
 
 
 class ShopifyTest(unittest.TestCase):
@@ -553,7 +563,7 @@ class ScanTest(Tracker):
 
     def test_a_refusal_by_shopify_leaves_out_only_its_own_shops(self):
         stores = [{"domain": "a.example"}, {"domain": "b.example"},
-                  {"domain": "c.example", "kind": "macpac", "sections": ["/rain"]}]
+                  {"domain": "c.example", "kind": "macpac", "sections": {"/rain": []}}]
         with mock.patch.object(cli, "log"), \
                 mock.patch.object(shopify, "fetch_store", side_effect=fetch.RateLimited("429")) as asked, \
                 mock.patch.object(storefront, "fetch_store", return_value=[product(1, "Coat", 10, store="c.example")]):
