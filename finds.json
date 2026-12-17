@@ -4,6 +4,7 @@
   "below_others": 33,
   "min_saving": 30,
   "shop_off": {"www.kathmandu.co.nz": 60},
+  "always_on_sale": ["www.getout.nz"],
   "gender": "men",
   "sizes": {
     "clothes": ["M"],

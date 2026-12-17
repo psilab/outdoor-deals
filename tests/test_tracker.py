@@ -1613,6 +1613,12 @@ class Finds(unittest.TestCase):
                          product(2, "Marmot Mens Guides Down Jacket - Black", 300, vendor="Marmot", store="b.example"))
         self.assertEqual((row["shop"], row["rival"]["shop"], row["rival"]["price"]), ("Shop A", "Shop B", 300))
 
+    def test_a_shop_always_on_sale_is_not_a_find_for_being_the_cheapest(self):
+        goods = (product(1, "Guides Down Jacket", 190, 380, vendor="Marmot"),
+                 product(2, "Marmot Guides Down Jacket", 380, vendor="Marmot", store="b.example"))
+        self.assertEqual(len(self.find(*goods)), 1)
+        self.assertEqual(self.find(*goods, always_on_sale=["a.example"]), [])
+
     def test_one_tent_under_two_names_and_two_tents_under_one(self):
         def same(one, other):
             return finds.signature(product(1, one, 1, vendor="Marmot")) == finds.signature(
