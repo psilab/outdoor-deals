@@ -2,7 +2,7 @@
 
 An interest (interests.json) is something the user wants to hear about when it gets cheap:
 
-    id          key for its stored history and for reviewed/<id>.json
+    id          key for its stored history and for passed/<id>.json
     name        heading on the page
     wish        the user's own words, shown under the heading
     gender      "men" | "women" | omitted
@@ -50,6 +50,9 @@ An interest (interests.json) is something the user wants to hear about when it g
                         verdict, check, specs, buyers, gaps
                                     the rest of the reasoning, shown on the page (see page.py)
                         pros, cons  shown only for a model without marks, which say the same
+
+makers.json holds what is known of each maker: warranty, repair in New Zealand, how its things age. It
+informs the mark for ageing and the confidence, and never lifts a rating by itself.
 
 past/<id>.json holds what the models cost before the tracker began, by shop and month, read from the
 Internet Archive by .claude/skills/assess/scripts/past_prices.py.
@@ -129,10 +132,22 @@ def offers(entry: match.Entry, in_stock: list, shop_names: dict) -> list:
             "full": match.full_price(entry, hit),
             "store": hit["store"],
             "sizes": match.sizes_in_stock(hit),
+            "last": match.last_size(hit),
             "weight": hit.get("weight"),
         }
         for hit in per_shop.values()
     ]
+
+
+def gone(entry: match.Entry, any_size: match.Entry, products: list, shop_names: dict, best) -> list:
+    """Where the wanted size was sold off for less than it costs now: [{"shop", "price", "url"}]."""
+    lows = {}
+    for item in products:
+        price = match.sold_price(entry, item) if any_size.matches(item) else None
+        if price and price < best["price"] and price < lows.get(item["store"], {"price": price + 1})["price"]:
+            lows[item["store"]] = {
+                "shop": shop_names.get(item["store"], item["store"]), "price": price, "url": item["url"]}
+    return sorted(lows.values(), key=lambda low: low["price"])
 
 
 def usual_price(series: list):
@@ -152,11 +167,11 @@ def notes_for(interest: dict, model: dict) -> dict:
 def fair_price(best: dict, others: list, usual, discount: int) -> dict:
     """What the model costs in this shop on an ordinary day: {"full", "discount", "price"}.
 
-    The full price is the highest anyone asks or claims for it: a shop in the middle of its sale,
-    or one that has quietly made it the price, does not always name it.
+    The full price is the one the shop names itself. When it names none, it is the highest seen
+    here or in the other shops: a shop does not always admit that it is in the middle of a sale.
     """
-    full = max([best["price"], best["was"] or 0, best["full"] or 0, usual or 0]
-               + [value for other in others for value in (other["price"], other["was"] or 0)])
+    full = best["was"] or best["full"] or max(
+        [best["price"], usual or 0] + [value for other in others for value in (other["price"], other["was"] or 0)])
     return {"full": full, "discount": discount, "price": round(full * (1 - discount / 100), 2)}
 
 
@@ -197,6 +212,15 @@ def past_prices(interest: dict, model: dict):
             if low is None or (price, low["month"]) < (low["price"], month):
                 low = {"price": price, "month": month, "shop": shop, "url": entry["url"]}
     return {"low": low, "months": months} if low else None
+
+
+def maker_of(interest: dict, model: dict) -> dict:
+    """What is known of the maker, whose name the model's begins with."""
+    known = interest.get("makers") or {}
+    for name in sorted(known, key=len, reverse=True):
+        if model["name"].lower().startswith(name.lower()):
+            return dict(known[name], name=name)
+    return {}
 
 
 def at_good_price(row: dict) -> bool:
@@ -246,7 +270,26 @@ def _stated_weight(listings: list):
     return int(statistics.median(weights)) if weights else None
 
 
-def unreviewed(interest: dict, in_stock: list, shop_names: dict, reviewed: set, claimed=None) -> list:
+def returned(interest: dict, in_stock: list, shop_names: dict) -> list:
+    """Models passed over as too dear that are now cheap enough, in a wanted size."""
+    limits = {name: said for name, said in (interest.get("passed") or {}).items() if isinstance(said, dict)}
+    if not limits:
+        return []
+    sized = match.Entry({"name": "%s/back" % interest["id"], "gender": interest.get("gender"),
+                         "sizes": interest.get("sizes")})
+    best = {}
+    for item in in_stock:
+        said = limits.get(names.key(item))
+        price = sized.price_for(item) if said else None
+        if price and price[0] <= said["under"] and price[0] < best.get(names.key(item), {"price": 1e9})["price"]:
+            best[names.key(item)] = {
+                "key": "%s/%s" % (interest["id"], names.key(item)), "title": item["title"], "price": price[0],
+                "was": price[1], "shop": shop_names.get(item["store"], item["store"]), "url": item["url"],
+                "why": said["why"], "under": said["under"], "last": match.last_size(item)}
+    return sorted(best.values(), key=lambda item: item["price"] / item["under"])
+
+
+def unreviewed(interest: dict, in_stock: list, shop_names: dict, claimed=None) -> list:
     """Products that look like the interest, are on no model's list and were never judged.
 
     A model passed over with a reason stays so in every colour and shop.
@@ -275,7 +318,6 @@ def unreviewed(interest: dict, in_stock: list, shop_names: dict, reviewed: set, 
         }
         for p in in_stock
         if (p["store"], p["pid"]) not in claimed
-        and (p["store"], p["pid"]) not in reviewed
         and candidates.matches(p)
         and not (passed and names.key(p) in passed)
     ]
@@ -284,7 +326,7 @@ def unreviewed(interest: dict, in_stock: list, shop_names: dict, reviewed: set, 
 
 
 def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
-           reviewed: set, known_specs: dict, discounts=None) -> dict:
+           known_specs: dict, discounts=None) -> dict:
     """Today's picture for one interest. Also records each model's best price for the day."""
     in_stock = [p for p in everything if p["available"]]
     claimed, specs = set(), {}
@@ -352,10 +394,12 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
                 # Shops that sell the model, only not in the wanted size.
                 "unsized": [o for o in offers(any_size, listed, shop_names)
                             if o["shop"] not in {f["shop"] for f in found}],
+                "gone": gone(entry, any_size, everything, shop_names, best),
                 "series": series,
                 "usual": usual,
                 "fair": fair,
                 "past": past_prices(interest, model),
+                "maker": maker_of(interest, model),
                 "deal": (
                     judge(best, found[1:], usual, usual_days, notes.get("good_price"), fair["price"])
                     if (notes.get("rating") or WORTH_RATING) >= WORTH_RATING else None
@@ -387,6 +431,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         "models": models,
         "no_size": no_size,
         "absent": absent,
-        "unreviewed": unreviewed(interest, in_stock, shop_names, reviewed, claimed),
+        "back": returned(interest, in_stock, shop_names),
+        "unreviewed": unreviewed(interest, in_stock, shop_names, claimed),
         "specs": specs,
     }

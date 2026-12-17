@@ -1,0 +1,358 @@
+{
+ "Patagonia": {
+  "warranty": "Без ограничения срока: ремонт, замена или возврат через магазин или саму Patagonia. Износ чинят за деньги.",
+  "repair": "Есть, заявка через сайт Patagonia NZ.",
+  "record": "Расслоившуюся Torrentshell однажды признали неремонтопригодной и дали скидку 30% на новую. За отклеившийся шов после десяти лет носки в другой раз заменили полностью.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://help.patagonia.com.au/hc/en-au/articles/360034136411-What-is-your-Ironclad-Guarantee"
+   },
+   {
+    "source": "ремонт в NZ",
+    "url": "https://help.patagonia.co.nz/hc/en-au/categories/4409820751513-Repairs"
+   },
+   {
+    "source": "iFixit",
+    "url": "https://ts.ifixit.com/Answers/View/630620/My+Patagonia+Rain+Jacket+lining+material+is+delaminating+from+shell."
+   },
+   {
+    "source": "Mountain Project",
+    "url": "https://www.mountainproject.com/forum/message/118346259"
+   }
+  ]
+ },
+ "Kathmandu": {
+  "warranty": "Срок для курток не указан: магазин ссылается на закон о защите прав потребителей.",
+  "repair": "Есть, через любой магазин Kathmandu, обычно 10 рабочих дней, может быть платным.",
+  "record": "Независимых сведений мало. На Trustpilot есть жалоба на куртку Amphi, промокшую за 20 минут, и на отказ заменить ношеные штаны.",
+  "sources": [
+   {
+    "source": "возврат и брак",
+    "url": "https://help.kathmandu.co.nz/support/solutions/articles/51000056241"
+   },
+   {
+    "source": "ремонт",
+    "url": "https://help.kathmandu.co.nz/support/solutions/articles/51000056257-repairs"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://ca.trustpilot.com/review/www.kathmandu.com.au?page=4"
+   }
+  ]
+ },
+ "Macpac": {
+  "warranty": "Без фиксированного срока, на сколько вещи положено служить. Расслоение — только если виноват материал.",
+  "repair": "Есть своя мастерская, вне гарантии за деньги.",
+  "record": "В 2012 году партия курток Hollyford расслоилась из-за клея, их меняли. Общая оценка на ProductReview низкая, 2,2 из 5: спорят в основном о гарантии.",
+  "sources": [
+   {
+    "source": "гарантия и ремонт",
+    "url": "https://www.macpac.co.nz/warranty-repairs.html"
+   },
+   {
+    "source": "форум Bushwalk",
+    "url": "https://maps.bushwalk.com/forum/viewtopic.php?p=149925"
+   },
+   {
+    "source": "ProductReview",
+    "url": "https://www.productreview.com.au/listings/macpac"
+   }
+  ]
+ },
+ "Marmot": {
+  "warranty": "На срок службы вещи, только первому покупателю. Marmot NZ предупреждает: потерю водостойкости мембраны может счесть износом.",
+  "repair": "Платный, мастерская Twin Needle.",
+  "record": "У лёгких курток расслоения описаны не раз (2013, 2016), гарантию чаще признавали, но ждать приходилось месяцами. В новых отзывах на Trustpilot много отказов.",
+  "sources": [
+   {
+    "source": "гарантия и ремонт в NZ",
+    "url": "https://marmot.co.nz/pages/warranty-and-repair"
+   },
+   {
+    "source": "Backpacking Light, 2013",
+    "url": "https://backpackinglight.com/forums/topic/75834"
+   },
+   {
+    "source": "Backpacking Light, 2016",
+    "url": "https://backpackinglight.com/forums/topic/marmot-precip-dud-or-singular-bad-experience/"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://es.trustpilot.com/review/www.marmot.com"
+   }
+  ]
+ },
+ "Peak XV": {
+  "warranty": "От 12 месяцев на брак, через Dwights. О расслоении не сказано.",
+  "repair": "Dwights чинит заводской брак, остальное может быть платным.",
+  "record": "Независимых сведений нет. В отзывах на сайте магазина другие модели в основном хвалят, но Hard Rain промокла за два часа ливня.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://dwights.co.nz/pages/warranty"
+   },
+   {
+    "source": "отзывы о Hard Rain",
+    "url": "https://dwights.co.nz/products/womens-peak-xv-hard-rain-jacket"
+   }
+  ]
+ },
+ "The North Face": {
+  "warranty": "На срок службы вещи, первому покупателю, кроме износа и старения материалов.",
+  "repair": "Платный, советуют Twin Needle в Крайстчерче.",
+  "record": "Сведений мало, и они старые: в 2013 году куртка HyVent расслоилась через четыре года, замену сразу не дали.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://thenorthface.co.nz/Warranty_Policy.html"
+   },
+   {
+    "source": "ремонт",
+    "url": "https://thenorthface.co.nz/Repair_Guidelines.html"
+   },
+   {
+    "source": "форум Bushwalk",
+    "url": "https://maps.bushwalk.com/forum/viewtopic.php?p=182781"
+   }
+  ]
+ },
+ "Outdoor Research": {
+  "warranty": "На срок службы вещи, но за пределами США действуют условия дистрибьютора. В Новой Зеландии это Bivouac.",
+  "repair": "Марка не чинит.",
+  "record": "Куртку Helium II старше трёх лет менять отказались и дали купон на 30%. Другую, расслоившуюся после трёх лет, заменили за две недели.",
+  "sources": [
+   {
+    "source": "гарантия за рубежом",
+    "url": "https://www.outdoorresearch.com/pages/international-consumers"
+   },
+   {
+    "source": "Mountain Project",
+    "url": "https://www.mountainproject.com/forum/message/115461546"
+   },
+   {
+    "source": "Backpacking Light",
+    "url": "https://backpackinglight.com/forums/topic/75834"
+   }
+  ]
+ },
+ "Montane": {
+  "warranty": "На срок службы, ориентир 5–10 лет для дождевиков. Расслоение прямо названо гарантийным случаем, но не от износа и плохого ухода.",
+  "repair": "В Новой Зеландии не нашёл, заявки принимает Further Faster.",
+  "record": "Одному владельцу отказали, когда куртка расслоилась, провисев два года в шкафу: мало стирал. Другому в 2016 году тоже отказали из-за ухода.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://montane.com/pages/guaranteed-for-life-terms-conditions"
+   },
+   {
+    "source": "Backpacking Light",
+    "url": "https://backpackinglight.com/forums/topic/why-you-should-spend-a-few-ounces-of-pack-weight-on-rainwear-ventilation-features/page/3/"
+   },
+   {
+    "source": "UKHillwalking",
+    "url": "https://www.ukhillwalking.com/forums/gear/new_jacket_recommendations_old_jacket_problems-636966"
+   }
+  ]
+ },
+ "Rab": {
+  "warranty": "На «срок службы» без числа лет, первому покупателю, через магазин.",
+  "repair": "В 2023 году в Крайстчерче работал сервис Rab, он чинит и стирает вещи любого возраста. Работает ли сейчас, спросите в магазине.",
+  "record": "В Британии отказались чинить молнию старой куртки, а починенная по гарантии молния другой сломалась снова. На Trustpilot 3,4 из 5.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://rab.equipment/uk/rab-promise"
+   },
+   {
+    "source": "сервис в Крайстчерче",
+    "url": "https://www.wildernessmag.co.nz/get-more-out-of-your-gear/"
+   },
+   {
+    "source": "Singletrack World",
+    "url": "https://singletrackworld.com/forum/off-topic/rab-jacket-whats-the-point-in-offering-a-lifetime-guarantee/"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://nz.trustpilot.com/review/rab.equipment"
+   }
+  ]
+ },
+ "Salomon": {
+  "warranty": "2 года на одежду, первому покупателю, через магазин.",
+  "repair": "В Новой Зеландии не нашёл.",
+  "record": "Покупатель REI пишет, что у прежней Bonatti внутреннее покрытие осыпалось примерно за год, причём на двух куртках.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://salomon.co.nz/pages/warranty"
+   },
+   {
+    "source": "отзыв на REI",
+    "url": "https://www.rei.com/product/232493/salomon-bonatti-waterproof-jacket-mens?redirect-pup=false"
+   }
+  ]
+ },
+ "Helly Hansen": {
+  "warranty": "2 года на одежду, первому владельцу, через магазин.",
+  "repair": "Кроме гарантийного не нашёл.",
+  "record": "Отзывы разные: одному отказали, хотя куртка текла с начала, других хвалят за быструю замену. На Trustpilot 3,9 из 5.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://www.hellyhansen.co.nz/pages/support-page"
+   },
+   {
+    "source": "Singletrack World",
+    "url": "https://singletrackworld.com/forum/off-topic/rab-jacket-whats-the-point-in-offering-a-lifetime-guarantee/"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://ca.trustpilot.com/review/www.hellyhansen.com"
+   }
+  ]
+ },
+ "Picture": {
+  "warranty": "2 года на брак. Потом марка бесплатно чинит швы и молнии, но не мембрану. Действует ли это в Новой Зеландии, спросите в магазине.",
+  "repair": "Через партнёрские мастерские; есть ли они здесь, не знаю.",
+  "record": "Сведений мало. Одному владельцу бесплатно починили молнию после трёх лет активной носки.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://www.picture-organic-clothing.com/en-CA/pages/lifetimeguaranteepicture"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://www.trustpilot.com/review/www.picture-organic-clothing.com"
+   }
+  ]
+ },
+ "Mac in a Sac": {
+  "warranty": "2 года на брак, с бесплатной заменой.",
+  "repair": "Не нашёл.",
+  "record": "Один владелец пишет, что мембрана рассыпается после десяти лет, до этого служила сносно.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://macinasac.co.nz/pages/warranty-information"
+   },
+   {
+    "source": "Splodz Blogz",
+    "url": "https://splodzblogz.co.uk/2024/02/25/mac-in-a-sac-waterproofs/"
+   }
+  ]
+ },
+ "OMM": {
+  "warranty": "Только по закону, через магазин.",
+  "repair": "Мастерской здесь не нашёл, марка продаёт заплатки.",
+  "record": "О флисе сведений нет. Куртка Kamleika у обозревателя TGO истончилась лет за пять, у новой через несколько месяцев обтрепались манжеты.",
+  "sources": [
+   {
+    "source": "условия (на немецком)",
+    "url": "https://theomm.com/de/returns/"
+   },
+   {
+    "source": "The Great Outdoors",
+    "url": "https://www.thegreatoutdoorsmag.com/review/omm-kamleika-jacket-review/"
+   }
+  ]
+ },
+ "Mountain Equipment": {
+  "warranty": "«Разумный срок службы», у марки это 3–5 лет. Только брак и первый покупатель, через магазин.",
+  "repair": "В Новой Зеландии не нашёл.",
+  "record": "На Trustpilot 2,7 из 5: есть и удачные ремонты, и отказ без чека. Switchback пишет, что их Lumiko дырявилась.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://www.mountain-equipment.com/pages/our-guarantee"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://ca.trustpilot.com/review/mountain-equipment.co.uk"
+   },
+   {
+    "source": "Switchback",
+    "url": "https://www.switchbacktravel.com/clothing/best-midlayers"
+   }
+  ]
+ },
+ "Arc'teryx": {
+  "warranty": "На срок службы вещи: ремонт или замена. Разрывы в носке не покрывает.",
+  "repair": "Есть, заявка через сайт Arc'teryx NZ; износ чинят за разумную плату.",
+  "record": "На форуме 2020 года около десяти владельцев получили ремонт или замену, в том числе за расслоение, другим отказали.",
+  "sources": [
+   {
+    "source": "сервис в NZ",
+    "url": "https://arcteryx.co.nz/pages/product-service"
+   },
+   {
+    "source": "Mountain Project",
+    "url": "https://www.mountainproject.com/forum/message/118663460"
+   }
+  ]
+ },
+ "Norrøna": {
+  "warranty": "5 лет на брак, 7 для участников клуба марки. Износ не входит.",
+  "repair": "Есть, через Outside Sports.",
+  "record": "Отзывы разные: за дырки в новой куртке предложили платную заплатку, другому бесплатно починили швы и протечку. На Trustpilot 2,2 из 5.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://intercom.help/norrona/en/articles/3971227-register-claim-repair"
+   },
+   {
+    "source": "Outside Sports",
+    "url": "https://www.outsidesports.co.nz/pages/norrona-brand-commitment"
+   },
+   {
+    "source": "Trustpilot",
+    "url": "https://ca.trustpilot.com/review/www.norrona.com"
+   }
+  ]
+ },
+ "Farpointe": {
+  "warranty": "Гарантии на сайте марки не нашёл, остаётся закон о защите прав потребителей и магазин.",
+  "repair": "Не нашёл.",
+  "record": "Один владелец зацепил кофту за первую же неделю. У другого она прошла всю Via Alpina: зацепки есть, износа от рюкзака нет.",
+  "sources": [
+   {
+    "source": "условия",
+    "url": "https://farpointeog.com/pages/faq"
+   },
+   {
+    "source": "Backpacking Light",
+    "url": "https://backpackinglight.com/forums/topic/farpointe-alpha-cruiser-90-gsm-disappointingly-fragile/"
+   },
+   {
+    "source": "Road Trail Run",
+    "url": "https://www.roadtrailrun.com/2023/10/farpointe-outdoor-gear-and-vado.html"
+   }
+  ]
+ },
+ "SkyGoat": {
+  "warranty": "В условиях марки не указана.",
+  "repair": "Марка чинит износ по договорённости, но она в США.",
+  "record": "Сведений о многолетней носке не нашёл.",
+  "sources": [
+   {
+    "source": "условия",
+    "url": "https://skygoatusa.com/policies/refund-policy"
+   }
+  ]
+ },
+ "Zpacks": {
+  "warranty": "2 года на брак, пересылка за счёт покупателя.",
+  "repair": "Только в США.",
+  "record": "О флисе после года носки данных нет. Дождевик Challenger у одного владельца расслоился за четыре года, ему предложили скидку $50.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://www.zpacks.com/blogs/general-info/warranty-returns-exchanges"
+   },
+   {
+    "source": "Backpacking Light",
+    "url": "https://backpackinglight.com/forums/topic/zpacks-challenger-jacket-issues-warranty/"
+   }
+  ]
+ }
+}

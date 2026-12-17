@@ -383,8 +383,24 @@ def _past(row: dict) -> str:
         money(low["price"]), "%s.%s" % tuple(reversed(low["month"].split("-"))), esc(low["shop"]))
     if good:
         reached = sum(1 for price in months.values() if price <= good)
-        said += ". Хорошая цена или ниже — в %d из %d проверенных месяцев" % (reached, len(months))
+        if reached:
+            said += ". До хорошей цены доходила: месяцев — %d из %d с данными" % (reached, len(months))
+        else:
+            said += ". До хорошей цены за это время не доходила (месяцев с данными: %d)" % len(months)
     return '<p class="meta">%s</p>' % said
+
+
+def _maker(maker: dict) -> str:
+    """What stands behind the brand: what can be checked, not its fame."""
+    rows = "".join(
+        '<tr><th scope="row">%s</th><td>%s</td></tr>' % (label, esc(maker[key]))
+        for key, label in (("warranty", "Гарантия"), ("repair", "Ремонт"), ("record", "Как служат вещи"))
+        if maker.get(key))
+    if not rows:
+        return ""
+    links = _links(maker.get("sources"))
+    return '<div class="analysis"><h4>Марка: %s</h4><table class="marks"><tbody>%s</tbody></table>%s</div>' % (
+        esc(maker["name"]), rows, '<p class="src">Источники: %s.</p>' % links if links else "")
 
 
 def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
@@ -397,7 +413,7 @@ def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
             " buy" if hunt.worth_now(row) else "", esc(deal_text(row["deal"]))))
     out.append("<h4>Где купить</h4>")
     out.append('<p class="meta">%s</p>' % " · ".join(
-        part for part in (_shop(best, today), _was(row), esc(size_text(best["sizes"]))) if part))
+        part for part in (_shop(best, today), _was(row), esc(size_text(best["sizes"], best["last"]))) if part))
     if row["others"]:
         out.append('<p class="meta">Ещё: %s</p>' % " · ".join(
             '<a href="%s" target="_blank" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(shop_text(o)), money(o["price"]))
@@ -413,13 +429,18 @@ def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
                 for o in row["unsized"]
             ),
         ))
+    if row["gone"]:
+        out.append('<p class="meta">Уже распродано%s: %s</p>' % (
+            " в " + esc(" и ".join(wanted)) if wanted else "",
+            " · ".join('<a href="%s" target="_blank" rel="noopener">%s %s</a>' % (
+                _link(o["url"]), esc(o["shop"]), money(o["price"])) for o in row["gone"])))
     out.append(_history(row["series"]))
     out.append(_fair(row))
     out.append(_past(row))
     out.append(_specs(row["notes"]))
     why = '<p class="why">%s</p>' % esc(row["why"]) if row["why"] else ""
-    return '<div class="opened"><div class="facts">%s</div><div>%s%s</div></div>' % (
-        "".join(out), why, _analysis(row["notes"], aspects))
+    return '<div class="opened"><div class="facts">%s</div><div>%s%s%s</div></div>' % (
+        "".join(out), why, _analysis(row["notes"], aspects), _maker(row["maker"]))
 
 
 def _goal(row: dict) -> str:
@@ -567,6 +588,7 @@ def _section(section: dict, today: str) -> str:
         if line:
             out.append('<p class="sub">%s</p>' % esc(line))
     out.append(_brief(section))
+    out.append(_back(section))
     out.append(_table(section, today))
     if section["absent"]:
         out.append('<p class="quiet">Сейчас нигде нет: %s.</p>' % esc(", ".join(section["absent"])))
@@ -578,6 +600,18 @@ def _section(section: dict, today: str) -> str:
         out.append('<div class="tabs">%s</div>' % tabs)
     out.append("</section>")
     return "".join(out)
+
+
+def _back(section: dict) -> str:
+    """Models once passed over as too dear, now under the price set for them."""
+    if not section["back"]:
+        return ""
+    return '<div class="back"><h3>Подешевело из отсеянного</h3><ul>%s</ul></div>' % "".join(
+        '<li><a href="%s" target="_blank" rel="noopener">%s</a> — <b>%s</b>%s в %s%s. <span>%s; порог %s</span></li>' % (
+            _link(item["url"]), esc(item["title"]), money(item["price"]),
+            " <s>%s</s>" % money(item["was"]) if item["was"] else "", esc(item["shop"]),
+            ", последний размер" if item["last"] else "", esc(item["why"]), money(item["under"]))
+        for item in section["back"])
 
 
 def _teaser(section: dict) -> str:
@@ -594,10 +628,11 @@ def _teaser(section: dict) -> str:
         for row in rows
     )
     return (
-        '<section class="teaser"><h2><a href="%s">%s</a></h2>%s%s<p class="all"><a href="%s">%s</a></p></section>' % (
+        '<section class="teaser"><h2><a href="%s">%s</a></h2>%s%s%s<p class="all"><a href="%s">%s</a></p></section>' % (
             link, esc(section["name"]),
             '<p class="sub">%s</p>' % esc(section["wish"]) if section["wish"] else "",
             "<ol>%s</ol>" % items if items else '<p class="empty">По хорошей цене сегодня ничего нет.</p>',
+            _back(section),
             link, "Вся таблица: %d %s" % (
                 len(section["models"]), plural(len(section["models"]), "модель", "модели", "моделей")))
     )
@@ -739,6 +774,12 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; }
 .brief li { display: grid; grid-template-columns: 170px minmax(0, 1fr); padding: 3px 0; }
 .brief li > :first-child { color: var(--ink-2); }
 .brief a { font-weight: 650; }
+
+.back { margin-top: 18px; padding: 12px 16px; border-radius: 10px; background: var(--surface); font-size: 14px; }
+.back h3 { font-size: 14px; font-weight: 650; margin: 0 0 4px; }
+.back ul { list-style: none; margin: 0; padding: 0; }
+.back li { padding: 3px 0; }
+.back span, .back s { color: var(--ink-2); }
 
 .table { margin-top: 22px; }
 .table ol { list-style: none; margin: 0; padding: 0; }

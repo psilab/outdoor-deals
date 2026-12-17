@@ -14,6 +14,8 @@ A filter is a dict:
                only some products, and the ones without it are kept.
     kids       true to keep children's products (dropped by default)
 
+    about      true to let any look into the shop's description too: titles seldom name the fabric
+
 any is matched against "title | product type | tags", or without the tags when "tags" is
 false. all, none and the children's check never look at tags: a shop tags a jacket with its
 colour ("navy"), its range ("jackets & pants") and whatever else, so a tag may bring a
@@ -105,6 +107,7 @@ class Entry:
         self.max_weight = spec.get("max_weight")
         self.kids = bool(spec.get("kids", False))
         self.tags = bool(spec.get("tags", True))
+        self.about = bool(spec.get("about", False))
 
     def _wrong_gender(self, title: str, rest: str) -> bool:
         if self.gender not in ("men", "women"):
@@ -149,6 +152,8 @@ class Entry:
             return False
         rest = _clean("%s | %s" % (product["ptype"], " | ".join(product["tags"])))
         text = "%s | %s" % (title, rest) if self.tags else named
+        if self.about:
+            text += " | " + _clean(product.get("about") or "")
 
         if not all(rx.search(named) for rx in self.all):
             return False
@@ -189,6 +194,16 @@ def full_price(entry: Entry, product: dict):
     return min(fitting, key=lambda v: v["p"]).get("full") if fitting else None
 
 
+def sold_price(entry: Entry, product: dict):
+    """The least a sold-out variant that fits was going for, if marked down, or None.
+
+    Shops keep the price of what is gone: it tells how low the last pieces went.
+    """
+    prices = [v["p"] for v in product["variants"]
+              if not v["a"] and v["c"] and entry._variant_fits(dict(v, a=True))]
+    return min(prices) if prices else None
+
+
 def sizes_in_stock(product: dict) -> list:
     """Clothing sizes that can be bought now, smallest first, spelled one way ("M", "XL")."""
     found = set()
@@ -201,6 +216,12 @@ def sizes_in_stock(product: dict) -> list:
                 found.add(label)
                 break
     return sorted(found, key=_SIZE_ORDER.index)
+
+
+def last_size(product: dict) -> bool:
+    """Is one size all that is left of several?"""
+    every = sizes_in_stock(dict(product, variants=[dict(v, a=True) for v in product["variants"]]))
+    return len(every) > 2 and len(sizes_in_stock(product)) == 1
 
 
 def find(entry: Entry, products: list) -> list:

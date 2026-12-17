@@ -22,7 +22,7 @@ MAIL_ROWS = 20
 CONFIDENCE = {3: "высокая", 2: "средняя", 1: "низкая"}
 
 
-def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dict:
+def build(conn, interests: list, stores: list, today: str) -> dict:
     """Today's report. Also records each model's best price for the day."""
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
@@ -49,8 +49,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
     sections, specs, holding = [], {}, {}
 
     for interest in interests:
-        seen = (reviewed or {}).get(interest["id"], set())
-        section = hunt.survey(conn, interest, everything, names, today, seen, known_specs, discounts)
+        section = hunt.survey(conn, interest, everything, names, today, known_specs, discounts)
         specs.update(section.pop("specs"))
         # The first message about an interest shows the whole shortlist, not only the deals.
         # So does the first one after its analysis is written or redone.
@@ -63,6 +62,10 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
                 row["news"] = hunt.is_news(row["best"]["price"], before, today)
                 price = row["best"]["price"] if row["news"] else before["price"]
                 holding[row["key"]] = {"price": price, "day": today}
+        for item in section["back"]:
+            before = announced.get(item["key"])
+            item["news"] = hunt.is_news(item["price"], before, today)
+            holding[item["key"]] = {"price": item["price"] if item["news"] else before["price"], "day": today}
         sections.append(section)
 
     # A deal that stopped holding stays on record, so a day out of stock does not make it
@@ -91,7 +94,7 @@ def build(conn, interests: list, stores: list, today: str, reviewed=None) -> dic
         "read_at": sorted(times.values()),
         "first_day": db.first_day(conn),
         "interests": sections,
-        "news": any(s["starter"] or any(row["news"] for row in s["models"]) for s in sections),
+        "news": any(s["starter"] or any(row["news"] for row in s["models"] + s["back"]) for s in sections),
         "shop_names": sorted(names.values(), key=str.lower),
         "products": sum(1 for p in everything if p["available"]),
         "stale": stale,
@@ -155,7 +158,9 @@ def weight_text(row: dict) -> str:
     return grams(row["weight"]) if row["weight_stated"] else "≈" + grams(row["weight"])
 
 
-def size_text(sizes: list) -> str:
+def size_text(sizes: list, last: bool = False) -> str:
+    if last:
+        return "последний размер: " + sizes[0]
     return "размер " + ", ".join(sizes) if sizes else ""
 
 
@@ -211,6 +216,9 @@ def render_text(report: dict) -> str:
                 % (money(best["price"]), rating_text(row["rating"]), row["name"], shop_text(best),
                    others, mark)
             )
+        for item in section["back"]:
+            lines.append("  %6s  подешевело: %s [%s], порог %s" % (
+                money(item["price"]), item["title"], item["shop"], money(item["under"])))
         for item in section["no_size"]:
             lines.append(
                 "       -  %s: нет нужного размера (%s в %s, есть %s)"
@@ -269,7 +277,7 @@ def _fresh(rows: list) -> list:
     out = []
     for row in rows:
         best = row["best"]
-        facts = ", ".join(part for part in (weight_text(row), size_text(best["sizes"])) if part)
+        facts = ", ".join(part for part in (weight_text(row), size_text(best["sizes"], best["last"])) if part)
         out.append(
             "- **[%s](%s) — %s** в %s%s  "
             % (_cell(row["name"]), best["url"], money(best["price"]), _cell(shop_text(best)),
@@ -327,6 +335,13 @@ def render_markdown(report: dict, report_url: str = "") -> str:
                 "",
             ]
             out += advice + _fresh(fresh) + page
+        back = [item for item in section["back"] if item["news"]]
+        if back:
+            out += ["### %s: подешевело то, что не взяли из-за цены" % _cell(section["name"]), ""]
+            out += ["- **[%s](%s) — %s** в %s%s. Порог был %s. %s" % (
+                _cell(item["title"]), item["url"], money(item["price"]), _cell(item["shop"]),
+                ", последний размер" if item["last"] else "", money(item["under"]), _cell(item["why"]))
+                for item in back] + [""]
     waiting = sum(len(section["unreviewed"]) for section in report["interests"])
     if waiting:
         out += [

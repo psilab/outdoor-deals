@@ -42,5 +42,15 @@
    "url": "https://www.outsidesports.co.nz/products/the-north-face-mens-summit-futurefleece-full-zip-hoodie",
    "prices": {"2025-02": 299.99, "2025-07": 299.99}
   }
+ },
+ "Arc'teryx Delta Jacket": {
+  "Arc'teryx NZ": {
+   "url": "https://arcteryx.co.nz/products/delta-jacket-mens-x00000916501",
+   "prices": {"2025-03": 360.0}
+  },
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/arcteryx-nz-delta-jacket-mens-01",
+   "prices": {"2025-05": 306.0, "2026-01": 360.0}
+  }
  }
 }

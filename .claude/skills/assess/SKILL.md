@@ -54,6 +54,9 @@ the first two lists missed whole ranges. Follow "Как искать, чтобы
    `python3 -m deals why "<model>"` about each. "NOT REVIEWED" or silence means the list is not finished.
 4. Look for good models no shop on the list sells; they go to `outside` with the reason.
 
+Before showing anything, ask `why` about every finalist: some were judged already, in `outside` or under
+another name. Twice in one list that was missed, and the user was offered jackets long rejected.
+
 Show the user the list as a table (model, weight, lowest price in their size, why it is in) and, in a
 line each, what was left out and why. Say how many models would be researched and with how many
 agents. **Wait for their yes**: research is the expensive part, and a wrong shortlist wastes it all.

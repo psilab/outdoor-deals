@@ -22,8 +22,9 @@ no model and no API key. The judgment is done in a chat session and committed:
 - the shortlist of models for each interest (`interests.json`);
 - the analysis of every shortlisted model (`analysis/<interest>.json`);
 - what the models cost in earlier years (`past/<interest>.json`);
-- the models judged and left out, each with the reason (`passed/<interest>.json`; `reviewed/` holds the
-  listings judged before reasons were kept).
+- what stands behind each maker's name: warranty, repair here, record (`makers.json`); it never lifts a
+  rating by itself;
+- the models judged and left out, each with the reason (`passed/<interest>.json`).
 
 A model never enters a shortlist without an analysis entry. The tests check only the other
 direction (every analysis belongs to a shortlisted model), so this one is on the maintainer.
@@ -41,6 +42,9 @@ direction (every analysis belongs to a shortlisted model), so this one is on the
    read the run's report in its log and look at the live page.
 
 ## Finding what is sold
+
+The best prices are on last pieces: ends of lines in one size, gone in days. The archive does not see them;
+the prices shops keep on sold-out sizes do.
 
 The user found a jacket we had missed, and they were right that more was missing. A shortlist starts from
 the full list of what the shops sell, read to the end, not from a search by words or on the web. "How to

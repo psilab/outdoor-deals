@@ -36,29 +36,30 @@ def interests() -> list:
     """Interests, each with its analysis (analysis/<id>.json) and what its models cost in earlier
     years (past/<id>.json) attached when there are any."""
     found = _load("interests.json", [])
+    known = makers()
     for interest in found:
+        interest["makers"] = known
         interest["analysis"] = _load("analysis/%s.json" % interest["id"], None)
         interest["passed"] = passed(interest["id"])
         interest["past"] = _load("past/%s.json" % interest["id"], {})
     return found
 
 
+def makers() -> dict:
+    """{maker: {"warranty", "repair", "record", "sources"}}: what stands behind a brand's name here."""
+    return _load("makers.json", {})
+
+
 def past_path(interest_id: str) -> Path:
     return ROOT / "past" / ("%s.json" % interest_id)
 
 
-def reviewed() -> dict:
-    """{interest id: {(shop domain, product id)}}: products left off the shortlist before reasons were
-    kept by model (passed/). Nothing is added here any more."""
-    result = {}
-    for interest in interests():
-        data = _load("reviewed/%s.json" % interest["id"], {})
-        result[interest["id"]] = {(domain, pid) for domain, pids in data.items() for pid in pids}
-    return result
-
-
 def passed(interest_id: str) -> dict:
-    """{model key: why it was not taken} (see models.key)."""
+    """{model key: why it was not taken} (see models.key).
+
+    The reason is a text, or {"why", "under"} for a model that is only too dear: it comes back when
+    the wanted size costs no more than that.
+    """
     return _load("passed/%s.json" % interest_id, {})
 
 

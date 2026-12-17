@@ -140,8 +140,8 @@ class Tracker(unittest.TestCase):
     def scan(self, on, *items, store="a.example"):
         return db.save_scan(self.conn, store, list(items), on)
 
-    def report(self, on, interests=(JACKETS,), reviewed=None):
-        return digest.build(self.conn, list(interests), STORES, on, reviewed)
+    def report(self, on, interests=(JACKETS,)):
+        return digest.build(self.conn, list(interests), STORES, on)
 
     def sent(self, on, **kwargs):
         """The day's report, counted as sent."""
@@ -831,7 +831,7 @@ class DigestTest(Tracker):
         self.assertIn(
             'Минимум по архиву с 2024 года: <a href="https://web.archive.org/web/202506/https://b.example/storm" '
             'target="_blank" rel="noopener">$180</a>, 06.2025, Shop B. '
-            "Хорошая цена или ниже — в 2 из 3 проверенных месяцев", html)
+            "До хорошей цены доходила: месяцев — 2 из 3 с данными", html)
 
     def test_models_without_the_size_or_without_stock_are_listed_apart(self):
         self.scan(day(1), product(1, "Storm Jacket", 250, sizes=("S", "XX Large")))
@@ -850,16 +850,32 @@ class DigestTest(Tracker):
         waiting = self.report(day(1), interests=(judged,))["interests"][0]["unreviewed"]
         self.assertEqual([item["title"] for item in waiting], ["Squall Rain Jacket"])
 
+    def test_a_model_only_too_dear_comes_back_at_its_price_in_the_wanted_size(self):
+        name = models.key(product(1, "Gale Rain Jacket", 99))
+        judged = dict(JACKETS, passed={name: {"why": "хорошая, но дорогая", "under": 200}})
+        self.scan(day(1), product(1, "Gale Rain Jacket - Black", 450), product(2, "Gale Rain Jacket - Red", 150, sizes=("S",)))
+        quiet = self.sent(day(1), interests=(judged,))["interests"][0]
+        self.assertEqual((quiet["back"], quiet["unreviewed"]), ([], []))
+        last = product(3, "Gale Rain Jacket - Blue", 190, "450", sizes=("S", "M", "L"))
+        for variant in last["variants"]:
+            variant["a"] = "M" in variant["t"]
+        self.scan(day(2), last)
+        report = self.sent(day(2), interests=(judged,))
+        self.assertEqual([(i["price"], i["last"], i["news"]) for i in report["interests"][0]["back"]], [(190, True, True)])
+        self.assertIn("подешевело то, что не взяли из-за цены", digest.render_markdown(report))
+        self.assertIn("<b>$190</b> <s>$450</s> в Shop A, последний размер", page.render(report)["index.html"])
+        self.scan(day(3), last)
+        self.assertEqual(digest.render_markdown(self.sent(day(3), interests=(judged,))), "")  # told once
+
     def test_look_alikes_wait_for_a_review(self):
         self.scan(
             day(1),
             product(1, "Storm Jacket", 250),
             product(2, "Other Rain Jacket", 99),
-            product(3, "Seen Rain Jacket", 80),
             product(4, "Women's Rain Jacket", 70),
             product(5, "Trail Tent", 500),
         )
-        report = self.report(day(1), reviewed={"rain": {("a.example", 3)}})
+        report = self.report(day(1))
         waiting = report["interests"][0]["unreviewed"]
         self.assertEqual([item["title"] for item in waiting], ["Other Rain Jacket"])
         self.assertIn("Не просмотрено: 1 новый товар", digest.render_markdown(report))
@@ -1074,6 +1090,13 @@ class ShippedFilesTest(unittest.TestCase):
                     self.assertTrue(rating["url"].startswith("https://") and rating["where"], name)
                     self.assertTrue(0 < rating["score"] <= 5 and rating["count"] > 0, name)
 
+    def test_what_is_said_of_a_maker_has_its_sources(self):
+        for name, maker in config.makers().items():
+            self.assertEqual(set(maker) - {"warranty", "repair", "record", "sources"}, set(), name)
+            self.assertTrue(maker["sources"], name)
+            for source in maker["sources"]:
+                self.assertTrue(source["source"] and source["url"].startswith("https://"), name)
+
     def test_shortlist_names_are_unique_and_filters_compile(self):
         for interest in config.interests():
             names = [model["name"] for model in interest["models"]]
@@ -1109,6 +1132,7 @@ class ShippedFilesTest(unittest.TestCase):
             ("Patagonia", "Women's Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
             ("Patagonia", "Baby Torrentshell 3L Rain Jacket", "Rainwear,Jackets", None),
             ("Rab", "Rab Phantom Jacket", "", "Rab Phantom"),
+            ("Rab", "Rab Men's Phantom Waterproof Pull-On Jacket", "", "Rab Phantom Pull-On"),
             ("Rab", "Rab Mens Phantom Mountain Waterproof Jacket", "", None),
             ("", "Mac in a Sac - Origin 2 Packable Jacket", "", "Mac in a Sac Origin"),
             # Overtrousers of the same range, priced just under what the jacket is worth.
@@ -1142,7 +1166,6 @@ class ReviewedTest(unittest.TestCase):
     def test_models_passed_over_round_trip_through_their_file(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "ROOT", Path(folder)):
             (Path(folder) / "interests.json").write_text(json.dumps([JACKETS]), encoding="utf-8")
-            self.assertEqual(config.reviewed(), {"rain": set()})
             config.save_passed("rain", {"gale jacket": "тяжёлая"})
             self.assertEqual(config.interests()[0]["passed"], {"gale jacket": "тяжёлая"})
 
@@ -1250,6 +1273,16 @@ class PageTest(Tracker):
             html)
         # A shop that has the size is already listed with it.
         self.assertNotIn("Shop A $90", html)
+        self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
+
+    def test_what_the_wanted_size_was_sold_off_for_is_told(self):
+        old = product(2, "Storm Jacket - Old Green", 150, "280")
+        for variant in old["variants"]:
+            variant["a"] = "M" not in variant["t"]
+        self.scan(day(1), product(1, "Storm Jacket", 250), old)
+        html = self.render(day(1))
+        self.assertIn('Уже распродано в M: <a href="https://a.example/products/p2" target="_blank" rel="noopener">'
+                      "Shop A $150</a>", html)
         self.assertEqual(self.models(day(1))[0]["best"]["price"], 250)
 
     def test_the_club_price_is_shown_beside_the_price_for_everyone(self):
@@ -1430,6 +1463,14 @@ class PageTest(Tracker):
             '<ul><li><a href="https://chain.example/gale" target="_blank" rel="noopener">Gale</a> — 300 г</li></ul>',
             html,
         )
+
+    def test_the_maker_is_told_by_what_can_be_checked(self):
+        known = {"Storm": {"warranty": "Пожизненная <на брак>.", "sources": [{"source": "Storm", "url": "https://storm.example/w"}]}}
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        html = self.render(day(1), interests=(dict(NOTED, makers=known),))
+        self.assertIn('<h4>Марка: Storm</h4><table class="marks"><tbody><tr><th scope="row">Гарантия</th>'
+                      "<td>Пожизненная &lt;на брак&gt;.</td></tr></tbody></table>", html)
+        self.assertNotIn("Ремонт", html)
 
     def test_without_an_analysis_the_page_has_no_opinion_blocks(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))

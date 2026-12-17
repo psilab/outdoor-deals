@@ -73,7 +73,7 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
 def write_report(conn, today: str) -> dict:
     """Build today's report; write the pages, and the message if there is news to send."""
-    report = digest.build(conn, config.interests(), config.stores(), today, config.reviewed())
+    report = digest.build(conn, config.interests(), config.stores(), today)
     config.SITE_DIR.mkdir(exist_ok=True)
     config.OUT_DIR.mkdir(exist_ok=True)
     for name, html in page.render(report).items():
@@ -155,7 +155,7 @@ def cmd_review(args) -> int:
     """
     interest = _interest(args.interest)
     in_stock, names = _in_stock()
-    waiting = hunt.unreviewed(interest, in_stock, names, config.reviewed().get(interest["id"], set()))
+    waiting = hunt.unreviewed(interest, in_stock, names)
     if args.find:
         wanted = re.compile(args.find, re.I)
         waiting = [item for item in waiting if wanted.search("%s %s" % (item["model"], item["title"]))]
@@ -171,7 +171,8 @@ def cmd_review(args) -> int:
     print("%d models, %d listings not reviewed" % (len(groups), len(waiting)))
     if args.mark and groups:
         reasons = config.passed(interest["id"])
-        reasons.update((name, args.mark) for name in groups)
+        said = {"why": args.mark, "under": args.under} if args.under else args.mark
+        reasons.update((name, said) for name in groups)
         print("recorded in %s" % config.save_passed(interest["id"], reasons))
     return 0
 
@@ -183,8 +184,15 @@ def cmd_why(args) -> int:
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(db.connect(), list(names))
     pay_as_member(everything, config.clubs(stores))
+    # The page's "outside" list names products by their address.
+    urls = {i["id"]: {m["url"].split("?")[0].rstrip("/"): m["note"]
+                      for m in ((i["analysis"] or {}).get("outside") or {}).get("models", [])}
+            for i in config.interests()}
+
+    def address(item):
+        return item["url"].split("?")[0].rstrip("/")
+
     found = models.grouped([p for p in everything if wanted.search("%s | %s" % (p["title"], models.key(p)))])
-    seen = config.reviewed()
     for name, items in found.items():
         shown = [p for p in items if p["available"]] or items
         print("%s  [%s]  %s %s" % (
@@ -195,10 +203,13 @@ def cmd_why(args) -> int:
                      if any(hunt.model_entry(interest, m, sized=False).matches(p) for p in items)]
             if taken:
                 said = "on the shortlist as %s" % ", ".join(taken)
+            elif any(address(p) in urls.get(interest["id"], {}) for p in items):
+                said = "in the analysis, not taken: %s" % next(
+                    urls[interest["id"]][address(p)] for p in items if address(p) in urls[interest["id"]])
             elif name in interest["passed"]:
-                said = "passed over: %s" % interest["passed"][name]
-            elif any((p["store"], p["pid"]) in seen.get(interest["id"], ()) for p in items):
-                said = "looked at before 17 December 2026, no reason kept"
+                reason = interest["passed"][name]
+                said = "passed over: %s" % (reason if isinstance(reason, str) else "%s; back under %s" % (
+                    reason["why"], money(reason["under"])))
             elif any(hunt.candidate_entry(interest).matches(p) for p in items):
                 said = "NOT REVIEWED"
             else:
@@ -272,6 +283,7 @@ def main(argv=None) -> int:
     p.add_argument("--limit", type=int, default=2000)
     p.add_argument("--find", metavar="REGEX", help="only models whose name matches")
     p.add_argument("--mark", metavar="WHY", help="pass over everything listed, for this reason")
+    p.add_argument("--under", type=float, metavar="PRICE", help="with --mark: bring it back at this price")
     p.set_defaults(func=cmd_review)
 
     p = sub.add_parser("why", help="say why a product is or is not on a shortlist")

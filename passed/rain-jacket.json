@@ -1,0 +1,947 @@
+{
+ "0 creek crosser v2 jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0 razor jacket": "не дождевик: от ветра или для тепла",
+ "0 shadow jacket": "не дождевик: от ветра или для тепла",
+ "0 stow it jacket": "охотничья или рабочая",
+ "0 swing through jacket": "не дождевик: от ветра или для тепла",
+ "0 torrent 2 in 1 jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0 windbreaker jacket": "не дождевик: от ветра или для тепла",
+ "0.0 creek crosser v2 jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 force 25 jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 frostline jacket": "не дождевик: от ветра или для тепла",
+ "0.0 glaisnock jacket": "охотничья или рабочая",
+ "0.0 guardian jacket": "не дождевик: от ветра или для тепла",
+ "0.0 long bush coat": "охотничья или рабочая",
+ "0.0 pioneer jacket": "не дождевик: от ветра или для тепла",
+ "0.0 rammer jacket": "не дождевик: от ветра или для тепла",
+ "0.0 recreational jacket": "тяжелее 480 г",
+ "0.0 station jacket": "не дождевик: от ветра или для тепла",
+ "0.0 stealthshell jacket": "не дождевик: от ветра или для тепла",
+ "0.0 stillwater jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 stow it jacket": "охотничья или рабочая",
+ "0.0 stow it pro jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 suppressor jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 tempest jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 thermotough jacket": "не дождевик: от ветра или для тепла",
+ "0.0 tundra jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "0.0 ultralite full zip jacket": "не дождевик: от ветра или для тепла",
+ "0.0 voyager jacket": "не дождевик: от ветра или для тепла",
+ "2xu aero hex windbreaker": "не дождевик: от ветра или для тепла",
+ "2xu aero jacket": "не дождевик: от ветра или для тепла",
+ "2xu ignition shield jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "2xu ignition shield wp jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "acepac contour air windbreaker jacket": "не дождевик: от ветра или для тепла",
+ "acepac contour alpha windbreaker jacket": "не дождевик: от ветра или для тепла",
+ "arc eco jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx alpha jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx alpha jacket 25": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx alpha lightweight jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx alpha sl jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx alpha sv jacket": "тяжелее 480 г",
+ "arcteryx alpha sv jacket 25": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx arris jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx beta ar jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx beta ar jacket 25": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx beta ar jacket 26": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx beta ar jacket stormhood": "не дождевик: от ветра или для тепла",
+ "arcteryx beta jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx beta sl jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx beta sl jacket 25": "не дождевик: от ветра или для тепла",
+ "arcteryx beta sl jacket 26": "не дождевик: от ветра или для тепла",
+ "arcteryx beta sv jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx centroid jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx dekoi jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx demlo hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx diode jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx gamma hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx gamma jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx gamma lightweight hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx gamma lightweight jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx gamma mx hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx monitor coat": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx norvan jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx norvan windshell hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx ossa 1 2 zip hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx ossa stowhood jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx rhoam hybrid jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx rush jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx rush jacket 25": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx sabre jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx sabre jacket 25": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx secant sl jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx sidewinder jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx solano hoody": "не дождевик: от ветра или для тепла",
+ "arcteryx solano jacket": "не дождевик: от ветра или для тепла",
+ "arcteryx solano jacket 25": "не дождевик: от ветра или для тепла",
+ "arcteryx spere sl blazer": "не дождевик: от ветра или для тепла",
+ "arcteryx spere sl jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "arcteryx sperro sv jacket": "тяжелее 480 г",
+ "arcteryx therme jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "bergtagen gtx lite jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "bergtagen gtx pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "bergtagen gtx touring jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "black crows ferus mechanical jacket": "лыжная",
+ "black crows ora body map jacket": "лыжная",
+ "brave commuter jacket 100": "велосипедная",
+ "brave jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "burton gore cyclic jacket": "велосипедная",
+ "burton gore hover 3l jacket": "лыжная",
+ "burton reserve strech jacket": "лыжная",
+ "bushbuck alpine lightweight jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "bushbuck defender jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "bushbuck stashlite anorak jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "bushbuck typhoon jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "cactus outdoor atacama jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "cactus outdoor mountain jacket": "не дождевик: от ветра или для тепла",
+ "cactus outdoor pluvial jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "camp protection jacket": "не дождевик: от ветра или для тепла",
+ "capacitor hoody": "не дождевик: от ветра или для тепла",
+ "castelli emergency 2 jacket brilliant orange": "велосипедная",
+ "castelli emergency 2 jacket light black": "велосипедная",
+ "castelli tempesta lite jacket lite gray": "велосипедная",
+ "castelli unlimited jacket light black": "велосипедная",
+ "ce4y shield canyoning jacket": "тяжелее 480 г",
+ "columbia challenger ii novelty windbreaker jacket": "не дождевик: от ветра или для тепла",
+ "columbia hikebound ii printed jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "columbia landroamer ii jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "craghoppers kiwi long interactive jacket ii": "не дождевик: от ветра или для тепла",
+ "descente marco 3l hard shell jacket": "лыжная",
+ "dharco jacket": "велосипедная",
+ "earth sea sky echo jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "earth sea sky excalibur guide jacket": "тяжелее 480 г",
+ "earth sea sky excalibur jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "earth sea sky extreme cold weather antarctica jacket": "не дождевик: от ветра или для тепла",
+ "earth sea sky pursuit jacket": "не дождевик: от ветра или для тепла",
+ "earth sea sky souwester anorak": "не дождевик: от ветра или для тепла",
+ "earth sea sky victory jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "earth sea sky zeal guide jacket": "тяжелее 480 г",
+ "endura hummvee windproof shell jacket": "велосипедная",
+ "equip outdoor closed downpour plus jacket": "не дождевик: от ветра или для тепла",
+ "fjallraven keb jacket": "не дождевик: от ветра или для тепла",
+ "florence marine x 2.5 layer shell jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "flylow quantum pro jacket 25": "лыжная",
+ "fox ranger 2.5 layer water jacket": "велосипедная",
+ "fox ranger water jacket": "велосипедная",
+ "fox ranger wind pullover": "велосипедная",
+ "fox survivalist 2.0 anorak jacket": "велосипедная",
+ "generator alpine jacket": "тяжелее 480 г",
+ "giro chrono expert cycling jacket": "велосипедная",
+ "helly hansen aegir ocean smock alert red": "тяжелее 480 г",
+ "helly hansen alpha 4.0 jacket bright blue": "тяжелее 480 г",
+ "helly hansen alpha 4.0 jacket dark jungle": "тяжелее 480 г",
+ "helly hansen alpha 4.0 jacket ignite orange": "тяжелее 480 г",
+ "helly hansen alpha 4.0 jacket navy": "тяжелее 480 г",
+ "helly hansen alpha lifaloft jacket 163 red": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha lifaloft jacket black": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha lifaloft jacket cerulean blue": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha lifaloft jacket concrete": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha lifaloft jacket dark blue": "тяжелее 480 г",
+ "helly hansen alpha lifaloft jacket luminous green": "тяжелее 480 г",
+ "helly hansen alpha lifaloft jacket navy": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha lifaloft jacket red": "тяжелее 480 г",
+ "helly hansen alpha lifaloft jacket sepia": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen alpha puffy jacket grey fog": "тяжелее 480 г",
+ "helly hansen alpha puffy jacket opal green": "тяжелее 480 г",
+ "helly hansen alpha puffy jacket thunder grey": "тяжелее 480 г",
+ "helly hansen atlas infinity stretch jacket sepia": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen bossanova puffy jacket black": "не дождевик: от ветра или для тепла",
+ "helly hansen brussel ins coat black": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen chill jacket 3.0 black": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen chill jacket 3.0 thunder grey": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen crew hooded jacket 2.0 162 red": "для воды: яхта или каяк",
+ "helly hansen crew hooded jacket 2.0 black": "для воды: яхта или каяк",
+ "helly hansen crew hooded jacket 2.0 grey fog": "для воды: яхта или каяк",
+ "helly hansen crew hooded jacket 2.0 navy": "для воды: яхта или каяк",
+ "helly hansen crew hooded midlayer jacket 2 black": "для воды: яхта или каяк",
+ "helly hansen crew hooded midlayer jacket 2 navy": "для воды: яхта или каяк",
+ "helly hansen crew hooded pile jacket navy": "тяжелее 480 г",
+ "helly hansen crew midlayer jacket 2.0 black": "для воды: яхта или каяк",
+ "helly hansen crew midlayer jacket 2.0 grey fog": "для воды: яхта или каяк",
+ "helly hansen crew midlayer jacket 2.0 navy": "для воды: яхта или каяк",
+ "helly hansen crew midlayer jacket 2.0 white": "для воды: яхта или каяк",
+ "helly hansen crewser jacket black": "для воды: яхта или каяк",
+ "helly hansen crewser jacket navy": "для воды: яхта или каяк",
+ "helly hansen cyca dubliner jacket navy": "тяжелее 480 г",
+ "helly hansen dubliner jacket black": "не дождевик: от ветра или для тепла",
+ "helly hansen dubliner jacket dark jungle": "тяжелее 480 г",
+ "helly hansen dubliner jacket navy": "не дождевик: от ветра или для тепла",
+ "helly hansen dubliner jacket utility green": "не дождевик: от ветра или для тепла",
+ "helly hansen ervik ins jacket black": "тяжелее 480 г",
+ "helly hansen ervik ins jacket flipper grey": "тяжелее 480 г",
+ "helly hansen frogner jacket navy": "не дождевик: от ветра или для тепла",
+ "helly hansen garibaldi 2.0 jacket black": "не дождевик: от ветра или для тепла",
+ "helly hansen garibaldi 2.0 jacket grey melange": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen garibaldi 2.0 jacket sepia": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen hp racing lifaloft bomber navy": "тяжелее 480 г",
+ "helly hansen hp racing lifaloft jacket navy": "тяжелее 480 г",
+ "helly hansen juniper 3.0 jacket black": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen juniper 3.0 jacket grey fog": "не дождевик: от ветра или для тепла",
+ "helly hansen juniper 3.0 jacket snow": "лыжная",
+ "helly hansen kvitfjell race ins jacket red": "тяжелее 480 г",
+ "helly hansen kvitfjell race puffy jacket navy": "тяжелее 480 г",
+ "helly hansen loke black jacket": "не дождевик: от ветра или для тепла",
+ "helly hansen loke terra jacket black": "не дождевик: от ветра или для тепла",
+ "helly hansen loke terra jacket dark blue": "не дождевик: от ветра или для тепла",
+ "helly hansen odin 9 worlds 3.0 jacket luminous green": "тяжелее 480 г",
+ "helly hansen odin bc infinity jkt olive green": "не дождевик: от ветра или для тепла",
+ "helly hansen odin bc infinity jkt thunder grey": "не дождевик: от ветра или для тепла",
+ "helly hansen odin infinity minimalist jkt ignite orange": "не дождевик: от ветра или для тепла",
+ "helly hansen odin ultimate infinity jkt black": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "helly hansen odin ultimate infinity jkt signal green": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "helly hansen pier 4.0 jacket alert red": "для воды: яхта или каяк",
+ "helly hansen pier 4.0 jacket navy": "для воды: яхта или каяк",
+ "helly hansen powderface jacket black": "тяжелее 480 г",
+ "helly hansen powderface jacket elmwood": "тяжелее 480 г",
+ "helly hansen reine parka thunder grey": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen ridge infinity shell jacket dark jungle": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen rshyr26 dubliner jacket navy": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen salt original jacket red": "тяжелее 480 г",
+ "helly hansen seven j jacket 596 navy": "не дождевик: от ветра или для тепла",
+ "helly hansen seven j jacket 992 black": "не дождевик: от ветра или для тепла",
+ "helly hansen seven j jacket opal green": "не дождевик: от ветра или для тепла",
+ "helly hansen sogn patrol shell jacket black": "тяжелее 480 г",
+ "helly hansen sogn shell 2.0 jacket black": "не дождевик: от ветра или для тепла",
+ "helly hansen sogn shell 2.0 jacket sepia": "не дождевик: от ветра или для тепла",
+ "helly hansen sogn shell 2.0 jacket white": "не дождевик: от ветра или для тепла",
+ "helly hansen sogn shell 2.0 snow jacket": "лыжная",
+ "helly hansen sogn tinden shell jacket elmwood": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen swift 3l shell jacket black": "тяжелее 480 г",
+ "helly hansen swift 3l shell jacket neptune blue": "тяжелее 480 г",
+ "helly hansen swift team jacket black": "тяжелее 480 г",
+ "helly hansen swift team jacket bright blue": "тяжелее 480 г",
+ "helly hansen swift team jacket grey fog": "тяжелее 480 г",
+ "helly hansen ullr d lunar jacket thunder grey": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "helly hansen vancouver jacket ebony": "тяжелее 480 г",
+ "helly hansen verglas bc jacket pebble": "не дождевик: от ветра или для тепла",
+ "helly hansen verglas infinity shell jkt 2.0 black": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "helly hansen verglas infinity shell jkt 2.0 dark blue": "тяжелее 480 г",
+ "helly hansen verglas infinity shell jkt 2.0 light lav": "тяжелее 480 г",
+ "helly vantage jacket bright blue": "не дождевик: от ветра или для тепла",
+ "high coast hybrid wind jacket": "не дождевик: от ветра или для тепла",
+ "high coast hydratic jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "high coast hydratic trail jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "high coast wind jacket": "не дождевик: от ветра или для тепла",
+ "hoja riders wind jacket": "не дождевик: от ветра или для тепла",
+ "hump ultra reflect hi viz cycle jacket": "велосипедная",
+ "hump ultra reflect jacket": "велосипедная",
+ "huntech bush coat": "охотничья или рабочая",
+ "huntech bush coat g2": "охотничья или рабочая",
+ "huntech butchers coat": "охотничья или рабочая",
+ "huntech trail jacket": "охотничья или рабочая",
+ "huntech tutoko jacket": "охотничья или рабочая",
+ "huntech wool station anorak": "охотничья или рабочая",
+ "inov8 stormshell running jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "jacket buckingham navy line 7": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "jacket phillips jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "jones mtn surf recycled parka": "велосипедная",
+ "jones mtn surf recycled tweaker jacket": "велосипедная",
+ "jones mtn surf recylcled jacket": "лыжная",
+ "jones shralpinist stretch recycled 3l jacket": "велосипедная",
+ "kangri gtx jacket": "тяжелее 480 г",
+ "kathmandu andulo 2 layer jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu andulo jacket v3": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu bealey 2l gore tex jacket": {
+  "under": 150,
+  "why": "два слоя GORE-TEX, тяжёлая городская"
+ },
+ "kathmandu bealey 2l gore tex jacket v3": {
+  "under": 150,
+  "why": "два слоя GORE-TEX, тяжёлая городская"
+ },
+ "kathmandu benmore 5 in 1 jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu benmore 5 in 1 jacket v2": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu citytrek 2l jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu coast to coast": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu ridge 3l gore tex jacket": {
+  "under": 250,
+  "why": "GORE-TEX в три слоя, веса магазин не пишет; в M дороже Torrentshell"
+ },
+ "kathmandu trailhead 2.5l stretch anorak": "не дождевик: от ветра или для тепла",
+ "kathmandu trailhead 2l novaloft jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu trailhead 3in1 hooded jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu trailhead stretch 2.5 layer parka": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "kathmandu trailhead stretch jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "keb eco shell jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "keb gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "keb jacket": "не дождевик: от ветра или для тепла",
+ "keb lätt wind jacket": "не дождевик: от ветра или для тепла",
+ "kinetic 2.0 jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "kjus helium 2.0 jacket": "тяжелее 480 г",
+ "kokatat stance multisport": "для воды: яхта или каяк",
+ "kokatat wonens stance multisport": "для воды: яхта или каяк",
+ "la sportiva hoody bristen thermal m": "не дождевик: от ветра или для тепла",
+ "la sportiva hoody bristen thermal w": "не дождевик: от ветра или для тепла",
+ "la sportiva jacket alpine guide gtx perfomance m": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "la sportiva jacket sender gtx performance w": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "la sportiva ls jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "lappland drev hybrid jacket": "тяжелее 480 г",
+ "lappland forest hybrid jacket": "охотничья или рабочая",
+ "mac in a sac classic 2 packaway jacket": "не дождевик: от ветра или для тепла",
+ "mac in a sac edition 2 packable jacket": "не дождевик: от ветра или для тепла",
+ "mac in a sac jacket neon2": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "mac in a sac mini origin 2 packable jacket": "не дождевик: от ветра или для тепла",
+ "mac in a sac neon 2 packable jacket": "не дождевик: от ветра или для тепла",
+ "mac in a sac ultralite venture jacket": "беговая, 8 000 мм: под рюкзаком мало",
+ "mac in a sac venture ultralight jacket": "беговая, 8 000 мм: под рюкзаком мало",
+ "mac in a sac venture ultralite jacket": "беговая, 8 000 мм: под рюкзаком мало",
+ "macpac challenger jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "macpac chord hooded jacket": "не дождевик: от ветра или для тепла",
+ "macpac chord jacket": "не дождевик: от ветра или для тепла",
+ "macpac copland raincoat": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "macpac forge jacket": "не дождевик: от ветра или для тепла",
+ "macpac lightweight prophet jacket v2": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "macpac lightweight prophet jacket v3": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "macpac mistral jacket": "ни описания, ни веса; у Macpac есть Aelous",
+ "macpac overcast jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "macpac resolution raincoat": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "macpac stash it jacket": "не дождевик: от ветра или для тепла",
+ "macpac tempest jacket": {
+  "under": 200,
+  "why": "ни описания, ни веса; у Macpac есть Aelous"
+ },
+ "macpac traverse jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "madison dte 3 layer jacket": "велосипедная",
+ "madison flux 2l ultra packable jacket": "велосипедная",
+ "madison flux 3 layer trail jacket": "велосипедная",
+ "madison freewheel jacket": "велосипедная",
+ "madison protec jacket": "велосипедная",
+ "madison roam 2l jacket": "велосипедная",
+ "madison stellar fiftyfifty jacket": "велосипедная",
+ "mammut aenergy tr hs hooded jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "mammut crater pro hs hooded jacket": "не дождевик: от ветра или для тепла",
+ "mammut ducan guide hs hooded jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "mammut ducan light hs hooded jacket": "не дождевик: от ветра или для тепла",
+ "mammut rime light in hybrid hooded jacket": "не дождевик: от ветра или для тепла",
+ "mammut taiss hs hooded jacket": "не дождевик: от ветра или для тепла",
+ "marmot cascade jacket": "тяжелее 480 г",
+ "marmot cirrus component breeze blue jacket": "не дождевик: от ветра или для тепла",
+ "marmot ether driclime hoody": "не дождевик: от ветра или для тепла",
+ "marmot fordham jacket steel onyx": "тяжелее 480 г",
+ "marmot jacket exum ridge jacket": "не дождевик: от ветра или для тепла",
+ "marmot jacket magus": "не дождевик: от ветра или для тепла",
+ "marmot jacket precip eco": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "marmot jacket storm shield": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "marmot jacket streamline": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "marmot jumper rom 2.0 hoody": "не дождевик: от ветра или для тепла",
+ "marmot kt gore tex component jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot lightray gore tex jacket": "тяжелее 480 г",
+ "marmot minimalist gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot minimalist gore tex jacket big": "не дождевик: от ветра или для тепла",
+ "marmot minimalist pro gore tex jkt": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot minimalist pro gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot mitre peak jacket": "не дождевик: от ветра или для тепла",
+ "marmot pinnacle driclime hoody black": "не дождевик: от ветра или для тепла",
+ "marmot refuge pro jacket": "не дождевик: от ветра или для тепла",
+ "marmot rocklin jacket black": "не дождевик: от ветра или для тепла",
+ "marmot rocklin jacket steel onyx": "не дождевик: от ветра или для тепла",
+ "marmot rom 2.0 hoody": "не дождевик: от ветра или для тепла",
+ "marmot seeker c knit gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot seeker gore tex c knit jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot seeker gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "marmot shadow jacket": "не дождевик: от ветра или для тепла",
+ "marmot southridge jacket": "не дождевик: от ветра или для тепла",
+ "marmot waypoint gore tex jacket": {
+  "under": 200,
+  "why": "два слоя с подкладкой, 466 г"
+ },
+ "marmot waypoint gtx jacket": {
+  "under": 200,
+  "why": "два слоя с подкладкой, 466 г"
+ },
+ "marmot waypoint gtx jacket honey glaze": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "mont austral jacket": "не дождевик: от ветра или для тепла",
+ "mont highplains jacket": "не дождевик: от ветра или для тепла",
+ "mont lightspeed jacket": "не дождевик: от ветра или для тепла",
+ "montane alpine resolve gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane alta lite jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane alta xt jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane cetus lite jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane duality lite jacket": "тяжелее 480 г",
+ "montane minimus nano pull on": "беговая, 106 г: под рюкзак ткань слишком тонкая",
+ "montane niveus lite jacket": "не дождевик: от ветра или для тепла",
+ "montane nordes hoodie": "тяжелее 480 г",
+ "montane norste xt jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane phase jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane phase lite jacket": {
+  "under": 300,
+  "why": "GORE-TEX, 350 г, но от $599"
+ },
+ "montane phase nano jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane phase xpd jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "montane phase xt jacket": "не дождевик: от ветра или для тепла",
+ "montane solution jacket": "не дождевик: от ветра или для тепла",
+ "montane spirit jacket": "не дождевик: от ветра или для тепла",
+ "montane spirit lite jacket": "не дождевик: от ветра или для тепла",
+ "montane spirit long jacket": "тяжелее 480 г",
+ "mountain equipment andola jacket": "не дождевик: от ветра или для тепла",
+ "mountain equipment changabang jacket": "тяжелее 480 г",
+ "mountain equipment citadel jacket": "тяжелее 480 г",
+ "mountain equipment fitzroy jacket": "тяжелее 480 г",
+ "mountain equipment kongur mrt gore tex jacket": "тяжелее 480 г",
+ "mountain equipment lhotse gore tex jacket": "тяжелее 480 г",
+ "mountain equipment lhotse jacket": "тяжелее 480 г",
+ "mountain equipment makalu gore tex jacket": "тяжелее 480 г",
+ "mountain equipment nanda devi gore tex jacket": "тяжелее 480 г",
+ "mountain equipment odyssey jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "mountain equipment orion jacket": "тяжелее 480 г",
+ "mountain equipment raintower jacket": {
+  "under": 250,
+  "why": "2,5 слоя и 350 г, но дороже трёхслойной Torrentshell, отзывов нет"
+ },
+ "mountain equipment rupal gore tex jacket": "тяжелее 480 г",
+ "mountain equipment saltoro gore tex jacket": {
+  "under": 300.0,
+  "why": "GORE-TEX и молнии под мышками, 430–460 г; старой версии за $279 в M нет, новая стоит $538"
+ },
+ "mountain equipment shelterstone jacket": "тяжелее 480 г",
+ "mountain equipment switch pro hooded jacket": "не дождевик: от ветра или для тепла",
+ "mountain equipment tacul jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "mountain equipment tupilak gore tex jacket": "тяжелее 480 г",
+ "mountain equipment vulcan mrt jacket": "тяжелее 480 г",
+ "namche gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "norrona falketind gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "norrona tamok gore tex jacket": "тяжелее 480 г",
+ "norrona tamok gore tex performance shell jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "norrona trollveggen gore tex pro light jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "nrs flux dry top": "для воды: яхта или каяк",
+ "nrs silkweight hoodie": "для воды: яхта или каяк",
+ "nrs silkweight hybrid hoodie": "для воды: яхта или каяк",
+ "omm aether jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "omm halo smock": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "omm halo+ jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "omm sonic smock": "не дождевик: от ветра или для тепла",
+ "omm wisp smock": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "omm wisp+ jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "on running ultra jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "palm vector splash jacket": "для воды: яхта или каяк",
+ "palm vertigo semi dry jacket": "для воды: яхта или каяк",
+ "patagonia boulder fork jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "patagonia jackson glacier jacket": "не дождевик: от ветра или для тепла",
+ "patagonia jackson glacier parka": "не дождевик: от ветра или для тепла",
+ "patagonia pluma pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "patagonia powder town jacket": "лыжная",
+ "patagonia r1 air jacket": "не дождевик: от ветра или для тепла",
+ "patagonia storm racer jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "patagonia triolet jacket": "тяжелее 480 г",
+ "peak ps adventure lite jacket": "тяжелее 480 г",
+ "peak ps combi jacket": "тяжелее 480 г",
+ "peak ps deluxe jacket x2.5 evo dry top": "тяжелее 480 г",
+ "peak ps freeride jacket": "тяжелее 480 г",
+ "peak ps ocean bothy jacket": "для воды: яхта или каяк",
+ "peak ps semi dry long paddle jacket": "тяжелее 480 г",
+ "peak xv hard jacket": "тяжелее 480 г",
+ "peak xv holdsworth jacket v2": "плотная ткань 50D, вес магазин не пишет; лёгкая Pinnacle той же марки интереснее",
+ "peak xv tornado jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "peak xv trench coat": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "picture broader 3l ski jacket": "лыжная",
+ "picture granity+ 2.5l jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "picture hikast jacket": "не дождевик: от ветра или для тепла",
+ "picture huron gore tex 3l jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "picture lassen gore tex 2l jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "picture merepi gore tex jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "picture orosi snow jacket": "лыжная",
+ "picture ozonn 3l jacket": "лыжная",
+ "picture scale jacket": "не дождевик: от ветра или для тепла",
+ "picture scale printed jacket": "не дождевик: от ветра или для тепла",
+ "picture stall jacket": "лыжная",
+ "pinguin fluidum jacket": "не дождевик: от ветра или для тепла",
+ "pinguin hill jacket": "не дождевик: от ветра или для тепла",
+ "pinguin impact jacket": "не дождевик: от ветра или для тепла",
+ "pinguin mont jacket": "тяжелее 480 г",
+ "pinguin parker jacket 5.0 petrol large": "тяжелее 480 г",
+ "planks happy days anorak": "лыжная",
+ "polar nuuk parka": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "quiksilver muldrow 20k jacket": "лыжная",
+ "quiksilver ultralight stretch 20k jacket": "лыжная",
+ "rab arc eco 3 layer jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "rab arc eco jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab ascendor hoody": "не дождевик: от ветра или для тепла",
+ "rab ascendor pull on": "не дождевик: от ветра или для тепла",
+ "rab bigline ski jacket": "тяжелее 480 г",
+ "rab capacitor hoody": "не дождевик: от ветра или для тепла",
+ "rab downpour mountain jacket": {
+  "under": 220,
+  "why": "тот же класс, что Downpour и PreCip, а стоит $390"
+ },
+ "rab downpour plus 2.0 jacket": "не дождевик: от ветра или для тепла",
+ "rab downpour plus jacket": "не дождевик: от ветра или для тепла",
+ "rab electron pro hoody": "не дождевик: от ветра или для тепла",
+ "rab firewall guide jacket": "тяжелее 480 г",
+ "rab firewall jacket": {
+  "under": 200,
+  "why": "три слоя и молнии под мышками, но 478–495 г"
+ },
+ "rab firewall light jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab firewall mountain jacket": "тяжелее 480 г",
+ "rab force hoody": "не дождевик: от ветра или для тепла",
+ "rab kangri gore tex 3l jacket army": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kangri gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kangri gortex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kangri gtx jacket": "тяжелее 480 г",
+ "rab kangri gtx jacket 26": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab khroma converge gore tex ski jacket": "тяжелее 480 г",
+ "rab khroma kinetic jacket": "тяжелее 480 г",
+ "rab khroma transpose jacket": "тяжелее 480 г",
+ "rab kinetic 2.0 jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kinetic alpine 2.0 jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kinetic alpine jacket": "не дождевик: от ветра или для тепла",
+ "rab kinetic alpine stretch jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab kinetic plus jacket": "не дождевик: от ветра или для тепла",
+ "rab latok alpine gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab latok alpine gtx pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab latok gore tex pro jacket": "тяжелее 480 г",
+ "rab latok mountain gore tex pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab latok mountain gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab meridian gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab modulus hoody": "не дождевик: от ветра или для тепла",
+ "rab namche gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab namche gore tex paclite jacket graphene": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "rab namche gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab namche gtx paclite jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab namche paclite gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab nexus pull on": "не дождевик: от ветра или для тепла",
+ "rab phantom mountain jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "rab staden hoody": "не дождевик: от ветра или для тепла",
+ "rab superflux hoody jacket": "не дождевик: от ветра или для тепла",
+ "rab valiance jacket": "не дождевик: от ветра или для тепла",
+ "rab xenon shield jacket": "тяжелее 480 г",
+ "rasdex classic paddle jacket": "для воды: яхта или каяк",
+ "red paddle co pro change jacket evo": "для воды: яхта или каяк",
+ "ridgeline monsoon classic anorak": "охотничья или рабочая",
+ "ronhill core jacket": "не дождевик: от ветра или для тепла",
+ "ronhill tech gore tex mercurial jacket 2": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "ronhill tech storm jacket": "не дождевик: от ветра или для тепла",
+ "roxy rose jumpsuit": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "salomon absolute 3l": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon bonatti pro": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon bonatti pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon bonatti wp lart": "не дождевик: от ветра или для тепла",
+ "salomon essential lightwarm": "не дождевик: от ветра или для тепла",
+ "salomon moon patrol gore tex": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon outerpath pro 2.5l jacket": {
+  "under": 200.0,
+  "why": "молний под мышками в описании нет, 358 г; у Salomon уже разобраны три модели"
+ },
+ "salomon outquest 2.5l jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon outscape 2l": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "salomon s lab bonatti infinite": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "salomon venom": "не дождевик: от ветра или для тепла",
+ "salomon venom full zip jacket": "не дождевик: от ветра или для тепла",
+ "swazi huron anorak": "охотничья или рабочая",
+ "swazi ibex jacket": "охотничья или рабочая",
+ "swazi kagoule anorak": "охотничья или рабочая",
+ "swazi karona anorak": "охотничья или рабочая",
+ "swazi nztf tahr xp anorak": "охотничья или рабочая",
+ "swazi orion jacket": "охотничья или рабочая",
+ "swazi saturn jacket": "охотничья или рабочая",
+ "swazi sentinel ultralite jacket": "охотничья или рабочая",
+ "swazi tahr ultralite jacket": "тяжелее 480 г",
+ "swazi tahr xp anorak": "охотничья или рабочая",
+ "swazi torrent jacket": "охотничья или рабочая",
+ "swazi wapiti xp hunting jacket": "охотничья или рабочая",
+ "swazi yukon anorak": "охотничья или рабочая",
+ "teton bros. climatic jacket": "не дождевик: от ветра или для тепла",
+ "teton bros. feather jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "teton bros. global jacket": "не дождевик: от ветра или для тепла",
+ "teton bros. tb jacket": "не дождевик: от ветра или для тепла",
+ "teton bros. tsurugi jacket": "не дождевик: от ветра или для тепла",
+ "teton bros. yari jacket": "не дождевик: от ветра или для тепла",
+ "the north face antora hoodie": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face antora hoodie print": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face ceptor jacket": "лыжная",
+ "the north face descendit jacket": "лыжная",
+ "the north face eastwall gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face jazzi 3l gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face resolve jacket": "не дождевик: от ветра или для тепла",
+ "the north face summit futurelight superior jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face summit series cayesh gore tex pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face summit series mountain gore tex pro jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face summit verbier gtx jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face tnf ceptor jacket": "лыжная",
+ "the north face tnf descendit jacket": "лыжная",
+ "the north face tnf dragline jacket": "лыжная",
+ "the north face tnf dryzzle futurelight 2 jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face tnf fourbarrel triclimate jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face tnf jazzi 3l gore tex jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face tnf summit superior futurelight jacket": {
+  "under": 250,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
+ "the north face tnf tek approach jacket": "не дождевик: от ветра или для тепла",
+ "the north face valley view jacket": "не дождевик: от ветра или для тепла",
+ "tineli bandwidth intermediate jacket": "велосипедная",
+ "tineli black core intermediate jacket": "велосипедная",
+ "tineli black intermediate cycling jacket": "велосипедная",
+ "tineli fluro windbreaker jacket": "велосипедная",
+ "tineli pro jacket": "велосипедная",
+ "tineli rainman cycling jacket": "велосипедная",
+ "tineli rainman jacket": "велосипедная",
+ "tineli rust core intermediate jacket": "велосипедная",
+ "tineli touring jacket": "велосипедная",
+ "topeak tribox fastfuel hardshell": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "torpedo7 cadence jacket": "не дождевик: от ветра или для тепла",
+ "ultimate direction ultra jacket": "не дождевик: от ветра или для тепла",
+ "valiance jacket": "тяжелее 480 г",
+ "vans torrey jacket": "не дождевик: от ветра или для тепла",
+ "vardag anorak": "не дождевик: от ветра или для тепла",
+ "wild kiwi storm jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "wild roses carabaya jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "wild roses jacket frida": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "övik hydratic jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "övik skogsö jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "övik sten jacket": "не дождевик: от ветра или для тепла"
+}

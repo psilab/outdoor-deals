@@ -5,19 +5,7 @@
     "wish": "Мужская дождевая куртка: лёгкая и недорогая",
     "gender": "men",
     "sizes": ["M"],
-    "candidates": {
-      "any": ["rain", "waterproof", "hard ?shell", "shell jacket", "\\b[23](\\.5)? ?l(ayer)?\\b", "gore-?tex", "pertex", "h2no", "dryvent", "futurelight"],
-      "all": ["\\b(jackets?|coats?|raincoats?|anoraks?|parkas?|smocks?|shell)\\b"],
-      "none": [
-        "insulated", "\\bdown\\b", "puffer", "soft ?shell", "fleece", "\\bvest\\b", "\\bpants?\\b", "trousers",
-        "\\bbibs?\\b", "poncho", "\\bski\\b", "snow", "\\bdog\\b", "cover\\b", "\\b(re)?proof(er|ing)?\\b|\\bwash\\b|repair",
-        "camo", "surplus", "army|usgi|military|air force|ecwcs", "oilskin", "cycl(e|ing)|\\bbike\\b|\\bmtb\\b",
-        "golf", "sailing|fishing|wading|hunting", "hi-?vi[sz]", "motorcycle", "\\bbags?\\b|backpack|\\bpack\\b",
-        "\\btent\\b|sleeping|\\bboots?\\b|shoes?\\b|gloves?|mitts?|\\bhat\\b|\\bcap\\b|\\bcases?\\b|overpants",
-        "vintage|\\bpvc\\b|rubberi[sz]ed|wind ?(jacket|breaker|shell|proof)"
-      ],
-      "min_price": 40
-    },
+    "candidates": {"any": ["waterproof|rain(coat|wear| ?jacket| ?shell|y)?\\b|gore-?tex|hard ?shell|\\b[23](\\.5)?[ -]?(l|layer|ply)\\b|h2no|dryvent|futurelight|pertex shield|hydratic|eco-?shell|drilite|helly tech|advancedskin|nanopro|membrain|ascentshell|\\d{2}[, ]?000 ?mm|\\d0k\\b|seam[- ](sealed|taped)|fully taped|bd\\.dry|event\\b|texapore|omni-?tech|outdry|aquaguard"], "all": ["jackets?|coats?\\b|anoraks?|parkas?|smocks?|shells?\\b|pull-?on|hood(y|ie)\\b"], "none": ["pants?\\b|trousers|\\btights?\\b|\\bshorts?\\b|t-?shirts?\\b|\\btees?\\b|singlet|\\btank|\\bpolo\\b|\\bbras?\\b|socks?\\b|gloves?\\b|mitts?\\b|mittens?|\\bhats?\\b|beanie|\\bcaps?\\b|bucket|boots?\\b|shoes?\\b|\\bbags?\\b|\\bpacks?\\b|backpack|\\btents?\\b|sleeping|quilt|helmet|goggle|\\bdogs?\\b|boxer|briefs?\\b|legging|jersey|wetsuit|towel|knife|bottle|\\bbelt|gaiter|neck|balaclava|headband|sandals?|\\bkids?'?\\b|toddler|infant|baby|cover\\b|\\bwash|re-?proof|repair|dress\\b|skirt|\\bbibs?\\b|\\brashie|rash ?(vest|top)|life ?jacket|\\bpfd|buoyancy|carabiner|duffle?|\\bcase\\b|mug\\b|poncho|screw|\\brope|salopette|overalls|underwear|onesie|footprint|\\bmat\\b|chair|stove|\\blamp|torch|watch|sunglass|\\btarp|bivy|bivvy|liner glove|one.?piece|bodysuit|vests?\\b|gilet|waistcoat|costume|\\btoy|patch|sticker|\\bcups?\\b|phone|\\bkeg\\b|bikini|swim|robe\\b|scarf|wallet|insole|crampon|wader|\\bbra\\b", "\\bdown\\b|puffer|insulat|primaloft|thermolite|synthetic fill|\\bfill\\b|padded|quilted|3-in-1|3 in 1|thermoball|coreloft|plumafill|thinsulate|featherless|microlight|\\bnano ?puff|micro ?puff", "soft ?shell|fleece|merino"], "about": true, "min_price": 40},
     "models": [
       {
         "name": "Kathmandu Pocket-it",
@@ -91,7 +79,7 @@
       },
       {
         "name": "Rab Phantom Pull-On",
-        "all": ["phantom pull-?on"]
+        "all": ["phantom (waterproof )?pull-?on"]
       },
       {
         "name": "Rab Spark",
@@ -172,6 +160,37 @@
         "name": "Kathmandu XT Series 3L",
         "brands": ["Kathmandu"],
         "all": ["xt series", "\\b3l\\b", "rain jacket"]
+      },
+      {
+        "name": "Marmot Minimalist Pertex",
+        "brands": ["Marmot"],
+        "all": ["minimalist pertex", "jacket"]
+      },
+      {
+        "name": "Peak XV Pinnacle",
+        "brands": ["Peak XV"],
+        "all": ["pinnacle", "jacket"]
+      },
+      {
+        "name": "Kathmandu Trailhead Replica",
+        "brands": ["Kathmandu"],
+        "all": ["trailhead 2\\.5l rain jacket", "replica"]
+      },
+      {
+        "name": "Montane Torren",
+        "brands": ["Montane"],
+        "all": ["\\btorren\\b", "jacket"]
+      },
+      {
+        "name": "Montane Norste Lite",
+        "brands": ["Montane"],
+        "all": ["norste lite", "jacket"]
+      },
+      {
+        "name": "Montane Cetus",
+        "brands": ["Montane"],
+        "all": ["\\bcetus\\b", "jacket"],
+        "none": ["lite"]
       }
     ]
   },
@@ -181,14 +200,7 @@
     "wish": "Мужской флис из современной ткани: максимум тепла при наименьшем весе",
     "gender": "men",
     "sizes": ["M"],
-    "candidates": {
-      "any": ["polartec", "\\balpha\\b", "\\bocta\\b", "evolve", "primaloft active", "aerothermal", "future ?fleece", "farpointe", "zpacks", "senchi", "\\bomm core\\b|\\bcore\\+? (hoodie|jacket|press)", "nitro", "warm1", "skygoat", "ultra ?light.*(fleece|hood|pullover|zip)|fleece.*ultra ?light", "air ?mesh", "power ?air"],
-      "all": ["hood(y|ie|ed)?\\b|pullover|pull-?on|pullie|\\bzip\\b|crew|jacket|fleece|\\btop\\b"],
-      "none": ["pants?\\b|tights|trousers|joggers|bottoms|boxers|\\bbibs?\\b|shorts?\\b|leggings", "gloves?|mitts?\\b|\\bhat\\b|beanie|socks?\\b|\\bneck\\b|gaiter|balaclava|headband|booties|ubertube|octaclava", "\\bvest\\b|gilet", "gore-?tex|waterproof|\\brain\\b|hard ?shell|wind ?breaker", "\\bdown\\b|puffer|warmcube", "\\btent\\b|sleeping|\\bliner\\b|quilt|\\bpacks?\\b|\\bbag\\b|backpack", "\\bski(s|ing)?\\b|goggles?|helmet|carabiner|\\brope\\b|\\bshoes?\\b|boots?\\b", "\\bdog\\b|camo|merino|\\bsun\\b", "polartec 200|heritage|retro|sherpa|\\bpile\\b", "\\balpha (sl|sv|jacket|men|lifaloft)"],
-      "tags": false,
-      "min_price": 40,
-      "max_weight": 300
-    },
+    "candidates": {"any": ["jackets?|coats?\\b|anoraks?|parkas?|smocks?|shells?\\b|hood(y|ie|ed)?\\b|fleece|pullover|pull-?on|pullie|\\bzip\\b|\\bcrew|mid-?layers?|\\btops?\\b|sweater|jumper|cardigan|windbreaker|sweatshirt"], "none": ["pants?\\b|trousers|\\btights?\\b|\\bshorts?\\b|t-?shirts?\\b|\\btees?\\b|singlet|\\btank|\\bpolo\\b|\\bbras?\\b|socks?\\b|gloves?\\b|mitts?\\b|mittens?|\\bhats?\\b|beanie|\\bcaps?\\b|bucket|boots?\\b|shoes?\\b|\\bbags?\\b|\\bpacks?\\b|backpack|\\btents?\\b|sleeping|quilt|helmet|goggle|\\bdogs?\\b|boxer|briefs?\\b|legging|jersey|wetsuit|towel|knife|bottle|\\bbelt|gaiter|neck|balaclava|headband|sandals?|\\bkids?'?\\b|toddler|infant|baby|cover\\b|\\bwash|re-?proof|repair|dress\\b|skirt|\\bbibs?\\b|\\brashie|rash ?(vest|top)|life ?jacket|\\bpfd|buoyancy|carabiner|duffle?|\\bcase\\b|mug\\b|poncho|screw|\\brope|salopette|overalls|underwear|onesie|footprint|\\bmat\\b|chair|stove|\\blamp|torch|watch|sunglass|\\btarp|bivy|bivvy|liner glove|one.?piece|bodysuit|vests?\\b|gilet|waistcoat|costume|\\btoy|patch|sticker|\\bcups?\\b|phone|\\bkeg\\b|bikini|swim|robe\\b|scarf|wallet|insole|crampon|wader|\\bbra\\b", "\\bdown\\b|puffer|insulat|thermolite|synthetic fill|\\bfill\\b|padded|quilted|3-in-1|3 in 1|thermoball|coreloft|plumafill|thinsulate|featherless|microlight|\\bnano ?puff|micro ?puff", "cotton|organic|\\blogo\\b|graphic|sweatshirt|denim|\\bcord\\b|corduroy|flannel|shacket|oxford|linen|\\bsun\\b|\\bupf\\b|cycling|\\bbike|\\bmtb\\b|surf|snowboard|paddle|kayak|merino|\\bwool|possum|cashmere|\\bknit|compression|base ?layer|running|\\brun\\b|training|golf|fishing|hunt|camo|work ?wear|hi-?vis|bomber|varsity|\\btrack\\b|hockey|rugby|waffle|crochet|\\bsnow|\\bski\\b|moto|soft ?shell|wind ?(jacket|shell|breaker|proof|shirt)|chore|trucker|leather|joggers|\\bshirts?\\b", "gore-?tex|waterproof|\\brain\\b|hard ?shell"], "tags": false, "min_price": 40, "max_weight": 330},
     "models": [
       {"name": "Macpac Nitro", "brands": ["Macpac"], "all": ["nitro", "fleece|pullover"], "none": ["hybrid"]},
       {"name": "OMM Core+ Hoodie", "brands": ["OMM"], "all": ["core ?(\\+|plus)", "hood"]},
@@ -205,7 +217,18 @@
       {"name": "Norrøna Falketind warm1 Hood", "brands": ["Norrona", "Norrøna"], "all": ["falketind warm1 hood"]},
       {"name": "Marmot Aerothermal Hoody", "brands": ["Marmot"], "all": ["aerothermal", "hood"], "none": ["warmcube"]},
       {"name": "Montane Protium Lite", "brands": ["Montane"], "all": ["protium lite", "pull-?on|hood"]},
-      {"name": "Patagonia R1 Ultralight Hoody", "brands": ["Patagonia", "PA"], "all": ["r1 ?ultralight", "hood"]}
+      {"name": "Patagonia R1 Ultralight Hoody", "brands": ["Patagonia", "PA"], "all": ["r1 ?ultralight", "hood"]},
+      {
+        "name": "Mountain Equipment Lumiko Hooded",
+        "brands": ["Mountain Equipment"],
+        "all": ["lumiko hooded", "jacket"]
+      },
+      {
+        "name": "Arc'teryx Delta Jacket",
+        "brands": ["Arc'teryx"],
+        "all": ["\\bdelta jacket"],
+        "none": ["hood"]
+      }
     ]
   }
 ]
