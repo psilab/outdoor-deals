@@ -22,7 +22,8 @@ RATINGS = {
 TABLE_ASPECTS = 3
 # The facts of a model's analysis, in the order they are shown.
 SPEC_LABELS = [
-    ("weight", "Вес"), ("layers", "Слои"), ("fabric", "Ткань"), ("waterproof", "Водостойкость"),
+    ("weight", "Вес"), ("light", "Свет"), ("beam", "Лучи"), ("red", "Красный свет"), ("battery", "Питание"),
+    ("charging", "Зарядка"), ("layers", "Слои"), ("fabric", "Ткань"), ("waterproof", "Водостойкость"),
     ("breathability", "Паропроницаемость"), ("vents", "Вентиляция"), ("packs", "Убирается в карман"),
     ("hood", "Капюшон"), ("zip", "Молния"), ("pockets", "Карманы"), ("size", "Размер по таблице"),
     ("warranty", "Гарантия"),

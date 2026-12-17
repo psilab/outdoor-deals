@@ -230,5 +230,96 @@
         "none": ["hood"]
       }
     ]
+  },
+  {
+    "id": "headlamp",
+    "name": "Налобный фонарь",
+    "wish": "Налобный фонарь для хижин и ходьбы по тропе в темноте, лучше Petzl",
+    "candidates": {
+      "any": ["head ?-?(lamps?|torch(es)?|lights?)\\b"],
+      "none": ["\\bbatter(y|ies)\\b", "\\bmount\\b|mounting", "\\bstraps?\\b|head ?band|h/band", "\\bcase\\b|pouch|lampshade|diffuser|adapter|\\bclip\\b", "bike light|bicycle|tail light|\\blantern\\b|noctilight", "xenon|halogen|\\bcar\\b", "flashlight|(?<!head )\\btorch\\b|waist light|solar|powerbank|charger|cable|spotlight", "fleece"],
+      "min_price": 15
+    },
+    "models": [
+      {
+        "name": "Petzl Actik Core",
+        "brands": ["Petzl"],
+        "all": ["actik core"],
+        "none": ["batter", "band\\b"]
+      },
+      {
+        "name": "Petzl Swift RL",
+        "brands": ["Petzl"],
+        "all": ["swift rl"],
+        "none": ["1100", "batter", "band\\b"],
+        "not_shops": ["www.mdoutdoors.co.nz", "trekntravel.co.nz", "www.outdooraction.co.nz"]
+      },
+      {
+        "name": "Petzl Actik",
+        "brands": ["Petzl"],
+        "all": ["\\bactik\\b"],
+        "none": ["\\bcore\\b", "batter", "band\\b"]
+      },
+      {
+        "name": "Petzl Aria 2",
+        "brands": ["Petzl"],
+        "all": ["\\baria 2r?\\b"]
+      },
+      {
+        "name": "Petzl IKO Core",
+        "brands": ["Petzl"],
+        "all": ["\\biko\\b", "\\bcore\\b|performance"],
+        "none": ["batter", "band\\b"]
+      },
+      {
+        "name": "Petzl Tikka Core",
+        "brands": ["Petzl"],
+        "all": ["tikka core"],
+        "none": ["batter", "band\\b"]
+      },
+      {
+        "name": "Petzl NAO RL",
+        "brands": ["Petzl"],
+        "all": ["\\bnao rl\\b"],
+        "none": ["batter", "band\\b"]
+      },
+      {
+        "name": "Petzl NAO LT",
+        "brands": ["Petzl"],
+        "all": ["\\bnao lt\\b"],
+        "none": ["batter", "band\\b"]
+      },
+      {
+        "name": "Fenix HM55R",
+        "brands": ["Fenix"],
+        "all": ["hm55r"],
+        "none": ["mount"]
+      },
+      {
+        "name": "Black Diamond Storm 500-R",
+        "brands": ["Black Diamond"],
+        "all": ["storm 500[ -]?r\\b"]
+      },
+      {
+        "name": "Black Diamond Storm 550",
+        "brands": ["Black Diamond"],
+        "all": ["\\bstorm (550|headlamp)"]
+      },
+      {
+        "name": "Black Diamond Spot 400-R",
+        "brands": ["Black Diamond"],
+        "all": ["spot.*400[ -]?r\\b"]
+      },
+      {
+        "name": "BioLite Range 500",
+        "brands": ["BioLite"],
+        "all": ["range 500"]
+      },
+      {
+        "name": "Nitecore NU45",
+        "brands": ["Nitecore"],
+        "all": ["\\bnu45\\b"]
+      }
+    ]
   }
 ]

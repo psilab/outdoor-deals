@@ -419,6 +419,19 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(self.sizes(found[0]), {
             "X-Small / red": (80, 100, True), "m / red": (100, None, False)})
 
+    def test_woocommerce_reads_what_comes_in_no_sizes(self):
+        def lamp(number, state, price):
+            return ('<h1 class="product_title entry-title">Petzl Lamp %d</h1>'
+                    '<div id="product-%d" class="product type-product %s product-type-simple">'
+                    '<p class="price">%s</p></div><p class="price">&#36;1.00</p>' % (number, number, state, price))
+        found = self.read("woocommerce", {
+            "/lamps/": "".join('<a href="https://a.example/shop/lamp-%d/">x</a>' % n for n in (1, 2)),
+            "/shop/lamp-1/": lamp(1, "instock", "<del>&#36;200.00</del> <ins>&#36;150.00</ins>"),
+            "/shop/lamp-2/": lamp(2, "outofstock", "<span><bdi><span>&#36;</span>90.00</bdi></span>"),
+        }, sections={"/lamps/": []})
+        self.assertEqual([(r["pid"], self.sizes(r)) for r in found], [
+            (1, {"": (150, 200, True)}), (2, {"": (90, None, False)})])
+
     def test_bigcommerce_lists_the_options_that_have_stock(self):
         page = (
             linked({"@type": "Product", "name": "Phantom Jacket", "brand": {"name": "RAB"}})
@@ -450,6 +463,20 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(found[0]["vendor"], "Marmot")
         self.assertEqual(self.sizes(found[0]), {
             "Black / M": (239.95, 279.95, True), "Black / L": (279.95, None, False)})
+
+    def test_living_simply_reads_what_comes_in_no_sizes(self):
+        found = self.read("living-simply", {
+            "/lamps.aspx": '<a href="https://a.example/estore/style/l%201.aspx" title="x">',
+            "/estore/style/l%201.aspx": '<meta property="og:title" content="Petzl - Lamp"/>'
+            "SetColoursSizes('9','Black','','','','','','',1,119.99,0,0,0,95.00,1,5,9999999999);",
+        }, sections={"/lamps.aspx": []})
+        self.assertEqual(self.sizes(found[0]), {"Black": (95, 119.99, True)})
+        found = self.read("living-simply", {
+            "/lamps.aspx": '<a href="https://a.example/estore/style/l%202.aspx" title="x">',
+            "/estore/style/l%202.aspx": '<meta property="og:title" content="Petzl - Battery"/>'
+            "SetColoursSizes('0', '[Select Colour]','0','[Select Size]','0','[Select Pack]','0','x',2,78.50,0,0,0,0,1,5,9);",
+        }, sections={"/lamps.aspx": []})
+        self.assertEqual(self.sizes(found[0]), {"": (78.5, None, True)})
 
     def test_a_product_group_names_its_variants(self):
         offer = {"price": "219.99", "availability": "https://schema.org/InStock"}
@@ -1217,7 +1244,25 @@ class ShippedFilesTest(unittest.TestCase):
             ("Kathmandu", "Men's XT Series Cordura 3L Rain Pant - Black Stingray", "", None),
             ("Kathmandu", "Men's XT Series Cordura LT Down Hooded Jacket - Moon", "", None),
         ]
-        interest = next(i for i in config.interests() if i["id"] == "rain-jacket")
+        self.assert_taken("rain-jacket", cases)
+
+    def test_lamp_filters_tell_real_shop_titles_apart(self):
+        self.assert_taken("headlamp", [
+            # A bare name is this year's lamp, and last year's is told by its lumens or left out.
+            ("Petzl", "SWIFT RL", "Gear>Lighting & Electronics>Headlamps", "Petzl Swift RL"),
+            ("petzl", "Petzl Swift RL Headlamp, 1100 Lumens", "", None),
+            ("Petzl", "Petzl Swift RL Rechargeable Battery - Pre 2026 Models", "", None),
+            ("Petzl", "Petzl Actik® Headlamp", "", "Petzl Actik"),
+            ("Petzl", "Petzl Actik® Core Headlamp", "", "Petzl Actik Core"),
+            ("Petzl", "Petzl Standard H/Band - Tikkina®, Tikka®, Actik®", "", None),
+            ("Petzl", "Petzl Iko Performance Head Lamp", "", "Petzl IKO Core"),
+            ("Black Diamond", "Storm Headlamp", "", "Black Diamond Storm 550"),
+            ("Black Diamond", "Storm+ Headlamp", "", None),
+            ("Black Diamond", "Black Diamond Storm 500 R Headlamp", "", "Black Diamond Storm 500-R"),
+        ])
+
+    def assert_taken(self, interest_id, cases):
+        interest = next(i for i in config.interests() if i["id"] == interest_id)
         entries = [(m["name"], hunt.model_entry(interest, m, sized=False)) for m in interest["models"]]
         for vendor, title, ptype, expected in cases:
             item = product(1, title, 200, vendor=vendor, ptype=ptype)

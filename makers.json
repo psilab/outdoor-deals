@@ -354,5 +354,72 @@
     "url": "https://backpackinglight.com/forums/topic/zpacks-challenger-jacket-issues-warranty/"
    }
   ]
+ },
+ "Petzl": {
+  "warranty": "Фонарь 5 лет, аккумулятор 2 года или 300 зарядок. Окисление и протёкшие батарейки не входят.",
+  "repair": "Мастерской в Новой Зеландии не искал. Аккумуляторы и ленты продаются отдельно.",
+  "record": "По статистике магазина Galaxus, за два года по гарантии возвращают 0,4% налобников Petzl. Владельцы пишут о фонарях, которые служат по 5–7 лет; слабые места — крышка отсека и наклон.",
+  "sources": [
+   {
+    "source": "гарантия",
+    "url": "https://www.petzl.com/INT/en/Sport/Headlamps/SWIFT-RL"
+   },
+   {
+    "source": "статистика Galaxus",
+    "url": "https://www.galaxus.at/en/s3/product/petzl-actik-450-lm-headlamps-22658995"
+   }
+  ]
+ },
+ "Fenix": {
+  "warranty": "Условия для Новой Зеландии на страницах магазинов не нашёл. REI пишет о пяти годах бесплатного ремонта от Fenix, но это о США.",
+  "repair": "Не выяснил. Аккумуляторы стандартные и продаются отдельно.",
+  "record": "По HM55R отчётов после года нет. Один владелец нескольких других моделей Fenix пишет, что при ежедневной работе ломались кнопки, а на письма о гарантии не ответили.",
+  "sources": [
+   {
+    "source": "REI",
+    "url": "https://www.rei.com/product/C12046/fenix-hm55r-renegade-headlamp"
+   },
+   {
+    "source": "комментарий владельца",
+    "url": "https://www.youtube.com/watch?v=vNUaz1fAJ2k"
+   }
+  ]
+ },
+ "Black Diamond": {
+  "warranty": "3 года на фонари.",
+  "repair": "Аккумулятор в моделях R встроен, запасных частей не нашёл.",
+  "record": "Сломанный фонарь обычно меняют. Но у Storm 500-R и Spot 400-R зарядка и шарнир отказывают через год-три чаще, чем хотелось бы.",
+  "sources": [
+   {
+    "source": "Storm",
+    "url": "https://blackdiamondequipment.com/products/storm-headlamp"
+   },
+   {
+    "source": "отзывы REI",
+    "url": "https://www.rei.com/product/202771/black-diamond-storm-500-r-rechargeable-headlamp"
+   }
+  ]
+ },
+ "BioLite": {
+  "warranty": "3 года.",
+  "repair": "Не нашёл.",
+  "record": "У серии Range частый дефект: свет сам пульсирует. Покупатели REI пишут, что марка просит видео и повторные проверки или не отвечает.",
+  "sources": [
+   {
+    "source": "отзывы REI",
+    "url": "https://www.rei.com/product/C00138/biolite-range-500-headlamp"
+   }
+  ]
+ },
+ "Nitecore": {
+  "warranty": "2 года на фонари со встроенным аккумулятором, дальше платят только за детали.",
+  "repair": "Не выяснил.",
+  "record": "Мало данных: двое из 17 покупателей NU45 пишут об отказах, фонари заменили.",
+  "sources": [
+   {
+    "source": "отзывы Nitecore Store",
+    "url": "https://nitecorestore.com/products/nitecore-nu45-usb-c-fast-charging-headlamp"
+   }
+  ]
  }
 }

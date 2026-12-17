@@ -168,18 +168,29 @@ def _first_variant_image(listed: list) -> str:
     return next((v["image"]["src"] for v in listed if (v.get("image") or {}).get("src")), "")
 
 
+def _single(page: str) -> tuple:
+    """The number and the one variant of a WooCommerce product that comes in no sizes or colours."""
+    own = re.search(r'<div id="product-(\d+)" class="([^"]*\bproduct-type-simple\b[^"]*)"', page)
+    if not own:
+        # Sold out whole, or with more variants than fit the page.
+        raise Unreadable("no variants")
+    price = _find(r'<p class="price">(.*?)</p>', page[own.end():], "price")
+    was, now = (re.search(r"<%s\b.*?</%s>" % (tag, tag), price, re.S) for tag in ("del", "ins"))
+    return own.group(1), [product.variant(
+        "", _money(_text(now.group(0) if now else price)), _money(_text(was.group(0))) if was else None,
+        "instock" in own.group(2).split())]
+
+
 def _woocommerce(shop: Shop, url: str, page: str):
     title = _text(_find(r"<h1[^>]*product_title[^>]*>(.*?)</h1>", page, "title"))
     form = re.search(r'data-product_id="(\d+)"[^>]*data-product_variations="([^"]*)"', page)
     listed = json.loads(html.unescape(form.group(2))) if form else None
-    if not listed:
-        # A product without sizes, sold out whole, or with more variants than fit the page.
-        raise Unreadable("no variants")
+    number, variants = (form.group(1), None) if listed else _single(page)
     names = {
         html.unescape(value): _text(label)
         for value, label in re.findall(r'<option value="([^"]+)"[^>]*>(.*?)</option>', page, re.S)
     }
-    variants = [
+    variants = variants or [
         product.variant(
             " / ".join(names.get(value, value) or "any" for value in item["attributes"].values()),
             item.get("display_price"), item.get("display_regular_price"),
@@ -191,9 +202,9 @@ def _woocommerce(shop: Shop, url: str, page: str):
     brands = [_text(b) for b in re.findall(r'href="[^"]*/brand/[^"]*"[^>]*>(.*?)</a>', page, re.S)]
     details = re.search(r'id="tab-description"[^>]*>(.*?)<div[^>]*(?:id="tab-|class="[^"]*related)', page, re.S)
     return product.record(
-        shop.domain, int(form.group(1)), title, variants, url=url,
+        shop.domain, int(number), title, variants, url=url,
         vendor=next((b for b in brands if b and title.lower().startswith(b.lower())), ""),
-        image=_preview(page) or _first_variant_image(listed),
+        image=_preview(page) or _first_variant_image(listed or []),
         description=details.group(1) if details else None,
     )
 
@@ -229,9 +240,14 @@ def _bigcommerce(shop: Shop, url: str, page: str):
 
 def _living_simply(shop: Shop, url: str, page: str):
     # A call per colour and size: id, colour, id, size, four spare, stock, price, ..., sale price.
+    # What comes in no sizes, a lamp for one, has the size and its id empty.
     rows = re.findall(
-        r"SetColoursSizes\('[1-9]\d*','((?:[^'\\]|\\.)*)','\d+','((?:[^'\\]|\\.)*)',"
+        r"SetColoursSizes\('[1-9]\d*','((?:[^'\\]|\\.)*)','\d*','((?:[^'\\]|\\.)*)',"
         r"(?:'[^']*',){4}([\d.-]+),([\d.]+),[\d.]+,[\d.]+,[\d.]+,([\d.]+)", page)
+    if not rows and not re.search(r"SetColoursSizes\('[1-9]", page):
+        # One colour, one size: only the line of the empty choice is there, and it has the stock.
+        rows = [("", "") + row for row in re.findall(
+            r"SetColoursSizes\('0',[^;]*?,([\d.-]+),([\d.]+),[\d.]+,[\d.]+,[\d.]+,([\d.]+),", page)]
     if not rows:
         raise Unreadable("no sizes")
     # The page repeats the list, and the shop writes "Maker - Model".
@@ -241,7 +257,7 @@ def _living_simply(shop: Shop, url: str, page: str):
     for colour, size, stock, full, sale in dict.fromkeys(rows):
         sale = product.price(sale)
         variants.append(product.variant(
-            "%s / %s" % (colour, size), sale or full, full if sale else None, float(stock) > 0))
+            " / ".join(filter(None, (colour, size))), sale or full, full if sale else None, float(stock) > 0))
     return product.record(
         shop.domain, _number(urlsplit(url).path.lower()), title, variants, url=url,
         vendor=maker if dash else "", image=_preview(page),

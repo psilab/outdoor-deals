@@ -47,12 +47,15 @@ the first two lists missed whole ranges. Follow "Как искать, чтобы
 2. Write `candidates` for the kind of garment, not for its fabric or maker: titles seldom name the fabric.
    Rule out by words only what is certainly something else. Shops with `sections` or `sitemap` in
    `stores.json` know nothing outside them: add the right sections, and look there by hand until the next
-   scan.
+   scan. Read the new sections once with `storefront.fetch_store`: a reader made for clothes may stumble on
+   goods without sizes. What they bring needs a decision too, before the next scan shows it as unseen.
 3. Read all of `python3 -m deals review <interest>`, hundreds of models if need be. Each gets a decision:
    the shortlist, or a reason (`--find "…" --mark "<reason>"`). Then come from the other side: take the
    winners of several independent comparisons and the ranges of the makers sold here, and ask
    `python3 -m deals why "<model>"` about each. "NOT REVIEWED" or silence means the list is not finished.
-4. Look for good models no shop on the list sells; they go to `outside` with the reason.
+4. Ask of every finalist whether this year's version has replaced it. Shops sell both under one name; a
+   filter keeps them apart by what the title says (lumens, year) or leaves out the shops that do not say.
+5. Look for good models no shop on the list sells; they go to `outside` with the reason.
 
 Before showing anything, ask `why` about every finalist: some were judged already, in `outside` or under
 another name. Twice in one list that was missed, and the user was offered jackets long rejected.

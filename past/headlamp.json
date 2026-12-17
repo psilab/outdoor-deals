@@ -1,0 +1,134 @@
+{
+ "BioLite Range 500": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/biolite-range-500-rechargeable-headlamp-midnight-grey",
+   "prices": {"2026-01": 107.99, "2026-02": 107.99}
+  }
+ },
+ "Black Diamond Spot 400-R": {
+  "MT Outdoors": {
+   "url": "https://mtoutdoors.co.nz/products/spot-400-r",
+   "prices": {"2026-02": 119.99}
+  },
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/black-diamond-nz-spot-400-r-headlamp",
+   "prices": {"2024-08": 119.99, "2025-01": 119.99, "2025-02": 119.99, "2025-07": 119.99}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/black-diamond-spot-400-r-headlamp",
+   "prices": {"2025-05": 95.99, "2026-02": 101.99}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/black-diamond-spot-400-r-headlamp",
+   "prices": {"2025-02": 119.99, "2025-05": 119.99, "2025-10": 119.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/black-diamond-spot-400-r-headlamp",
+   "prices": {"2024-06": 119.99, "2024-12": 95.99, "2025-02": 95.99, "2025-03": 95.99, "2026-02": 101.99}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/black-diamond-spot-400-rechargeable-headlamp",
+   "prices": {"2025-06": 119.99}
+  }
+ },
+ "Black Diamond Storm 500-R": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/black-diamond-nz-storm-500-r-headlamp",
+   "prices": {"2024-04": 139.99, "2024-12": 139.99, "2025-02": 139.99, "2025-03": 139.99, "2025-07": 139.99, "2025-10": 139.99}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/black-diamond-storm-500-headlamp",
+   "prices": {"2024-05": 139.99, "2024-10": 139.99, "2025-01": 139.99, "2025-02": 139.99, "2025-06": 139.99}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/black-diamond-storm-500-r-headlamp",
+   "prices": {"2025-04": 139.99}
+  }
+ },
+ "Fenix HM55R": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/fenix-hm55r-rechargeable-led-headlamp-black",
+   "prices": {"2025-10": 179.0}
+  }
+ },
+ "Nitecore NU45": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/nitecore-nu45-lightweight-18650-rechargeable-headlamp",
+   "prices": {"2025-03": 129.95, "2025-04": 129.95, "2025-07": 119.0}
+  }
+ },
+ "Petzl Actik": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/petzl-actik-multi-beam-headlamp-350-lumens",
+   "prices": {"2024-09": 119.99, "2025-02": 74.99, "2025-03": 101.99}
+  }
+ },
+ "Petzl Actik Core": {
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/petzl-actik-core-headlight",
+   "prices": {"2024-10": 179.99, "2025-06": 179.99, "2026-08": 156.51}
+  }
+ },
+ "Petzl Aria 2": {
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/petzl-aria-2-rgb-waterproof-headlamp",
+   "prices": {"2026-02": 109.19}
+  }
+ },
+ "Petzl IKO Core": {
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/petzl-iko-performance-head-lamp",
+   "prices": {"2024-06": 169.99, "2024-09": 169.99, "2025-01": 169.99, "2025-05": 169.99, "2025-09": 209.99, "2026-06": 209.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/petzl-iko-core-rechargeable-headlamp",
+   "prices": {"2026-02": 176.39}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/petzl-iko-core-500-headlamp",
+   "prices": {"2025-10": 219.99}
+  }
+ },
+ "Petzl NAO RL": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/petzl-nz-nao-rl",
+   "prices": {"2025-04": 390.0, "2025-08": 390.0, "2026-02": 390.0, "2026-05": 390.0}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/petzl-nao-rl-performance-headlamp-700-lumens",
+   "prices": {"2024-09": 369.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/petzl-nao-rl-headlamp",
+   "prices": {"2026-02": 327.59}
+  }
+ },
+ "Petzl Swift RL": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/petzl-swift-rl-headlamp-1100-lumens",
+   "prices": {"2025-04": 251.91}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/petzl-swift-rl",
+   "prices": {"2024-04": 239.0, "2024-09": 239.0, "2025-02": 239.0, "2025-05": 239.0, "2025-08": 294.99, "2026-07": 294.99}
+  }
+ },
+ "Petzl Tikka Core": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/petzl-tikka-core-25th-anniversary-limited-edition-450-lumens",
+   "prices": {"2025-10": 144.9}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/petzl-tikka-core-rechargeable-headlamp-450-lumens",
+   "prices": {"2024-09": 139.99, "2025-03": 139.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/petzl-tikka-core-headlamp",
+   "prices": {"2024-09": 129.0, "2025-02": 115.92, "2025-03": 115.92}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/petzl-tikka-core-headlight",
+   "prices": {"2024-03": 144.99, "2024-08": 144.99, "2025-06": 144.99, "2026-04": 126.08}
+  }
+ }
+}
