@@ -5,10 +5,10 @@ index.html says what to buy now and leads to the interests; each interest has a 
 from __future__ import annotations
 
 import html
+import json
 import re
 
 from . import hunt
-from .db import days_old
 from .digest import confidence_text, deal_text, page_name, rating_text, shop_text, size_text, weight_text
 from .words import clock, grams, long_day, money, plural, short_day
 
@@ -645,11 +645,12 @@ def _find(row: dict) -> str:
         rival = '<a href="%s" target="_blank" rel="noopener">%s</a> %s' % (
             _link(row["rival"]["url"]), money(row["rival"]["price"]), esc(row["rival"]["shop"]))
     return (
-        '<li class="item"><div class="line find">%s<span><a class="name" href="%s" target="_blank" rel="noopener">%s</a>'
+        '<li class="item" data-key="%s" data-price="%s"><div class="line find">%s<span><a class="name" href="%s" target="_blank" rel="noopener">%s</a>'
         '<span class="choice">%s</span></span><span class="num off%s">−%d%%</span>'
         '<span class="num"><span class="price">%s</span><span class="choice"><s>%s</s></span></span>'
-        '<span>%s</span><span>%s</span><span class="num">%s</span></div></li>' % (
-            _image(row["image"], "thumb", 48), _link(row["url"]), esc(row["name"]),
+        '<span>%s</span><span>%s</span><span class="num">%s</span>'
+        '<input type="checkbox" title="Просмотрено" aria-label="Просмотрено" hidden></div></li>' % (
+            esc(row["key"], quote=True), row["price"], _image(row["image"], "thumb", 48), _link(row["url"]), esc(row["name"]),
             esc("%s · %s" % (row["category"], row["shop"])), " jackpot" if row["jackpot"] else "", row["off"],
             money(row["price"]), money(row["full"]), rival,
             esc(row["variant"]) + ("" if row["sure"] else ' <span class="quiet-cell">размер не указан</span>'),
@@ -658,33 +659,34 @@ def _find(row: dict) -> str:
 
 
 def _finds(report: dict) -> str:
-    rows, today = report["finds"], report["day"]
-    groups = [("Новое сегодня", lambda age: age == 0), ("За последнюю неделю", lambda age: 0 < age <= 7),
-              ("Раньше", lambda age: age > 7)]
-    out = ['<section><h1>Находки</h1><p class="sub">Вещи не из подборов, которые стоят намного меньше обычного. '
-           'Их никто не разбирал: прежде чем брать, спросите о вещи в чате.</p><div class="table"><div class="line find columns">'
-           '<span></span><span></span><span class="num">Скидка</span><span class="num">Цена</span>'
-           '<span>Дешевле всего у других</span><span>Цвет и размер</span><span class="num">Замечено</span></div>']
-    for title, fits in groups:
-        listed = [row for row in rows if fits(days_old(row["since"], today))]
-        if listed:
-            out.append('<h2 class="group">%s <span>%d</span></h2><ol>%s</ol>' % (
-                title, len(listed), "".join(_find(row) for row in listed)))
+    """Every find, newest first. What the user has looked at is known to their browser alone, so it is the
+    page's script that moves it out of the way; without the script the page shows everything."""
+    rows = report["finds"]
     if not rows:
-        out.append('<p class="empty">Сегодня ничего нет.</p>')
-    out.append("</div></section>")
-    return "".join(out)
+        return '<section><h1>Находки</h1><p class="empty">Сегодня ничего нет.</p></section>'
+    return (
+        '<section id="finds"><h1>Находки</h1><p class="sub">Вещи не из подборов, которые стоят намного меньше обычного. '
+        'Их никто не разбирал: прежде чем брать, спросите о вещи в чате.</p><div class="table"><div class="line find columns">'
+        '<span></span><span></span><span class="num">Скидка</span><span class="num">Цена</span>'
+        '<span>Дешевле всего у других</span><span>Цвет и размер</span><span class="num">Замечено</span><span></span></div>'
+        '<div class="group fresh"><h2>Не просмотрено <span id="left">%d</span></h2>'
+        '<button type="button" id="all" hidden>Просмотрел всё</button></div><ol id="fresh">%s</ol>'
+        '<p class="empty" id="done" hidden>Всё просмотрено. Вещь вернётся сюда, если подешевеет ещё на 5%%.</p>'
+        '<details id="seen" hidden><summary>Просмотрено: <span></span></summary><ol></ol></details></div></section>' % (
+            len(rows), "".join(_find(row) for row in rows))
+    )
 
 
 def _finds_teaser(report: dict) -> str:
     rows = report["finds"]
     if not rows:
         return ""
-    new = sum(1 for row in rows if row["since"] == report["day"])
+    prices = json.dumps([[row["key"], row["price"]] for row in rows], ensure_ascii=False).replace("<", "\\u003c")
     return (
         '<section class="teaser"><h2><a href="finds.html">Находки</a></h2><p class="sub">Вещи не из подборов, '
-        'намного дешевле обычного</p><p class="all"><a href="finds.html">%d %s</a>%s</p></section>' % (
-            len(rows), plural(len(rows), "вещь", "вещи", "вещей"), ", новых сегодня: %d" % new if new else ""))
+        'намного дешевле обычного</p><p class="all"><a href="finds.html">%d %s</a><span id="unseen"></span></p>'
+        '<script type="application/json" id="finds-now">%s</script></section>' % (
+            len(rows), plural(len(rows), "вещь", "вещи", "вещей"), prices))
 
 
 def _nav(report: dict, here: str) -> str:
@@ -858,7 +860,15 @@ summary.line:hover { background: var(--surface); }
 .top .choice { font-size: 13px; }
 .top .price { font-size: 17px; }
 
-.line.find { grid-template-columns: 60px minmax(0, 1.5fr) 64px 84px minmax(0, 0.8fr) minmax(0, 0.8fr) 72px; }
+.line.find { grid-template-columns: 60px minmax(0, 1.5fr) 64px 84px minmax(0, 0.8fr) minmax(0, 0.8fr) 72px 20px; }
+.find input { width: 16px; height: 16px; margin: 0; justify-self: end; accent-color: var(--ink-2); cursor: pointer; }
+.fresh { display: flex; align-items: baseline; justify-content: space-between; }
+.fresh h2 { font: inherit; }
+#all { padding: 4px 12px; border: 1px solid var(--grid); border-radius: 999px; background: none; color: var(--ink-2); font-family: inherit; font-size: 13px; cursor: pointer; }
+#all:hover { color: var(--ink); border-color: var(--axis); }
+#seen { margin-top: 28px; }
+#seen > summary { width: fit-content; color: var(--ink-2); font-size: 14px; padding-bottom: 8px; }
+#seen .line { opacity: 0.6; }
 .find .name { text-decoration: none; }
 .find .name:hover { text-decoration: underline; }
 .off { font-weight: 600; }
@@ -972,5 +982,89 @@ SCRIPT = r"""
   }
   window.addEventListener("hashchange", open);
   open();
+})();
+"""
+
+# Remembers, in this browser only, at what price each find was looked at. A find comes back when it
+# costs at least 5% less than it did then, the same step that makes an old deal worth a new message.
+SCRIPT += r"""
+(function () {
+  "use strict";
+  var KEY = "finds-seen", AGAIN = 0.95;
+  var now = document.getElementById("finds-now"), list = document.getElementById("fresh");
+  if (!now && !list) return;
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  }
+  function save(seen) {
+    try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) { /* no storage: nothing is remembered */ }
+  }
+  function isSeen(seen, key, price) {
+    return Object.prototype.hasOwnProperty.call(seen, key) && price > seen[key] * AGAIN;
+  }
+  function teaser() {
+    var seen = load(), left = JSON.parse(now.textContent).filter(function (one) { return !isSeen(seen, one[0], one[1]); });
+    document.getElementById("unseen").textContent = left.length ? ", не просмотрено: " + left.length : ", всё просмотрено";
+  }
+  function money(value) { return "$" + (value % 1 ? value.toFixed(2) : value); }
+
+  var rows = list ? Array.prototype.slice.call(list.children) : [];
+  var all = document.getElementById("all"), undo = null;
+  function show() {
+    var seen = load(), block = document.getElementById("seen"), left = 0;
+    rows.forEach(function (row) {
+      var key = row.dataset.key, price = Number(row.dataset.price), done = isSeen(seen, key, price);
+      var box = row.querySelector("input"), was = row.querySelector(".fell");
+      box.hidden = false;
+      box.checked = done;
+      if (was) was.remove();
+      if (!done) {
+        left += 1;
+        if (Object.prototype.hasOwnProperty.call(seen, key)) {
+          was = document.createElement("span");
+          was.className = "choice fell";
+          was.textContent = "было " + money(seen[key]);
+          row.querySelector(".price").after(was);
+        }
+      }
+      // Rows are added in the order of the page, so each list keeps it.
+      (done ? block.querySelector("ol") : list).appendChild(row);
+    });
+    document.getElementById("left").textContent = left;
+    document.getElementById("done").hidden = left > 0;
+    block.hidden = left === rows.length;
+    block.querySelector("summary span").textContent = rows.length - left;
+    all.hidden = !left && !undo;
+    all.textContent = undo ? "Отменить" : "Просмотрел всё";
+  }
+  rows.forEach(function (row) {
+    row.querySelector("input").addEventListener("change", function () {
+      var seen = load();
+      if (this.checked) seen[row.dataset.key] = Number(row.dataset.price);
+      else delete seen[row.dataset.key];
+      undo = null;
+      save(seen);
+      show();
+    });
+  });
+  if (all) all.addEventListener("click", function () {
+    var seen = load();
+    if (undo) {
+      seen = undo;
+      undo = null;
+    } else {
+      undo = load();
+      rows.forEach(function (row) {
+        if (!isSeen(seen, row.dataset.key, Number(row.dataset.price))) seen[row.dataset.key] = Number(row.dataset.price);
+      });
+    }
+    save(seen);
+    show();
+  });
+  var draw = list ? show : teaser;
+  // Another tab may have changed it, and "back" shows a page as it was left.
+  window.addEventListener("storage", function () { undo = null; draw(); });
+  window.addEventListener("pageshow", draw);
+  draw();
 })();
 """

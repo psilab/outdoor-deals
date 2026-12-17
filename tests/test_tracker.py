@@ -1653,6 +1653,10 @@ class Finds(unittest.TestCase):
         site = page.render(digest.build(conn, [], STORES, day(1), config.finds()))
         self.assertIn("Guides &lt;Down&gt; Jacket", site["finds.html"])
         self.assertIn('href="finds.html"', site["index.html"])
+        # What the script tells looked-at things by is the same on both pages.
+        key = re.search(r'data-key="([^"]+)" data-price="180.0"', site["finds.html"]).group(1)
+        listed = re.search(r'id="finds-now">(.*?)</script>', site["index.html"]).group(1)
+        self.assertEqual(json.loads(listed), [[key, 180]])
 
 
 if __name__ == "__main__":
