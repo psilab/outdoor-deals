@@ -436,27 +436,6 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(self.sizes(found[0]), {"M": (299, 399, True), "L": (299, 399, False)})
         self.assertIn("/shells/?page=2", self.web.asked)
 
-    def test_magento_is_read_through_the_sitemap_and_only_where_the_address_fits(self):
-        page = (
-            linked({"@type": "Product", "name": "Rab Arc", "sku": "99", "offers": {"offers": [
-                {"sku": "99-1", "price": "100", "availability": "https://schema.org/InStock"},
-                {"sku": "99-2", "price": "100", "availability": "https://schema.org/OutOfStock"}]}})
-            + '{"spConfig": ' + json.dumps({
-                "attributes": {"5": {"options": [{"id": "1", "label": "MD"}, {"id": "2", "label": "LG"}]}},
-                "index": {"71": {"5": "1"}, "72": {"5": "2"}}, "sku": {"71": "99-1", "72": "99-2"},
-                "optionPrices": {k: {"finalPrice": {"amount": 100}, "oldPrice": {"amount": 150}}
-                                 for k in ("71", "72")}}) + "}"
-        )
-        found = self.read("magento", {
-            "/map.xml": "<sitemapindex><loc>https://a.example/map-1.xml</loc></sitemapindex>",
-            "/map-1.xml": "<urlset><loc>https://a.example/rab-arc-jacket</loc>"
-                          "<loc>https://a.example/duck-decoy</loc></urlset>",
-            "/rab-arc-jacket": page,
-        }, sitemap="/map.xml", match="^/rab-.*jacket")
-        self.assertEqual(self.sizes(found[0]), {"MD": (100, 150, True), "LG": (100, 150, False)})
-        self.assertEqual(match.sizes_in_stock(found[0]), ["M"])
-        self.assertNotIn("/duck-decoy", self.web.asked)
-
     def test_living_simply_counts_the_stock_of_every_size(self):
         call = "SetColoursSizes('%s','%s','%s','%s','','','','',%s,279.95002,0,0,0,%s,1,5,9999999999);"
         page = (
@@ -483,16 +462,19 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(self.sizes(found[0]), {"Black / M": (219.99, None, True)})
         self.assertEqual(found[0]["vendor"], "Bushbuck")
 
-    def test_the_outlet_marks_sold_out_sizes(self):
+    def test_the_outlet_is_read_through_the_sitemap_and_marks_sold_out_sizes(self):
         sizes = [{"size": "M", "unitprice": "74.90", "baseunitprice": "179.99", "status": ""},
                  {"size": "L", "unitprice": "74.90", "baseunitprice": "179.99", "status": "disabled"}]
         found = self.read("outlet", {
-            "/map.xml": "<urlset><loc>https://a.example/mens-rain-jacket</loc></urlset>",
+            "/map.xml": "<sitemapindex><loc>https://a.example/map-1.xml</loc></sitemapindex>",
+            "/map-1.xml": "<urlset><loc>https://a.example/mens-rain-jacket</loc>"
+                          "<loc>https://a.example/duck-decoy</loc></urlset>",
             "/mens-rain-jacket": "window.product = " + json.dumps(
                 {"productid": 1, "description": "Men's Rain Jacket", "label": "MARMOT", "stylecolour": {
                     "stylecolourid": "i1|red", "colour": "RED", "variants": sizes}}, separators=(",", ":")),
         }, sitemap="/map.xml", match="jacket")
         self.assertEqual(self.sizes(found[0]), {"Red / M": (74.9, 179.99, True), "Red / L": (74.9, 179.99, False)})
+        self.assertNotIn("/duck-decoy", self.web.asked)
 
     def test_a_closed_address_is_never_requested(self):
         with self.assertRaises(fetch.FetchError):

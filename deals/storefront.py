@@ -227,37 +227,6 @@ def _bigcommerce(shop: Shop, url: str, page: str):
     )
 
 
-def _magento(shop: Shop, url: str, page: str):
-    data = _linked_data(page, "Product")
-    offers = data.get("offers") or {}
-    by_sku = {str(o.get("sku")): o for o in offers.get("offers") or [offers]}
-    variants = []
-    if '"spConfig": ' in page:
-        config = _json_at(page, '"spConfig": ', "options")
-        labels = {
-            (key, option["id"]): option["label"]
-            for key, attribute in config["attributes"].items() for option in attribute["options"]
-        }
-        for child, chosen in config["index"].items():
-            offer = by_sku.get(str(config["sku"].get(child)))
-            prices = config["optionPrices"].get(child)
-            if not offer or not prices:
-                continue
-            variants.append(product.variant(
-                " / ".join(labels.get(pair, "?") for pair in chosen.items()),
-                prices["finalPrice"]["amount"], prices["oldPrice"]["amount"], _in_stock(offer),
-            ))
-    elif "product:availability\" content=\"out of stock" in page:
-        return None
-    else:
-        variants = [product.variant("", o.get("price"), None, _in_stock(o)) for o in by_sku.values()]
-    return product.record(
-        shop.domain, _number(str(data["sku"])), html.unescape(data["name"]), variants, url=url,
-        vendor=_brand(data), image=_image(data), ptype=data.get("category"),
-        description=html.unescape(data.get("description") or ""),
-    )
-
-
 def _living_simply(shop: Shop, url: str, page: str):
     # A call per colour and size: id, colour, id, size, four spare, stock, price, ..., sale price.
     rows = re.findall(
@@ -316,7 +285,6 @@ def _outlet(shop: Shop, url: str, page: str):
 READERS = {
     "woocommerce": _woocommerce,
     "bigcommerce": _bigcommerce,
-    "magento": _magento,
     "living-simply": _living_simply,
     "product-group": _product_group,
     "outlet": _outlet,

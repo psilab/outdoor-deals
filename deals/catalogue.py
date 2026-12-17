@@ -4,9 +4,7 @@ storefront.py opens every product of the sections an interest needs. Opening eve
 take most of a day, but the lists themselves name the price and the full price. So a product found
 only here usually has one variant without a size; the few worth it are opened for their sizes.
 
-"catalogue" in a shop's entry in stores.json is a list of paths whose lists are walked to the end,
-or, where lists are filled in by scripts, a regex for product addresses in the sitemap: then each of
-those pages is opened after all.
+"catalogue" in a shop's entry in stores.json is a list of paths whose lists are walked to the end.
 """
 from __future__ import annotations
 
@@ -17,7 +15,7 @@ from urllib.parse import urlsplit
 from . import product
 from .fetch import FetchError, Missing
 from .storefront import (
-    READERS, Shop, Unreadable, _from_sitemap, _json_at, _links, _money, _number, _read_each, _text,
+    READERS, Shop, Unreadable, _json_at, _links, _money, _number, _read_each, _text,
     NEXT_LINKS, PRODUCT_LINKS, macpac_product,
 )
 
@@ -176,10 +174,7 @@ def fetch(client, store: dict, known: set, worth) -> list:
     """
     shop, kind = Shop(client, store), store["kind"]
     where = store["catalogue"]
-    if isinstance(where, str):
-        shop.store = dict(store, match=where)
-        records = _read_each(shop, _from_sitemap(shop), lambda url: READERS[kind](shop, url, shop.get(url)))
-    elif kind not in LISTS:
+    if kind not in LISTS:  # a small shop: all of it is opened
         urls = [link for path in where for link in _links(shop, shop.get(shop.url(path)), "", PRODUCT_LINKS[kind])]
         records = _read_each(shop, list(dict.fromkeys(urls)), lambda url: READERS[kind](shop, url, shop.get(url)))
     else:
