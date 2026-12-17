@@ -4,9 +4,6 @@ finds.json says what may come in handy at all:
 
     off           percent under the full price that makes a thing a find
     shop_off      the same for single shops where half price is an ordinary day: {domain: percent}
-    below_others  or else percent under the cheapest of the other shops that have it in the user's size
-    always_on_sale  shops where nearly everything is marked down: being cheaper than the others is
-                  their ordinary day, so there only "off" counts
     jackpot       percent under the full price that is marked on the page
     min_saving    dollars under the full price; a smaller gain is not worth a line
     gender, brands, none   as in a model's filter (match.py), true of every category
@@ -17,7 +14,8 @@ finds.json says what may come in handy at all:
 Nobody has judged these things: the page says only what they are and what they cost.
 
 The full price is what the shop itself claims, but never more than any other shop asks or claims
-for the same model: a "before" price nobody ever charged makes no discount.
+for the same model: a "before" price nobody ever charged makes no discount. Being cheaper than the
+other shops is shown but makes no find: it brought in 20% off a lamp that one shop overprices.
 """
 from __future__ import annotations
 
@@ -177,9 +175,7 @@ class Finder:
             off = 100 * (1 - price / full)
             rival = min((o for o in offers if o["item"]["store"] != shop and o["sure"]),
                         key=lambda o: o["price"], default=None)
-            below = 100 * (1 - price / rival["price"]) if rival else 0
-            if (round(off) < self.spec["shop_off"].get(shop, self.spec["off"])
-                    and (shop in self.spec["always_on_sale"] or round(below) < self.spec["below_others"])):
+            if round(off) < self.spec["shop_off"].get(shop, self.spec["off"]):
                 continue
             item = offer["item"]
             return {
