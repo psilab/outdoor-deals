@@ -1627,7 +1627,7 @@ class Finds(unittest.TestCase):
     def test_trousers_go_by_label_or_waist(self):
         sizes = config.finds()["sizes"]
         for variant, fits in (("Black / M", True), ("Black / 32", True), ("32 / Regular", True),
-                              ("Black / 38in", False), ("Black / XL", False), ("Black", None)):
+                              ("Black / 38in", False), ("Black / XL", False), ("Black / 4XL", False), ("Black", None)):
             self.assertEqual(finds.fits("pants", {"t": variant}, "Pants", sizes), fits, variant)
 
     def test_a_find_is_new_once_until_it_has_been_away(self):

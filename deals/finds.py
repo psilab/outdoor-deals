@@ -44,6 +44,7 @@ _SAME = [(re.compile(pattern, re.I), word) for pattern, word in (
 _SHOE_SIZE = re.compile(
     r"(?<![\d.])(?:(eu|eur|us|uk)[\s-]*m?)?(\d{1,2}(?:\.\d+)?)(?![\d.])\s*-?(eu|eur|us|uk)?(?![\w%])", re.I)
 _WAIST = re.compile(r"(?<![\d.])(2[6-9]|[34]\d)(?![\d.])")
+_HUGE = re.compile(r"\b[4-9]xl\b", re.I)  # sizes match.py has no name for
 _NAMED_SIZE = re.compile(r"\b(x{1,3}-?(?:small|large)|xxs|xs|xl|xxl|[2-5]xl|small|medium|large)\b", re.I)
 
 
@@ -85,7 +86,7 @@ def _clothes_fit(text: str, sizes: dict, waist: bool):
     said = None
     for part in text.split(" / "):
         label = match._size_label(part)
-        if label:
+        if label or _HUGE.search(part):
             if label in wanted:
                 return True
             said = False

@@ -26,7 +26,7 @@
     "Goldwin", "66 North", "Houdini", "Devold", "Le Bent", "Odlo", "Outfitters Store", "EQUIP OUTDOOR", "Craghoppers", "Sprayway", "Tatonka"
   ],
   "none": [
-    "\\bski", "snow ?(sport|board|boot|pant)", "\\bsup\\b", "paddle", "kayak", "surf", "wetsuit", "\\bbikes?\\b", "biking",
+    "\\bski", "\\bsnow(sports?|board\\w*|boots?|pants?)?\\b(?! peak)", "\\bsup\\b", "paddle", "kayak", "surf", "wetsuit", "\\bbikes?\\b", "biking",
     "\\bcycl", "\\bmtb\\b", "\\bfish", "\\bhunt(ing|er)\\b", "camo\\b", "\\bgolf", "\\bsail", "\\bdogs?\\b", "swim", "boardshort",
     "luggage", "suitcase", "trolley", "wheeled", "\\bduffels?\\b", "duffle", "repair", "spare", "replacement", "\\bkits?\\b",
     "\\bwash\\b", "proofer", "\\bgift", "\\bsocks?\\b", "gloves?\\b", "mitts?\\b", "beanie", "\\bhats?\\b", "\\bcaps?\\b", "poster",
