@@ -595,6 +595,15 @@ class CatalogueTest(unittest.TestCase):
         # The club price is no sale, so nothing to open; and the maker is not the shop.
         self.assertEqual((mug["price"], mug["compare_at"], mug["variants"][0]["m"], mug["vendor"]), (100, None, 80, ""))
 
+    def test_what_the_list_still_shows_but_the_page_no_longer_sells_is_left_out(self):
+        sale = '<span class="price-standard">NZ$90</span><span class="price-sales"><span class="price-value">NZ$30</span></span>'
+        self.assertEqual(self.read("macpac", {
+            "/clearance?start=0&sz=48": self.macpac_tile("12-CLEARANCE", "Macpac Coat", sale),
+            "/x/12-CLEARANCE.html?dwvar_12-CLEARANCE_color=Red":
+                '<h1 class="product-name">Macpac Coat</h1>Colour selected: <span>Red</span>'
+                '<div class="product-price ">%s</div><ul class="swatches size"></ul>' % sale,
+        }, ["/clearance"], worth=lambda item: True), {})
+
     def test_a_product_read_with_its_section_is_not_listed_again(self):
         tile = self.macpac_tile("13", "Macpac Coat", '<span class="price-sales"><span class="price-value">NZ$9</span></span>')
         self.assertEqual(self.read("macpac", {"/mens?start=0&sz=48": tile}, ["/mens"], known=[13]), {})

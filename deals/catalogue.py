@@ -183,6 +183,7 @@ def fetch(client, store: dict, known: set, worth) -> list:
             found.update({pid: one for pid, one in _walk(shop, path).items() if pid not in found})
         records = [_opened(shop, record, links) if pid not in known and _cut(record) and links and worth(record)
                    else record for pid, (record, links) in found.items()]
+        records = [record for record in records if record]
     for record in records:
         record["vendor"] = record["vendor"] or store.get("vendor", "")
     return [record for record in records if record["pid"] not in known]
@@ -193,8 +194,11 @@ def _cut(record: dict) -> bool:
     return bool(was) and record["price"] <= was * (1 - OPEN_FROM)
 
 
-def _opened(shop: Shop, record: dict, links: list) -> dict:
-    """The record with its sizes, or as it was when its page does not tell them."""
+def _opened(shop: Shop, record: dict, links: list):
+    """The record with its sizes, or as it was when its page does not tell them.
+
+    None when the page has nothing to sell: lists keep showing what went a little while ago.
+    """
     try:
         if shop.store["kind"] == "macpac":
             full = macpac_product(shop, record["pid"], links)
@@ -203,4 +207,4 @@ def _opened(shop: Shop, record: dict, links: list) -> dict:
     except (Missing, Unreadable, KeyError, TypeError, ValueError) as exc:
         shop.client.log("    no sizes for %s (%s: %s)" % (links[0], type(exc).__name__, exc))
         return record
-    return dict(full, pid=record["pid"], vendor=full["vendor"] or record["vendor"]) if full else record
+    return dict(full, pid=record["pid"], vendor=full["vendor"] or record["vendor"]) if full else None
