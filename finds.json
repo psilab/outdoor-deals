@@ -56,7 +56,7 @@
      "none": ["(run|running|race|hydration|trail|life|safety|reflective) ?vests?", "\\bhydration\\b", "\\bpfd\\b", "\\bmugs?\\b", "\\btumbler|bottle", "booties?", "\\bskirts?\\b", "cover\\b", "t-?shirt", "\\btee\\b", "blanket", "pillow"]},
     {"name": "Кухня",
      "any": ["\\bstoves?\\b", "cook ?(set|ware|er|system)s?\\b", "\\bpots?\\b", "\\bkettles?\\b", "\\bmugs?\\b", "fry(ing)? ?pan", "\\bpans?\\b"],
-     "none": ["gripper", "\\bstand\\b", "windscreen", "hose", "\\bmeals?\\b", "\\bcase\\b"]},
+     "none": ["gripper", "\\bstand\\b", "windscreen", "hose", "fuel", "\\bmeals?\\b", "\\bcase\\b"]},
     {"name": "Фонари",
      "any": ["head ?-?(lamps?|torch(es)?)\\b", "\\btorch(es)?\\b", "flashlights?", "\\blanterns?\\b"],
      "none": ["\\bstraps?\\b", "battery", "holder", "charger", "\\bcase\\b", "\\bmount\\b", "diffuser"]}
