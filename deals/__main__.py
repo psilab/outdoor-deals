@@ -8,7 +8,7 @@ import re
 import sys
 from datetime import date, datetime
 
-from . import catalogue, config, db, digest, fetch, finds, hunt, match, models, page, shopify, storefront
+from . import catalogue, config, db, digest, fetch, finds, health, hunt, match, models, page, shopify, storefront
 from .product import pay_as_member
 from .words import grams, money
 
@@ -54,7 +54,8 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
                 continue
             log("%s ..." % store.get("name", store["domain"]))
             # Shopify's limit is per IP, so pressing on would only prolong it for its shops.
-            limited = _save(conn, store, scans, today, lambda: (shopify.fetch_store(client, store["domain"]), set()))
+            limited = _save(conn, store, scans, today,
+                            lambda: (shopify.fetch_store(client, store["domain"]), set(), None))
             if limited:
                 log("  Shopify refuses: its other shops are left for the next run")
         for done in concurrent.futures.as_completed(reading):
@@ -64,12 +65,12 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
 
 def _read_pages(store: dict, settings: dict, stored: set) -> tuple:
-    """(products of a shop off Shopify, numbers of those that could not be asked about)."""
+    """(products of a shop off Shopify, numbers of those that could not be asked about, and why)."""
     name = store.get("name", store["domain"])
     client = fetch.Client(delay=float(settings.get("page_delay", settings["request_delay"])), log=lambda text: log("%s: %s" % (name, text.strip())))
     products = storefront.fetch_store(client, store)
     if "catalogue" not in store:
-        return products, set()
+        return products, set(), None
     known = {p["pid"] for p in products}
     wanted = finds.Finder(config.finds()) if config.finds() else None
     try:
@@ -77,15 +78,15 @@ def _read_pages(store: dict, settings: dict, stored: set) -> tuple:
     except (fetch.FetchError, storefront.Unreadable) as exc:
         # The shortlists live on the sections read above: they must not wait for the rest.
         client.log("the rest of the catalogue FAILED: %s" % exc)
-        return products, stored - known
-    return products + rest, set()
+        return products, stored - known, "the rest of the catalogue: %s: %s" % (type(exc).__name__, exc)
+    return products + rest, set(), None
 
 
 def _save(conn, store: dict, scans: dict, today: str, read) -> bool:
     """Store what read() returns, or that it failed. True when Shopify refuses to go on."""
     domain = store["domain"]
     try:
-        products, unread = read()
+        products, unread, note = read()
         if not products:
             raise fetch.FetchError("empty catalogue")
         before = scans.get(domain, {})
@@ -94,7 +95,7 @@ def _save(conn, store: dict, scans: dict, today: str, read) -> bool:
         if (before.get("last_ok") and db.days_old(before["last_ok"], today) < db.TRUST_DAYS
                 and before["last_count"] >= SMALL_SHOP and count < before["last_count"] * SHRUNK):
             raise fetch.FetchError("only %d products, %d last time" % (count, before["last_count"]))
-        stats = db.save_scan(conn, domain, products, today, datetime.now().strftime(TIME), unread)
+        stats = db.save_scan(conn, domain, products, today, datetime.now().strftime(TIME), unread, note)
     except Exception as exc:  # one shop's bad day must not cost the others their update
         conn.rollback()
         db.save_failed_scan(conn, domain, today, "%s: %s" % (type(exc).__name__, exc))
@@ -119,16 +120,40 @@ def write_report(conn, today: str) -> dict:
     return report
 
 
+def write_health(conn, report: dict, remarks: list, audited: bool, remember: bool) -> None:
+    """Write the service message: what is wrong with the watching itself, and was not said yet."""
+    lines, said = health.build(report, remarks, audited, db.get_state(conn, health.STATE_KEY, {}), report["day"])
+    message = health.render(lines, report["day"], os.environ.get("REPORT_URL", ""))
+    config.OUT_DIR.mkdir(exist_ok=True)
+    # As with the deals: an empty file means "nothing to send".
+    (config.OUT_DIR / "health.md").write_text(message, encoding="utf-8")
+    if remember:
+        db.set_state(conn, health.STATE_KEY, said)
+    log("service message: %s" % ("%d to say" % len(lines) if lines else "nothing to say"))
+    if message:
+        print(message)
+
+
 def cmd_run(args) -> int:
     conn = db.connect()
     today = date.today().isoformat()
-    scan(conn, config.stores(), config.settings(), today, rescan=args.rescan)
+    stores = config.stores()
+    for domain, count in db.forget_shops(conn, config.listed(), today).items():
+        log("%s is no longer watched: forgot its %d products" % (domain, count))
+    scan(conn, stores, config.settings(), today, rescan=args.rescan)
     report = write_report(conn, today)
     # From now on these deals count as reported.
     digest.remember(conn, report)
     print(digest.render_text(report))
-    if date.today().weekday() == AUDIT_DAY:
-        print("\n".join(audit(conn, config.stores(), config.settings())))
+    remarks, audited = [], date.today().weekday() == AUDIT_DAY
+    if audited:
+        try:
+            remarks = audit(conn, stores, config.settings())
+        except Exception as exc:  # the day's prices are worth more than the check of how they were read
+            # Nothing was learnt of what the last audit found, so that stays as said.
+            remarks, audited = ["Сверка с картами сайтов: не удалась, %s: %s" % (type(exc).__name__, exc)], False
+        print("\n".join(remarks))
+    write_health(conn, report, remarks, audited, remember=True)
     return 0
 
 
@@ -142,8 +167,10 @@ def cmd_scan(args) -> int:
 
 def cmd_report(args) -> int:
     """A preview: nothing in it counts as reported, so the next run sends it again."""
-    report = write_report(db.connect(), date.today().isoformat())
+    conn = db.connect()
+    report = write_report(conn, date.today().isoformat())
     print(digest.render_text(report))
+    write_health(conn, report, [], False, remember=False)
     return 0
 
 
@@ -207,6 +234,34 @@ def cmd_review(args) -> int:
         said = {"why": args.mark, "under": args.under} if args.under else args.mark
         reasons.update((name, said) for name in groups)
         print("recorded in %s" % config.save_passed(interest["id"], reasons))
+    return 0
+
+
+def cmd_prices(args) -> int:
+    """Show what each good price rests on, to set it by what was seen and not by guess.
+
+    For every model on offer: the months known and those at or under the good price (the archive and
+    the days watched here), the lowest price of each, and what the wanted size was sold off for.
+    """
+    interest = _interest(args.interest)
+    report = digest.build(db.connect(), [interest], config.stores(), date.today().isoformat())
+    section = report["interests"][0]
+    print("%-38s %7s %7s %6s %14s %14s %s" % ("model", "good", "now", "months", "archive low", "watched low", "sold off"))
+    for row in sorted(section["models"], key=lambda row: row["name"]):
+        if not row["good_price"]:
+            continue
+        seen, low = row["seen"], (row["past"] or {}).get("low")
+        watched = [point["p"] for point in row["series"] if point["p"] is not None]
+        print("%-38.38s %7s %7s %6s %14s %14s %s%s" % (
+            row["name"], money(row["good_price"]), money(row["best"]["price"]),
+            "%d/%d" % (seen["reached"], seen["months"]),
+            "%s %s" % (money(low["price"]), low["month"]) if low else "-",
+            "%s in %dd" % (money(min(watched)), len(watched)) if watched else "-",
+            ", ".join("%s %s" % (money(sold["price"]), sold["shop"]) for sold in row["gone"]) or "-",
+            "   GUESS" if seen["reached"] < hunt.BACKED_MONTHS else ""))
+    away = [name for name in section["absent"]] + [item["name"] for item in section["no_size"]]
+    if away:
+        print("not on offer in the wanted size: %s" % ", ".join(away))
     return 0
 
 
@@ -335,6 +390,10 @@ def main(argv=None) -> int:
     p.add_argument("--mark", metavar="WHY", help="pass over everything listed, for this reason")
     p.add_argument("--under", type=float, metavar="PRICE", help="with --mark: bring it back at this price")
     p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("prices", help="show what each good price of an interest rests on")
+    p.add_argument("interest")
+    p.set_defaults(func=cmd_prices)
 
     p = sub.add_parser("finds", help="list what is far cheaper than it should be, off the shortlists")
     p.set_defaults(func=cmd_finds)

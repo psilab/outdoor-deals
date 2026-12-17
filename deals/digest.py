@@ -18,6 +18,7 @@ CLUBS_KEY = "hunt_clubs"
 FORGET_AFTER_DAYS = 90
 HABIT_DAYS = 60  # a shop's habit is judged over this many days
 MAIL_ROWS = 20
+RARE_MONTHS = 3  # with fewer months known, how often a price was seen says nothing
 # How firm the evidence behind a rating is.
 CONFIDENCE = {3: "высокая", 2: "средняя", 1: "низкая"}
 
@@ -88,6 +89,19 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
                 name, short_day(scan["last_ok"]), ", цены не учитываются" if domain in outdated else ""))
     times = {name: scans[domain]["at"] for domain, name in names.items()
              if domain in scans and scans[domain]["at"]}
+    # Shops nobody has read for days, or only in part: the service message names them (health.py).
+    unread = []
+    for domain, name in names.items():
+        scan = scans.get(domain)
+        if not scan:
+            continue
+        since = scan["last_ok"] or scan["first"]
+        if db.days_old(since, today) >= db.TRUST_DAYS:
+            unread.append({"shop": name, "since": since, "never": not scan["last_ok"], "partial": False,
+                           "error": scan["error"] or ""})
+        elif scan["partial_since"] and db.days_old(scan["partial_since"], today) >= db.TRUST_DAYS:
+            unread.append({"shop": name, "since": scan["partial_since"], "never": False, "partial": True,
+                           "error": scan["note"] or ""})
     for section in sections:
         for row in section["models"]:
             # When the price was read: the shop may have changed it since.
@@ -104,6 +118,7 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
         "shop_names": sorted(names.values(), key=str.lower),
         "products": sum(1 for p in everything if p["available"]),
         "stale": stale,
+        "unread": unread,
         "drifted": habits.drifted(db.shop_discounts(conn, since), stores),
         "state": {
             SPECS_KEY: specs,
@@ -215,7 +230,9 @@ def render_text(report: dict) -> str:
             mark = ""
             if row["deal"]:
                 mark = ("  ★ " if row["news"] else "  · ") + deal_text(row["deal"])
-                if not hunt.worth_now(row):
+                if row["untested"]:
+                    mark += "; не проверено, брать не советую"
+                elif not hunt.worth_now(row):
                     mark += "; ждать %s" % money(row["good_price"])
             others = "".join("; %s %s" % (shop_text(o), money(o["price"])) for o in row["others"])
             lines.append(
@@ -291,7 +308,7 @@ def _fresh(rows: list) -> list:
                " · " + facts if facts else "")
         )
         reason = _cell(deal_text(row["deal"]))
-        out.append("  %s%s.  " % (reason[0].upper(), reason[1:]))
+        out.append("  %s%s.%s  " % (reason[0].upper(), reason[1:], _rare(row)))
         rated = ", ".join(
             part for part in (rating_text(row["rating"]), confidence_text(row["notes"].get("confidence")))
             if part
@@ -303,6 +320,15 @@ def _fresh(rows: list) -> list:
             out.append("  %s" % opinion)
     out.append("")
     return out
+
+
+def _rare(row: dict) -> str:
+    """How often the price has been this low: a rare one will not wait."""
+    seen = row["seen"]
+    if not seen or seen["months"] < RARE_MONTHS or not hunt.at_good_price(row):
+        return ""
+    return " Такая цена была в %d из %d %s с данными." % (
+        seen["reached"], seen["months"], plural(seen["months"], "месяца", "месяцев", "месяцев"))
 
 
 def render_markdown(report: dict, report_url: str = "") -> str:

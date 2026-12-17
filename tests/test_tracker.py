@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest import mock
 
 from deals import (
-    __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, hunt, match, models, page, shopify, storefront, trend, weight,
-    words,
+    __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, health, hunt, match, models, page, shopify, storefront,
+    trend, weight, words,
 )
 
 def tables(report):
@@ -679,6 +679,35 @@ class ScanTest(Tracker):
         self.assertEqual(len(scan(day(1), 10, [many])), 29)
         after = scan(day(2), 8, fetch.FetchError("HTTP 500"))
         self.assertEqual((after[1], after[2]), ((8, 1, day(2)), (50, 1, day(1))))
+        # The scan was good, and what it left unread is on record for the service message.
+        scans = db.last_scans(self.conn)["c.example"]
+        self.assertEqual((scans["ok"], scans["partial_since"], scans["note"]),
+                         (True, day(2), "the rest of the catalogue: FetchError: HTTP 500"))
+        scan(day(3), 8, fetch.FetchError("HTTP 500"))
+        self.assertEqual(db.last_scans(self.conn)["c.example"]["partial_since"], day(2))
+        scan(day(4), 8, [many])
+        self.assertIsNone(db.last_scans(self.conn)["c.example"]["partial_since"])
+
+    def test_a_shop_taken_off_the_list_is_forgotten_a_week_after_its_last_scan(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        self.scan(day(1), product(1, "Storm Jacket", 240, store="b.example"), store="b.example")
+        self.report(day(1))
+        self.assertEqual(db.forget_shops(self.conn, ["a.example"], day(7)), {})  # a slip can still be mended
+        self.assertEqual(db.forget_shops(self.conn, ["a.example"], day(8)), {"b.example": 1})
+        self.assertEqual([p["store"] for p in db.products(self.conn, ["a.example", "b.example"])], ["a.example"])
+        self.assertEqual(list(db.last_scans(self.conn)), ["a.example"])
+        self.assertEqual(db.history(self.conn, "b.example", 1), [])
+        self.assertEqual(len(db.history(self.conn, "a.example", 1)), 1)
+        self.assertEqual(db.forget_shops(self.conn, ["a.example"], day(9)), {})
+        # No list of shops at all is a lost file, not a wish to forget them all.
+        self.assertEqual(db.forget_shops(self.conn, [], day(30)), {})
+        self.assertEqual(list(db.last_scans(self.conn)), ["a.example"])
+
+    def test_a_shop_switched_off_is_still_on_the_list(self):
+        shops = [{"domain": "a.example", "enabled": False}, {"domain": "b.example"}]
+        with mock.patch.object(config, "_load", return_value=shops):
+            self.assertEqual(config.stores(), [{"domain": "b.example"}])
+            self.assertEqual(config.listed(), ["a.example", "b.example"])
 
     def scan_count(self, on, count):
         items = [product(n, "Storm Jacket", 250) for n in range(count)]
@@ -731,6 +760,30 @@ class ScanTest(Tracker):
 class HuntTest(unittest.TestCase):
     def offer(self, price, was=None, shop="Shop A"):
         return {"price": price, "was": was, "shop": shop}
+
+    def test_a_good_price_is_counted_in_the_months_of_the_archive_and_of_our_own(self):
+        past = {"months": {"2025-03": 180, "2025-06": 250}}
+        series = [{"d": "2026-01-01", "p": 240}, {"d": "2026-01-02", "p": 190}, {"d": "2026-02-01", "p": None}]
+        self.assertEqual(hunt.seen_price(past, series, 200), {"months": 3, "reached": 2})
+        self.assertEqual(hunt.seen_price(past, [{"d": "2025-06-09", "p": 200}], 200), {"months": 2, "reached": 2})
+        self.assertEqual(hunt.seen_price(None, [], 200), {"months": 0, "reached": 0})
+        self.assertIsNone(hunt.seen_price(past, series, None))
+
+    def test_nothing_known_of_the_first_aspect_makes_a_model_untested(self):
+        aspects = [{"id": "rain"}, {"id": "weight"}]
+        self.assertTrue(hunt.untested({"marks": {"rain": {"mark": 0}, "weight": {"mark": 3}}}, aspects))
+        self.assertFalse(hunt.untested({"marks": {"rain": {"mark": 1}, "weight": {"mark": 0}}}, aspects))
+        self.assertFalse(hunt.untested({}, aspects))  # no marks at all: an analysis of the older kind
+        self.assertFalse(hunt.untested({"marks": {"rain": {"mark": 0}}}, []))
+
+    def test_a_model_may_be_watched_in_a_size_of_its_own(self):
+        interest = dict(JACKETS, models=[{"name": "Storm", "all": ["storm"], "sizes": ["L"]},
+                                         {"name": "Breeze", "all": ["breeze"]}])
+        storm, breeze = (hunt.model_entry(interest, model) for model in interest["models"])
+        self.assertIsNotNone(storm.price_for(product(1, "Storm Jacket", 250, sizes=("S", "L"))))
+        self.assertIsNone(storm.price_for(product(1, "Storm Jacket", 250, sizes=("S", "M"))))
+        self.assertIsNone(breeze.price_for(product(2, "Breeze Jacket", 90, sizes=("S", "L"))))
+        self.assertNotEqual(hunt.fingerprint(storm), hunt.fingerprint(hunt.model_entry(JACKETS, JACKETS["models"][0])))
 
     def test_usual_price_needs_a_week_of_days_before_today(self):
         week = [{"d": day(n), "p": 250.0} for n in range(1, 8)]
@@ -812,6 +865,36 @@ class DigestTest(Tracker):
         self.assertFalse(quiet["news"])
         self.assertEqual(digest.render_markdown(quiet, "https://example.test/"), "")
         self.assertIn("(новостей нет)", digest.render_text(quiet))
+
+    def test_no_price_makes_a_model_nobody_tested_a_thing_to_buy(self):
+        aspects = [{"id": "rain", "name": "Дождь под рюкзаком", "short": "Дождь"}]
+
+        def interest(mark):
+            notes = {"rating": 3, "good_price": 200, "summary": "Итог.", "marks": {"rain": {"mark": mark, "why": "…"}}}
+            return dict(JACKETS, analysis={"checked": "2026-01-01", "aspects": aspects, "models": {"Storm": notes}})
+
+        self.scan(day(1), product(1, "Storm Jacket", 190))
+        report = self.report(day(1), interests=(interest(0),))
+        row = report["interests"][0]["models"][0]
+        self.assertEqual((row["untested"], row["deal"]["kind"]), (True, "good"))
+        self.assertFalse(hunt.worth_now(row) or row["news"])
+        self.assertIn("ниже хорошей цены $200; не проверено, брать не советую", digest.render_text(report))
+        self.assertNotIn("Чем выгодно |\n|---|---|---|---|---|---|---|---|\n| 1 | [Storm](https://a.example/products/p1) "
+                         "| 3/5 | ≈300 г | **$190** | Shop A |  | По", digest.render_markdown(report))
+        self.assertIn('<p class="empty">По хорошей цене сегодня ничего нет.</p>', page.render(report)["index.html"])
+        # Tested, however poorly, it is a thing to buy at that price.
+        tested = self.report(day(1), interests=(interest(1),))["interests"][0]["models"][0]
+        self.assertTrue(hunt.worth_now(tested) and tested["news"])
+
+    def test_a_price_seldom_seen_is_called_that_in_the_message(self):
+        past = {"Storm": {"Shop A": {"url": "https://a.example/storm", "prices": {
+            "2025-03": 250, "2025-06": 190, "2025-09": 250}}}}
+        noted = dict(JACKETS, past=past, analysis={"models": {"Storm": {"rating": 4, "good_price": 200, "summary": "Итог."}}})
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        self.sent(day(1), interests=(noted,))
+        self.scan(day(2), product(1, "Storm Jacket", 190))
+        text = digest.render_markdown(self.report(day(2), interests=(noted,)))
+        self.assertIn("хорошей цены $200. Такая цена была в 2 из 4 месяцев с данными.", text)
 
     def test_a_preview_does_not_count_as_sent(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
@@ -930,8 +1013,20 @@ class DigestTest(Tracker):
         html = tables(self.report(day(1), interests=(noted,)))
         self.assertIn(
             'Минимум по архиву с 2024 года: <a href="https://web.archive.org/web/202506/https://b.example/storm" '
-            'target="_blank" rel="noopener">$180</a>, 06.2025, Shop B. '
-            "До хорошей цены доходила: месяцев — 2 из 3 с данными", html)
+            'target="_blank" rel="noopener">$180</a>, 06.2025, Shop B</p>', html)
+        # Three months of the archive and the one watched here; in two the price was that low.
+        self.assertIn('<p class="meta">Хорошая цена $200: была в 2 из 4 месяцев с данными.</p>', html)
+        self.assertIn('<span>$200 <small title="Не выше хорошей цена была в 2 из 4 месяцев с данными">2/4</small></span>',
+                      html)
+        self.assertIn("<b>7/18</b> рядом с хорошей ценой", html)
+
+    def test_a_good_price_never_seen_says_what_it_rests_on(self):
+        notes = {"rating": 4, "good_price": 200, "good_price_why": "Оценка: <половина> полной цены.", "summary": "Итог."}
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        html = tables(self.report(day(1), interests=(dict(JACKETS, analysis={"models": {"Storm": notes}}),)))
+        self.assertIn('<p class="meta">Хорошая цена $200: за 1 месяц с данными такой не было. '
+                      "Оценка: &lt;половина&gt; полной цены.</p>", html)
+        self.assertIn(">0/1</small>", html)
 
     def test_models_without_the_size_or_without_stock_are_listed_apart(self):
         self.scan(day(1), product(1, "Storm Jacket", 250, sizes=("S", "XX Large")))
@@ -1153,6 +1248,26 @@ class ShippedFilesTest(unittest.TestCase):
                     self.assertIn(review.get("read"), (None, *page.READ_TAGS), name)
                 self.assertEqual(set(notes.get("specs", {})) - {key for key, _ in page.SPEC_LABELS}, set(), name)
 
+    def test_every_shortlisted_model_has_an_analysis(self):
+        for interest in config.interests():
+            if interest["analysis"]:
+                judged = set(interest["analysis"]["models"])
+                self.assertEqual({model["name"] for model in interest["models"]} - judged, set(), interest["id"])
+
+    def test_a_good_price_was_seen_more_than_once_or_says_what_it_rests_on(self):
+        for interest in config.interests():
+            for model in interest["models"]:
+                notes, name = hunt.notes_for(interest, model), model["name"]
+                why = notes.get("good_price_why", "")
+                self.assertLessEqual(len(why), 120, name)
+                if not notes.get("good_price"):
+                    self.assertFalse(why, name)
+                    continue
+                months = (hunt.past_prices(interest, model) or {"months": {}})["months"]
+                if sum(1 for price in months.values() if price <= notes["good_price"]) < hunt.BACKED_MONTHS:
+                    # A price nobody saw twice is a guess: the buyer is told whose, and from what.
+                    self.assertTrue(why, name)
+
     def test_the_evidence_behind_every_rating_is_spelled_out(self):
         for interest in config.interests():
             analysis = interest["analysis"]
@@ -1268,6 +1383,91 @@ class ShippedFilesTest(unittest.TestCase):
             item = product(1, title, 200, vendor=vendor, ptype=ptype)
             taken = [name for name, entry in entries if entry.matches(item)]
             self.assertEqual(taken, [expected] if expected else [], title)
+
+
+class HealthTest(Tracker):
+    """The service message: what keeps the tracker from watching, said once and then every two weeks."""
+
+    def test_a_shop_unread_for_days_is_said_once_and_again_in_two_weeks(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        for number in (2, 3, 4):
+            db.save_failed_scan(self.conn, "a.example", day(number), "FetchError: HTTP 403")
+        self.assertEqual(self.report(day(3))["unread"], [])  # its prices are still trusted
+        report = self.report(day(4))
+        self.assertEqual(report["unread"], [
+            {"shop": "Shop A", "since": day(1), "never": False, "partial": False, "error": "FetchError: HTTP 403"}])
+        lines, said = health.build(report, [], False, {}, day(4))
+        self.assertEqual(lines, ["**Shop A** не читается: последний раз прочитан 01.01, его цены больше не "
+                                 "учитываются. Причина в журнале: `FetchError: HTTP 403`"])
+        self.assertEqual(said, {"shop:Shop A:unread": day(4)})
+        self.assertEqual(health.build(self.report(day(17)), [], False, said, day(17)), ([], said))
+        again, later = health.build(self.report(day(18)), [], False, said, day(18))
+        self.assertEqual((len(again), later), (1, {"shop:Shop A:unread": day(18)}))
+        # Read again, it is forgotten: the next time it breaks is news.
+        self.scan(day(19), product(1, "Storm Jacket", 250))
+        self.assertEqual(health.build(self.report(day(19)), [], False, later, day(19)), ([], {}))
+
+    def test_a_shop_never_read_or_read_in_part_is_named_too(self):
+        db.save_failed_scan(self.conn, "b.example", day(1), "FetchError: HTTP 500")
+        for number in range(1, 6):
+            db.save_scan(self.conn, "a.example", [product(1, "Storm Jacket", 250)], day(number),
+                         note="the rest of the catalogue: FetchError: HTTP 500" if number > 1 else None)
+        self.assertEqual([shop["shop"] for shop in self.report(day(4))["unread"]], ["Shop B"])
+        lines, said = health.build(self.report(day(5)), [], False, {}, day(5))
+        self.assertIn("**Shop A** с 02.01 читается не целиком", lines[0])
+        self.assertIn("**Shop B** не удалось прочитать ни разу с 01.01.", lines[1])
+        # Read in part and then not at all: the worse news does not wait out its two weeks.
+        for number in (6, 7, 8):
+            db.save_failed_scan(self.conn, "a.example", day(number), "FetchError: HTTP 403")
+        worse, _ = health.build(self.report(day(8)), [], False, said, day(8))
+        self.assertEqual(len(worse), 1)
+        self.assertIn("**Shop A** не читается: последний раз прочитан 05.01", worse[0])
+
+    def test_models_nobody_judged_are_named_once_under_their_interest(self):
+        self.scan(day(1), product(1, "Gale Rain Jacket - Red", 300), product(2, "Gale Rain Jacket - Blue", 280),
+                  product(3, "Mist Waterproof Jacket", 200), product(4, "Storm Jacket", 250))
+        report = self.report(day(1))
+        lines, said = health.build(report, [], False, {}, day(1))
+        self.assertEqual(len(lines), 1)
+        self.assertIn("**Дождевик**: в магазинах есть похожие модели, которых никто не оценивал (2): ", lines[0])
+        self.assertIn("Mist Waterproof Jacket ($200, Shop A), Gale Rain Jacket - Blue ($280, Shop A).", lines[0])
+        self.assertNotIn("$300", lines[0])  # the same model in another colour
+        self.assertEqual(health.build(report, [], False, said, day(2))[0], [])
+        # One more appears: only it is named.
+        self.scan(day(3), product(1, "Gale Rain Jacket - Red", 300), product(3, "Mist Waterproof Jacket", 200),
+                  product(5, "Squall Rain Jacket", 150))
+        lines, _ = health.build(self.report(day(3)), [], False, said, day(3))
+        self.assertIn("(1): Squall Rain Jacket ($150, Shop A).", lines[0])
+
+    def test_what_the_monday_audit_found_is_kept_until_the_next_one(self):
+        self.scan(day(1), product(1, "Storm Jacket", 250))
+        report = self.report(day(1))
+        remark = "Shop A: в карте сайта 100 товаров, из них 40 мы не видим"
+        lines, said = health.build(report, [remark], True, {}, day(1))
+        self.assertEqual((lines, said), ([remark + "."], {"audit:Shop A": day(1)}))
+        self.assertEqual(health.build(report, [], False, said, day(2)), ([], said))  # no audit on a Tuesday
+        self.assertEqual(health.build(report, [remark], True, said, day(8)), ([], said))
+        self.assertEqual(health.build(report, [], True, said, day(8)), ([], {}))  # mended
+        self.assertEqual(health.build(report, [remark], True, said, day(15))[0], [remark + "."])
+
+    def test_the_message_is_empty_when_there_is_nothing_new_to_say(self):
+        self.assertEqual(health.render([], day(1), "https://example.test/"), "")
+        text = health.render(["**Shop A** не читается."], day(4), "https://example.test/")
+        self.assertTrue(text.startswith("## Аутдор-скидки: служебное, 04.01\n\n- **Shop A** не читается.\n"))
+        self.assertIn("Все подборы: https://example.test/", text)
+
+    def test_a_run_writes_the_message_and_remembers_what_it_said(self):
+        self.scan(day(1), product(1, "Gale Rain Jacket", 300))
+        report = self.report(day(1))
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "OUT_DIR", Path(folder)), \
+                mock.patch.object(cli, "log"), mock.patch("builtins.print"):
+            cli.write_health(self.conn, report, [], False, remember=False)
+            self.assertIn("которых никто не оценивал (1)", (Path(folder) / "health.md").read_text(encoding="utf-8"))
+            self.assertEqual(db.get_state(self.conn, health.STATE_KEY, {}), {})  # a preview says nothing for good
+            cli.write_health(self.conn, report, [], False, remember=True)
+            self.assertEqual(len(db.get_state(self.conn, health.STATE_KEY)), 1)
+            cli.write_health(self.conn, report, [], False, remember=True)
+            self.assertEqual((Path(folder) / "health.md").read_text(encoding="utf-8"), "")
 
 
 class ReviewedTest(unittest.TestCase):
@@ -1441,7 +1641,7 @@ class PageTest(Tracker):
             "<summary>Об оценках</summary>"
             '<div class="analysis"><p>Важны вес и вентиляция.</p><p>Пять — лучшая.</p>', html)
         self.assertIn('<a href="https://track.example/notes" target="_blank" rel="noopener">Track notes</a>', html)
-        self.assertIn('<b class="buy">★ брать</b><span>$260</span>', html)
+        self.assertIn('<b class="buy">★ брать</b><span>$260 <small', html)
         self.assertIn("<b>Оценка 5/5.</b>", html)
         self.assertIn("Брать &lt;смело&gt;.", html)
         self.assertIn("<h4>Плюсы</h4><ul><li>Лёгкий</li></ul>", html)  # there are no marks to say it
@@ -1454,7 +1654,7 @@ class PageTest(Tracker):
         self.assertIn("собрано 1 января 2026", html)
         self.assertIn("За оценками 1 обзор или тест, прочитан целиком.", html)
         # Nothing of the deeper analysis is shown until somebody writes it.
-        for absent in ("По критериям", "уверенность", 'class="legend"', 'class="brief"', "Как выбирать",
+        for absent in ("По критериям", "уверенность", "сильная сторона", 'class="brief"', "Как выбирать",
                        "Что важно знать", "Кроме шорт-листа", 'class="ratings"'):
             self.assertNotIn(absent, html)
 
@@ -1476,14 +1676,35 @@ class PageTest(Tracker):
         html = self.table(250)
         self.assertIn(
             '<span class="name">Storm</span><span class="num price">$250</span>'
-            '<span class="goal"><b>ещё −$50</b><span>$200</span><span class="bar" aria-hidden="true">'
+            '<span class="goal"><b>ещё −$50</b><span>$200 <small title="Не выше хорошей цена была в 0 из 1 месяца '
+            'с данными">0/1</small></span><span class="bar" aria-hidden="true">'
             '<i style="width: 80%"></i></span></span>'
             '<span class="num">250–300 г</span><span class="mk" title="Слабое место: Мокро &lt;внутри&gt;.">'
             '<span class="mark m1" aria-hidden="true"></span><span class="sr">слабое место</span></span>'
             '<span class="but">&lt;течёт&gt;</span></summary>', html)
         # Weight is told in grams, so it gets no column of signs.
         self.assertIn('<span class="mk" title="Дождь под рюкзаком">Дождь</span><span class="but">', html)
-        self.assertIn('<b class="buy">★ брать</b><span>$200</span><span class="bar full"', self.table(190))
+        self.assertIn('>1/1</small></span><span class="bar full"', self.table(190))
+
+    def test_a_model_never_tested_on_what_matters_most_is_cheap_but_not_to_buy(self):
+        blind = {"rain": {"mark": 0, "why": "Тестов нет."}, "weight": {"mark": 2, "why": ""}}
+        html = self.table(190, marks=blind)
+        # The bar is full, for the price is there, and grey: green means "buy" and nothing else.
+        self.assertIn('<b class="untested">не проверено</b><span>$200 ', html)
+        self.assertIn('</small></span><span class="bar" aria-hidden="true"><i style="width: 100%"></i>', html)
+        self.assertNotIn("★ брать", html)
+        self.assertNotIn('class="deal buy"', html)
+        self.assertIn("<b>не проверено</b> цена хорошая, но о главном («дождь под рюкзаком») данных нет", html)
+        # Still dear, it is a model like any other: there is a price to wait for.
+        self.assertIn("<b>ещё −$50</b>", self.table(250, marks=blind))
+
+    def test_a_model_watched_in_its_own_size_says_which(self):
+        own = dict(JACKETS, models=[{"name": "Storm", "all": ["storm", "jacket"], "sizes": ["L"]}])
+        self.scan(day(1), product(1, "Storm Jacket", 250, sizes=("M", "L")),
+                  product(2, "Storm Jacket Blue", 200, sizes=("M",)))
+        html = self.render(day(1), interests=(own,))
+        self.assertIn('Storm<span class="choice">размер L</span>', html)
+        self.assertIn('<span class="num price">$250</span>', html)
 
     def test_within_a_rating_the_closest_to_its_good_price_comes_first(self):
         models = {"Storm": {"rating": 3, "summary": "Итог.", "good_price": 240},

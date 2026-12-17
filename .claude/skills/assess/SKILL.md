@@ -94,7 +94,11 @@ marks and different ratings need a reason. The price does not raise a rating; it
 
 Collect what the models cost before (`scripts/past_prices.py <interest>`, in the background: up to an
 hour, one run at a time) and set every `good_price` from it, as "Хорошая цена" in `docs/assessment.md`
-says. Most shops here are always on sale, so a percentage off proves nothing.
+says. Most shops here are always on sale, so a percentage off proves nothing. A price the archive does
+not show in two months is a guess: say in `good_price_why` what it rests on, or the tests fail.
+
+Where tests or buyers say a model runs small or large, give it its own `sizes` in `interests.json`
+(`["M", "L"]`), so that a deal in the size the user will end up buying is not missed.
 
 Write `interests.json`, `analysis/<interest>.json` and the new sections in `stores.json`. Check each
 filter with `python3 -m deals models <interest>`.

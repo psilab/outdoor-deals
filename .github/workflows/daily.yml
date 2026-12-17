@@ -59,15 +59,24 @@ jobs:
       - name: Scan the shops and build the report
         run: python3 -m deals run ${{ inputs.rescan && '--rescan' || '' }}
 
+      # Beside the database itself go a copy for each day of the week and one for each month. A run
+      # that spoils the history spoils today's copy with it, and yesterday's is still there. The
+      # month's copy is taken on its first run and then left alone.
       - name: Save the price history
         run: |
           gzip -k data/deals.sqlite
-          monthly="data/deals-$(date +%Y-%m).sqlite.gz"
-          cp data/deals.sqlite.gz "$monthly"
+          daily="data/deals-day-$(date +%u).sqlite.gz"
+          cp data/deals.sqlite.gz "$daily"
           gh release view data >/dev/null 2>&1 || gh release create data \
             --title "Price history" \
-            --notes "SQLite database with the price history. deals.sqlite.gz is replaced on every run; the dated copies are monthly backups."
-          gh release upload data data/deals.sqlite.gz "$monthly" --clobber
+            --notes "SQLite database with the price history. deals.sqlite.gz is replaced on every run; deals-day-1 to 7 are the last seven days (1 is Monday); the dated copies are each month's first run."
+          gh release upload data data/deals.sqlite.gz "$daily" --clobber
+          monthly="deals-$(date +%Y-%m).sqlite.gz"
+          assets=$(gh release view data --json assets --jq '.assets[].name')
+          if ! grep -qxF "$monthly" <<<"$assets"; then
+            cp data/deals.sqlite.gz "data/$monthly"
+            gh release upload data "data/$monthly"
+          fi
 
       - uses: actions/configure-pages@v5
 
@@ -89,21 +98,31 @@ jobs:
         uses: actions/deploy-pages@v4
 
       # The deals already count as reported in the saved database, so a page that failed to
-      # publish must not cost the message: it would never be sent again.
+      # publish must not cost the message: it would never be sent again. The same goes for the
+      # service message, which says what keeps the tracker from watching (deals/health.py).
       - name: Send the news
         if: ${{ !cancelled() }}
         run: |
-          # The message is empty on a day with nothing new, and then nothing is sent.
-          if [ ! -s out/digest.md ]; then
-            echo "No news today, no message."
-            exit 0
-          fi
-          gh label create digest --color 1f6feb --description "News about deals" --force
-          number=$(gh issue list --label digest --state open --limit 1 --json number --jq '.[0].number // empty')
-          if [ -z "$number" ]; then
-            url=$(gh issue create --title "Аутдор-скидки: письма по делу" --label digest \
-              --assignee "$GITHUB_REPOSITORY_OWNER" \
-              --body "Сюда добавляется комментарий, когда появляется настоящая скидка. Все подборы: $REPORT_URL")
-            number=${url##*/}
-          fi
-          gh issue comment "$number" --body-file out/digest.md
+          # post FILE LABEL COLOUR ABOUT TITLE BODY: add the file as a comment to the open issue
+          # with that label. The file is empty on a day with nothing to say, and then nothing is sent.
+          post() {
+            if [ ! -s "$1" ]; then
+              echo "$1: nothing to send."
+              return 0
+            fi
+            # Called as "post … || failed=1", the function runs without "exit on error", so each
+            # step gives up by itself: a list that failed must not pass for "no issue yet".
+            gh label create "$2" --color "$3" --description "$4" --force || return 1
+            number=$(gh issue list --label "$2" --state open --limit 1 --json number --jq '.[0].number // empty') || return 1
+            if [ -z "$number" ]; then
+              url=$(gh issue create --title "$5" --label "$2" --assignee "$GITHUB_REPOSITORY_OWNER" --body "$6") || return 1
+              number=${url##*/}
+            fi
+            gh issue comment "$number" --body-file "$1" || return 1
+          }
+          failed=0
+          post out/digest.md digest 1f6feb "News about deals" "Аутдор-скидки: письма по делу" \
+            "Сюда добавляется комментарий, когда появляется настоящая скидка. Все подборы: $REPORT_URL" || failed=1
+          post out/health.md health d29922 "What keeps the tracker from watching" "Аутдор-скидки: служебное" \
+            "Сюда добавляется комментарий, когда что-то мешает следить за ценами: магазин не читается или появились модели, которых никто не оценивал. Все подборы: $REPORT_URL" || failed=1
+          exit $failed

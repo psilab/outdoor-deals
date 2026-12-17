@@ -374,22 +374,31 @@ def _fair(row: dict) -> str:
 
 
 def _past(row: dict) -> str:
-    """What the model cost before we began to watch it, and how often it was down to its good price."""
+    """What the model cost before we began to watch it."""
     past = row["past"]
     if not past:
         return ""
-    low, months, good = past["low"], past["months"], row["good_price"]
-    said = "Минимум по архиву с %s года: <a href=\"%s\" target=\"_blank\" rel=\"noopener\">%s</a>, %s, %s" % (
+    low, months = past["low"], past["months"]
+    return '<p class="meta">Минимум по архиву с %s года: <a href="%s" target="_blank" rel="noopener">%s</a>, %s, %s</p>' % (
         min(months)[:4],
         _link("https://web.archive.org/web/%s/%s" % (low["month"].replace("-", ""), low["url"])),
         money(low["price"]), "%s.%s" % tuple(reversed(low["month"].split("-"))), esc(low["shop"]))
-    if good:
-        reached = sum(1 for price in months.values() if price <= good)
-        if reached:
-            said += ". До хорошей цены доходила: месяцев — %d из %d с данными" % (reached, len(months))
-        else:
-            said += ". До хорошей цены за это время не доходила (месяцев с данными: %d)" % len(months)
-    return '<p class="meta">%s</p>' % said
+
+
+def _basis(row: dict) -> str:
+    """What the good price rests on: how often the price was that low, and where that is seldom,
+    the reason the analysis gives for it."""
+    seen, good = row["seen"], row["good_price"]
+    if not good or not seen:
+        return ""
+    months = seen["months"]
+    if seen["reached"]:
+        said = "была в %d из %d %s с данными" % (
+            seen["reached"], months, plural(months, "месяца", "месяцев", "месяцев"))
+    else:
+        said = "за %d %s с данными такой не было" % (months, plural(months, "месяц", "месяца", "месяцев"))
+    why = row["notes"].get("good_price_why")
+    return '<p class="meta">Хорошая цена %s: %s.%s</p>' % (money(good), said, " " + esc(why) if why else "")
 
 
 def _maker(maker: dict) -> str:
@@ -405,9 +414,9 @@ def _maker(maker: dict) -> str:
         esc(maker["name"]), rows, '<p class="src">Источники: %s.</p>' % links if links else "")
 
 
-def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
+def _opened(row: dict, aspects: list, today: str) -> str:
     """What an opened row adds: on the left the thing and where it is sold, on the right the opinion."""
-    best = row["best"]
+    best, wanted = row["best"], row["sizes"]
     out = [_image(best["image"], "photo", 280)]
     if row["deal"]:
         # Green means "buy". Cheaper than elsewhere, but worth waiting, is not that.
@@ -439,14 +448,27 @@ def _opened(row: dict, aspects: list, wanted: list, today: str) -> str:
     out.append(_history(row["series"]))
     out.append(_fair(row))
     out.append(_past(row))
+    out.append(_basis(row))
     out.append(_specs(row["notes"]))
     why = '<p class="why">%s</p>' % esc(row["why"]) if row["why"] else ""
     return '<div class="opened"><div class="facts">%s</div><div>%s%s%s</div></div>' % (
         "".join(out), why, _analysis(row["notes"], aspects), _maker(row["maker"]))
 
 
+def _seen(row: dict) -> str:
+    """Beside the good price, in how many of the months known the price was that low: 7/18 is a
+    price that comes round, 0/17 one that may never come."""
+    seen = row["seen"]
+    if not seen or not seen["months"]:
+        return ""
+    return ' <small title="Не выше хорошей цена была в %d из %d %s с данными">%d/%d</small>' % (
+        seen["reached"], seen["months"], plural(seen["months"], "месяца", "месяцев", "месяцев"),
+        seen["reached"], seen["months"])
+
+
 def _goal(row: dict) -> str:
-    """How far the price is from the good one. The bar is full when it is time to buy."""
+    """How far the price is from the good one. The bar is full when the price is there, and green
+    when it is time to buy: a model nobody tested on what matters most is never that."""
     good = row["good_price"]
     if not _advised(row):
         return '<span class="goal"></span>'
@@ -456,11 +478,13 @@ def _goal(row: dict) -> str:
     price = row["best"]["price"]
     if buy:
         said, full = '<b class="buy">★ брать</b>', 100
+    elif row["untested"] and hunt.at_good_price(row):
+        said, full = '<b class="untested">не проверено</b>', 100
     else:
         said, full = "<b>ещё −$%d</b>" % max(1, round(price - good)), int(100 * good / price)
     return (
-        '<span class="goal">%s<span>%s</span><span class="bar%s" aria-hidden="true">'
-        '<i style="width: %d%%"></i></span></span>' % (said, money(good), " full" if buy else "", full)
+        '<span class="goal">%s<span>%s%s</span><span class="bar%s" aria-hidden="true">'
+        '<i style="width: %d%%"></i></span></span>' % (said, money(good), _seen(row), " full" if buy else "", full)
     )
 
 
@@ -481,7 +505,8 @@ def _mark_cell(mark) -> str:
 
 def _name(row: dict) -> str:
     """The photo and the name; under it, what the model is the choice for, and that its rating rests on little."""
-    tags = [row["notes"].get("choice"), "мало данных" if row["notes"].get("confidence") == 1 else ""]
+    tags = [row["notes"].get("choice"), "мало данных" if row["notes"].get("confidence") == 1 else "",
+            "размер " + ", ".join(row["sizes"]) if row["own_sizes"] else ""]
     return '%s<span class="name">%s%s</span>' % (
         _image(row["best"]["image"], "thumb", 64), esc(row["name"]),
         "".join('<span class="choice">%s</span>' % esc(tag) for tag in tags if tag))
@@ -503,7 +528,7 @@ def _row(row: dict, section: dict, columns: list, today: str) -> str:
         % (top, esc(_anchor(row["name"]), quote=True), _name(row), _price(row), _goal(row),
            weight_text(row) or "–",
            "".join(_mark_cell(marks.get(aspect["id"])) for aspect in columns),
-           esc(notes.get("but") or row["why"]), _opened(row, section["aspects"], section["sizes"], today))
+           esc(notes.get("but") or row["why"]), _opened(row, section["aspects"], today))
     )
 
 
@@ -542,6 +567,14 @@ def _table(section: dict, today: str) -> str:
     if _columns(section):
         legend = '<p class="legend">%s</p>' % " ".join(
             "<span>%s%s</span>" % (_mark(level), MARKS[level][1]) for level in (3, 2, 1, 0))
+    notes = []
+    if any(row["seen"] for row in advised):
+        notes.append("<span><b>7/18</b> рядом с хорошей ценой: в стольких месяцах из известных цена была не выше неё</span>")
+    if any(row["untested"] and hunt.at_good_price(row) for row in advised):
+        notes.append("<span><b>не проверено</b> цена хорошая, но о главном («%s») данных нет: брать не советую</span>"
+                     % esc(section["aspects"][0]["name"].lower()))
+    if notes:
+        legend += '<p class="legend">%s</p>' % " ".join(notes)
     return _lines(advised, section, "До хорошей цены", today) + legend
 
 
@@ -822,7 +855,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; }
 .teaser h2 a, .teaser .line { text-decoration: none; }
 .teaser h2 a:hover { text-decoration: underline; }
 .teaser ol { list-style: none; margin: 14px 0 0; padding: 0; }
-.teaser .line { grid-template-columns: 60px minmax(0, 1fr) 72px 132px minmax(0, 1.4fr); border-radius: 8px; }
+.teaser .line { grid-template-columns: 60px minmax(0, 1fr) 72px 168px minmax(0, 1.4fr); border-radius: 8px; }
 .teaser .line:hover { background: var(--surface); }
 .teaser .but { padding-left: 24px; }
 .all { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 14px; }
@@ -842,7 +875,7 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; }
 .table ol { list-style: none; margin: 0; padding: 0; }
 .line {
   display: grid; align-items: center; gap: 0 16px; padding: 8px 10px; margin: 0 -10px; font-size: 14px;
-  grid-template-columns: 60px minmax(0, 0.9fr) 72px 132px 88px repeat(var(--signs), 56px) minmax(0, 1.1fr);
+  grid-template-columns: 60px minmax(0, 0.9fr) 72px 168px 88px repeat(var(--signs), 56px) minmax(0, 1.1fr);
 }
 .columns { font-size: 12px; color: var(--ink-2); padding-bottom: 4px; }
 .group { font-size: 15px; font-weight: 650; margin: 0; padding: 22px 0 8px; }
@@ -877,8 +910,12 @@ summary.line:hover { background: var(--surface); }
 .quiet-cell { color: var(--ink-3); }
 
 .goal { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.goal > span { color: var(--ink-2); }
+.goal > span { color: var(--ink-2); white-space: nowrap; }
 .goal b { font-weight: 600; white-space: nowrap; }
+.goal b.untested { font-weight: 400; color: var(--ink-2); }
+.goal small { font-size: 11px; color: var(--ink-3); }
+.legend + .legend { margin-top: 4px; }
+.legend b { font-weight: 600; margin-right: 4px; }
 .goal .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--grid); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 2px; background: var(--fill); }
 .bar.full i { background: var(--good); }

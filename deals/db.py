@@ -9,6 +9,9 @@ from . import config
 # For this many days a shop that cannot be read keeps the prices last seen there. After that they
 # are not used: nobody knows what it asks now.
 TRUST_DAYS = 3
+# A shop taken out of stores.json is forgotten this long after its last scan. Until then putting it
+# back, or mending a mistyped address, costs nothing.
+FORGET_SHOP_DAYS = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS products (
@@ -33,7 +36,8 @@ CREATE TABLE IF NOT EXISTS prices (
 CREATE TABLE IF NOT EXISTS scans (
     store TEXT NOT NULL,
     day TEXT NOT NULL,
-    ok INTEGER, products INTEGER, error TEXT,
+    ok INTEGER, products INTEGER,
+    error TEXT,  -- why the scan failed; on a good one, what part of the shop could not be read
     at TEXT,  -- local time of the day's last good scan, "2026-12-16T08:10"
     PRIMARY KEY (store, day)
 );
@@ -73,10 +77,12 @@ def connect(path=None) -> sqlite3.Connection:
     return conn
 
 
-def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at=None, unread=()) -> dict:
+def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at=None, unread=(),
+              note=None) -> dict:
     """Store a full catalogue snapshot; returns counts of what changed.
 
-    unread are the product numbers nobody could ask about this time: they stay as they were.
+    unread are the product numbers nobody could ask about this time: they stay as they were, and
+    note says why.
     """
     known = {
         row["pid"]: (row["price"], row["compare_at"], row["available"])
@@ -130,8 +136,8 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
                 "UPDATE products SET available = 0 WHERE store = ? AND pid = ?", (store, pid)
             )
     conn.execute(
-        "INSERT OR REPLACE INTO scans (store, day, ok, products, error, at) VALUES (?, ?, 1, ?, NULL, ?)",
-        (store, day, len(products) + len(set(unread) - seen), at),
+        "INSERT OR REPLACE INTO scans (store, day, ok, products, error, at) VALUES (?, ?, 1, ?, ?, ?)",
+        (store, day, len(products) + len(set(unread) - seen), note, at),
     )
     conn.commit()
     return stats
@@ -224,14 +230,46 @@ def days_old(day: str, today: str) -> int:
 
 
 def last_scans(conn: sqlite3.Connection) -> dict:
-    """Per shop: its latest scan row, plus the day, the time and the size of its latest good scan."""
+    """Per shop: its latest scan row, plus the day, the time and the size of its latest good scan.
+
+    Also "first", the day it was first tried, and for a shop whose good scans leave a part of it
+    unread: "partial_since", the day that began, and "note", what the latest of them said.
+    """
     result = {}
     for row in conn.execute("SELECT * FROM scans ORDER BY day"):
-        entry = result.setdefault(row["store"], {"last_ok": None, "at": None, "last_count": 0})
+        entry = result.setdefault(row["store"], {
+            "last_ok": None, "at": None, "last_count": 0, "first": row["day"], "partial_since": None, "note": None})
         entry.update(day=row["day"], ok=bool(row["ok"]), products=row["products"], error=row["error"])
         if row["ok"]:
             entry["last_ok"], entry["at"], entry["last_count"] = row["day"], row["at"], row["products"]
+            entry["note"] = row["error"]
+            entry["partial_since"] = (entry["partial_since"] or row["day"]) if row["error"] else None
     return result
+
+
+def forget_shops(conn: sqlite3.Connection, keep: list, today: str) -> dict:
+    """Drop all that is stored of shops no longer watched; returns {shop: products dropped}.
+
+    A shop goes only FORGET_SHOP_DAYS after it was last tried, so a slip in stores.json can be
+    mended in time. The file is then packed: such shops were a third of it. With no shops to keep
+    nothing is dropped: an empty list is a lost file, not a decision.
+    """
+    dropped = {}
+    if not keep:
+        return dropped
+    scanned = {row["store"]: row["day"] for row in conn.execute("SELECT store, MAX(day) AS day FROM scans GROUP BY store")}
+    stored = {row["store"]: row["count"] for row in conn.execute(
+        "SELECT store, COUNT(*) AS count FROM products GROUP BY store")}
+    for store in sorted(set(scanned) | set(stored)):
+        if store in keep or (store in scanned and days_old(scanned[store], today) < FORGET_SHOP_DAYS):
+            continue
+        for table in ("products", "prices", "scans", "shop_days"):
+            conn.execute("DELETE FROM %s WHERE store = ?" % table, (store,))
+        dropped[store] = stored.get(store, 0)
+    conn.commit()
+    if dropped:
+        conn.execute("VACUUM")
+    return dropped
 
 
 def get_state(conn: sqlite3.Connection, key: str, default=None):

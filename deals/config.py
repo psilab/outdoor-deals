@@ -29,6 +29,12 @@ def stores() -> list:
     return [s for s in _load("stores.json", []) if s.get("enabled", True)]
 
 
+def listed() -> list:
+    """Domains of every shop in stores.json, the ones switched off too: a shop is forgotten only
+    when it is taken out of the file."""
+    return [s["domain"] for s in _load("stores.json", [])]
+
+
 def clubs(shops: list) -> set:
     """Domains of the shops whose club the user is a member of."""
     return {shop["domain"] for shop in shops if shop.get("member")}

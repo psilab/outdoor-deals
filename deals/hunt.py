@@ -12,6 +12,8 @@ An interest (interests.json) is something the user wants to hear about when it g
                     name    how the model is called on the page
                     why     one line on why it is worth buying
                     weight  grams, used when no shop states it
+                    sizes   the sizes to watch for this model, where the maker's cut makes them
+                            other than the interest's
     candidates  a broad match filter for "might belong here". It is never shown as a
                 result: it only finds products nobody has looked at yet.
     analysis    attached from analysis/<id>.json when that file exists:
@@ -37,6 +39,9 @@ An interest (interests.json) is something the user wants to hear about when it g
                                     rests on; confidence_why says what that evidence is
                         good_price  the price at or under which the model is worth buying;
                                     left out where no price would make it a good buy
+                        good_price_why  what that price rests on, where the past prices do not
+                                    show it more than once (BACKED_MONTHS): it is then a guess,
+                                    and the page says whose and from what
                         summary     one line, shown wherever the model is; it must stay
                                     true whatever today's prices and stock are
                         but         the one catch, in a few words: all the table says
@@ -64,7 +69,8 @@ history, a large claimed discount is passed on, labelled as the shop's word. A m
 analysis rates as a poor fit is never a deal, however cheap it gets. Nor is a price that is only what
 the shop ordinarily asks: a shop's "discount" in stores.json turns the full price into the fair one, and
 any reason but the good price needs a price clearly under that. Where the analysis names a
-good price, a deal above it is shown but not mailed (worth_now).
+good price, a deal above it is shown but not mailed (worth_now). Nor is any price a reason to buy a
+model nobody has tested on what matters most (untested): the page says it is cheap, in grey.
 """
 from __future__ import annotations
 
@@ -83,6 +89,7 @@ REPEAT_DROP = 0.95  # a deal already reported is news again when it gets this mu
 REPEAT_DAYS = 14  # ... or when it comes back after not holding for this long
 PICK_RATING = 4  # "what I would buy today" is chosen among models rated at least this
 WORTH_RATING = 3  # a model rated lower is not a deal at any price: it does not suit the use
+BACKED_MONTHS = 2  # a good price seen in fewer months than this is a guess and has to say so
 
 _FILTER_KEYS = (
     "any", "all", "none", "brands", "not_brands", "not_shops", "min_price", "max_price",
@@ -97,8 +104,13 @@ def model_entry(interest: dict, model: dict, sized: bool = True) -> match.Entry:
     # A model is told apart by its name, and a tag can name some other model.
     spec["tags"] = False
     if sized:
-        spec["sizes"] = interest.get("sizes")
+        spec["sizes"] = wanted_sizes(interest, model)
     return match.Entry(spec)
+
+
+def wanted_sizes(interest: dict, model: dict):
+    """The sizes to watch: the model's own where its maker cuts differently, else the interest's."""
+    return model.get("sizes") or interest.get("sizes")
 
 
 def candidate_entry(interest: dict) -> match.Entry:
@@ -223,14 +235,44 @@ def maker_of(interest: dict, model: dict) -> dict:
     return {}
 
 
+def untested(notes: dict, aspects: list) -> bool:
+    """Is nothing known of how the model does on what matters most, the first aspect?
+
+    Its rating is then held at 3 at most, and no price makes it a thing to buy: what it is cheap
+    for is exactly what nobody has checked.
+    """
+    if not aspects or not notes.get("marks"):
+        return False
+    return not (notes["marks"].get(aspects[0]["id"]) or {}).get("mark")
+
+
+def seen_price(past, series: list, good):
+    """In how many of the months anything is known of was the price at or under the good one?
+
+    {"months", "reached"}, or None without a good price. The months are those of the archive
+    (past_prices) and those watched here: a good price never seen in them is a guess.
+    """
+    if not good:
+        return None
+    lows = dict((past or {}).get("months") or {})
+    for point in series:
+        if point["p"] is not None:
+            month = point["d"][:7]
+            lows[month] = min(point["p"], lows.get(month, point["p"]))
+    return {"months": len(lows), "reached": sum(1 for price in lows.values() if price <= good)}
+
+
 def at_good_price(row: dict) -> bool:
     return bool(row["good_price"]) and row["best"]["price"] <= row["good_price"]
 
 
 def worth_now(row: dict) -> bool:
     """A deal to act on. One that is only cheaper than usual or than elsewhere, at a price the
-    analysis would still wait out, is not: the page says "wait", and no message may say "buy"."""
-    return bool(row["deal"]) and (not row["good_price"] or at_good_price(row))
+    analysis would still wait out, is not: the page says "wait", and no message may say "buy".
+    Nor is any price on a model that was never tested on what matters most."""
+    if not row["deal"] or row.get("untested"):
+        return False
+    return not row["good_price"] or at_good_price(row)
 
 
 def pick(rows: list):
@@ -379,6 +421,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         # The maker's figure first, then what the shops state; a regex over a shop's
         # description is the least sure of the three.
         stated = (notes.get("specs") or {}).get("weight") or best["weight"] or _stated_weight(listed)
+        past = past_prices(interest, model)
         models.append(
             {
                 "key": entry.name,
@@ -389,6 +432,10 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
                 "notes": notes,
                 "rating": notes.get("rating"),
                 "good_price": notes.get("good_price"),
+                "untested": untested(notes, analysis.get("aspects") or []),
+                "seen": seen_price(past, series, notes.get("good_price")),
+                "sizes": [str(size).upper() for size in wanted_sizes(interest, model) or []],
+                "own_sizes": bool(model.get("sizes")),
                 "best": best,
                 "others": found[1:],
                 # Shops that sell the model, only not in the wanted size.
@@ -398,7 +445,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
                 "series": series,
                 "usual": usual,
                 "fair": fair,
-                "past": past_prices(interest, model),
+                "past": past,
                 "maker": maker_of(interest, model),
                 "deal": (
                     judge(best, found[1:], usual, usual_days, notes.get("good_price"), fair["price"])

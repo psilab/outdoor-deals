@@ -26,12 +26,11 @@ no model and no API key. The judgment is done in a chat session and committed:
   rating by itself;
 - the models judged and left out, each with the reason (`passed/<interest>.json`).
 
-A model never enters a shortlist without an analysis entry. The tests check only the other
-direction (every analysis belongs to a shortlisted model), so this one is on the maintainer.
+A model never enters a shortlist without an analysis entry, and the tests hold that both ways.
 
 ## Routine
 
-1. The page or the message says products are "не просмотрено": fetch the data
+1. The page or the service message says products are "не просмотрено": fetch the data
    (`gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/deals.sqlite.gz`),
    run `python3 -m deals review <interest>`, research and shortlist the ones worth it, pass over
    the rest with `--find "…" --mark "<reason>"`.
@@ -73,6 +72,11 @@ search" in `docs/assessment.md` has the steps. When the user names a product, an
 - **cron-job.org starts the daily run** at 06:00 New Zealand time, through `workflow_dispatch`, with a
   token of the user's that only it holds. The workflow has no schedule of its own: GitHub never
   fired it, and the user had it removed.
+- **A message with the label `health` is not about deals.** It says what keeps the tracker from watching
+  (`deals/health.py`): a shop unread for three days, models nobody judged, a shop's habit drifted, the
+  Monday audit. When the user shows one, mend the cause; it comes again every two weeks until then.
+- **A shop taken out of `stores.json` is forgotten a week after its last scan**, history and all. A changed
+  domain is another shop to the code. The release keeps a copy of the database for each day of the week.
 - **Each shop is read once a day, by the user's choice.** A later run on the same day only
   rebuilds the page from the morning's prices. The page shows when each price was read; before
   telling the user to buy something, look at the shop's own page.
@@ -98,10 +102,18 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   Reviews are retold in Russian with a link; no verbatim quotes.
 - **Rating** is for the use named in the analysis, not for the jacket in general. From 4 up a
   model needs a `good_price`; at 2 and below it must not have one. While the first aspect has
-  mark 0, the rating is at most 3 (agreed with the user; a test holds it).
+  mark 0, the rating is at most 3 (agreed with the user; a test holds it), and no price makes the
+  model a thing to buy: at its good price the page says "не проверено" in grey, and no message is
+  sent (the user's choice, 17 December 2026: the first page had told them to buy a jacket nobody
+  had tested in rain).
 - **A `good_price` is a past sale price**, reached more than once (`past/<interest>.json`, written by
   `past_prices.py`), and under what the shop asks on an ordinary day, the club price included. The user
-  turned down $145 for a fleece that is $144 with the card all year and $100-120 in sales.
+  turned down $145 for a fleece that is $144 with the card all year and $100-120 in sales. A price the
+  archive does not show in two months is a guess and needs a `good_price_why` (a test holds it): on
+  17 December 2026 only 4 of 37 good prices were backed. `python3 -m deals prices <interest>` shows what
+  each rests on; set the guesses anew from the tracker's own weeks of prices when there are enough.
+- **A model that runs small or large is watched in its own `sizes`** (`interests.json`), only where tests
+  or buyers say so. The user's size is M; their chest measure is not known.
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in
   full plus owner reports, 1 for one test, a test of another version, or fragments.
 - **`summary`** is at most 120 characters and stays true whatever today's prices and stock are.

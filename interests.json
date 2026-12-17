@@ -179,7 +179,8 @@
       {
         "name": "Montane Torren",
         "brands": ["Montane"],
-        "all": ["\\btorren\\b", "jacket"]
+        "all": ["\\btorren\\b", "jacket"],
+        "sizes": ["S", "M"]
       },
       {
         "name": "Montane Norste Lite",
@@ -202,8 +203,8 @@
     "sizes": ["M"],
     "candidates": {"any": ["jackets?|coats?\\b|anoraks?|parkas?|smocks?|shells?\\b|hood(y|ie|ed)?\\b|fleece|pullover|pull-?on|pullie|\\bzip\\b|\\bcrew|mid-?layers?|\\btops?\\b|sweater|jumper|cardigan|windbreaker|sweatshirt"], "none": ["pants?\\b|trousers|\\btights?\\b|\\bshorts?\\b|t-?shirts?\\b|\\btees?\\b|singlet|\\btank|\\bpolo\\b|\\bbras?\\b|socks?\\b|gloves?\\b|mitts?\\b|mittens?|\\bhats?\\b|beanie|\\bcaps?\\b|bucket|boots?\\b|shoes?\\b|\\bbags?\\b|\\bpacks?\\b|backpack|\\btents?\\b|sleeping|quilt|helmet|goggle|\\bdogs?\\b|boxer|briefs?\\b|legging|jersey|wetsuit|towel|knife|bottle|\\bbelt|gaiter|neck|balaclava|headband|sandals?|\\bkids?'?\\b|toddler|infant|baby|cover\\b|\\bwash|re-?proof|repair|dress\\b|skirt|\\bbibs?\\b|\\brashie|rash ?(vest|top)|life ?jacket|\\bpfd|buoyancy|carabiner|duffle?|\\bcase\\b|mug\\b|poncho|screw|\\brope|salopette|overalls|underwear|onesie|footprint|\\bmat\\b|chair|stove|\\blamp|torch|watch|sunglass|\\btarp|bivy|bivvy|liner glove|one.?piece|bodysuit|vests?\\b|gilet|waistcoat|costume|\\btoy|patch|sticker|\\bcups?\\b|phone|\\bkeg\\b|bikini|swim|robe\\b|scarf|wallet|insole|crampon|wader|\\bbra\\b", "\\bdown\\b|puffer|insulat|thermolite|synthetic fill|\\bfill\\b|padded|quilted|3-in-1|3 in 1|thermoball|coreloft|plumafill|thinsulate|featherless|microlight|\\bnano ?puff|micro ?puff", "cotton|organic|\\blogo\\b|graphic|sweatshirt|denim|\\bcord\\b|corduroy|flannel|shacket|oxford|linen|\\bsun\\b|\\bupf\\b|cycling|\\bbike|\\bmtb\\b|surf|snowboard|paddle|kayak|merino|\\bwool|possum|cashmere|\\bknit|compression|base ?layer|running|\\brun\\b|training|golf|fishing|hunt|camo|work ?wear|hi-?vis|bomber|varsity|\\btrack\\b|hockey|rugby|waffle|crochet|\\bsnow|\\bski\\b|moto|soft ?shell|wind ?(jacket|shell|breaker|proof|shirt)|chore|trucker|leather|joggers|\\bshirts?\\b", "gore-?tex|waterproof|\\brain\\b|hard ?shell"], "tags": false, "min_price": 40, "max_weight": 330},
     "models": [
-      {"name": "Macpac Nitro", "brands": ["Macpac"], "all": ["nitro", "fleece|pullover"], "none": ["hybrid"]},
-      {"name": "OMM Core+ Hoodie", "brands": ["OMM"], "all": ["core ?(\\+|plus)", "hood"]},
+      {"name": "Macpac Nitro", "brands": ["Macpac"], "all": ["nitro", "fleece|pullover"], "none": ["hybrid"], "sizes": ["M", "L"]},
+      {"name": "OMM Core+ Hoodie", "brands": ["OMM"], "all": ["core ?(\\+|plus)", "hood"], "sizes": ["M", "L"]},
       {"name": "OMM Core Hoodie", "brands": ["OMM"], "all": ["\\bcore hood(ie|y)"]},
       {"name": "OMM Core Jacket", "brands": ["OMM"], "all": ["\\bcore (fleece )?jacket"], "none": ["mountain"]},
       {"name": "Farpointe Alpha Cruiser", "brands": ["Farpointe"], "all": ["alpha cruiser"]},
@@ -211,7 +212,7 @@
       {"name": "Kathmandu XT Octa Hooded", "brands": ["Kathmandu"], "all": ["octa", "hooded (long sleeve )?top"], "none": ["hybrid"]},
       {"name": "Kathmandu XT Octa 1/2 Zip", "brands": ["Kathmandu"], "all": ["octa", "(1/2|½|half)[ -]?zip"], "none": ["hybrid"]},
       {"name": "The North Face Summit FutureFleece", "brands": ["The North Face", "TNF"], "all": ["future ?fleece", "full[ -]zip hood"], "none": ["wind jacket"]},
-      {"name": "Zpacks Octa Hoody", "brands": ["Zpacks"], "all": ["\\bocta\\b", "hood"]},
+      {"name": "Zpacks Octa Hoody", "brands": ["Zpacks"], "all": ["\\bocta\\b", "hood"], "sizes": ["M", "L"]},
       {"name": "SkyGoat Ultralight 115", "brands": ["SkyGoat"], "all": ["ultralight 115"]},
       {"name": "SkyGoat Air 70", "brands": ["SkyGoat"], "all": ["\\bair 70"]},
       {"name": "Norrøna Falketind warm1 Hood", "brands": ["Norrona", "Norrøna"], "all": ["falketind warm1 hood"]},
