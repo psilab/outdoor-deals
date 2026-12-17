@@ -61,8 +61,12 @@ def _about(name: str, description) -> str:
 
 
 def record(domain: str, pid: int, title: str, variants: list, *, url: str, handle: str = "",
-           vendor=None, ptype=None, tags=(), image: str = "", description=None):
-    """The record, or None when no variant has a price."""
+           vendor=None, ptype=None, tags=(), image: str = "", description=None, offer=None):
+    """The record, or None when no variant has a price.
+
+    offer is what the shop's page promises for buying several things, in its own words
+    ({"text", "on", "terms", "members"}); hunt.several works out what it makes of the price.
+    """
     variants = [v for v in variants if v]
     if not variants:
         return None
@@ -84,4 +88,5 @@ def record(domain: str, pid: int, title: str, variants: list, *, url: str, handl
         "price": best["p"],
         "compare_at": best["c"],
         "available": bool(in_stock),
+        "offer": offer or None,
     }

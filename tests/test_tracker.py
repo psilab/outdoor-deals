@@ -381,7 +381,7 @@ class StorefrontTest(unittest.TestCase):
                 "Black",
                 '<span class="price-standard has-club-price "> NZ$299.99 </span>'
                 '<span class="price-sales club-price "><span class="price-value">NZ$239.99</span></span>',
-                ("selectable", "M"), ("unselectable", "L")),
+                ("selectable", "M"), ("unselectable", "L")) + self.MACPAC_OFFER,
             link % "Red": page(
                 "Red",
                 '<span class="price-standard">NZ$299.99</span><span class="price-sales">NZ$149.99</span>',
@@ -395,6 +395,28 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual([v.get("m") for v in found[0]["variants"]], [239.99, 239.99, None])
         self.assertEqual((found[0]["pid"], found[0]["title"], found[0]["tags"]),
                          (123549, "Men's Overcast Rain Jacket", ["Mens"]))
+        # The offer is on one colour's page only, and is the product's all the same.
+        self.assertEqual(found[0]["offer"], {
+            "text": "Buy 2+ get 40% off", "on": "Any Macpac Branded Product",
+            "terms": "Excludes Clearance, Discount off Original Price", "members": True})
+
+    # As the shop's page has it, styles and all.
+    MACPAC_OFFER = (
+        '<div class="promotion"> <div class="promotion-callout"> <div class="promotion-description true"> '
+        '<p class="callout-message">MEMBERS DEAL</p> <style type="text/css"> .promotion-long-message{ color: #f9f6f1; } '
+        '.club-price-signup {font-size:12px !important;} </style> '
+        '<div class="promotion-callout-content members-badge" style="padding-right: 0px !important;"> '
+        '<b style="text-align: center;">  Buy 2+ get 40% off<br> '
+        '<div class="promotion-long-message">Any Macpac Branded Product</div></b> </div> '
+        '<div class="club-price-signup"> Excludes Clearance, Discount off Original Price </div>  </div> </div> </div>')
+
+    def test_macpac_offer_is_read_in_the_shops_words_or_not_at_all(self):
+        self.assertIsNone(storefront.macpac_offer('<div class="product-price ">NZ$10</div>'))
+        self.assertIsNone(storefront.macpac_offer('<div class="promotion-callout-content"><b> </b></div>'))
+        # Without the small print, and for everyone.
+        self.assertEqual(
+            storefront.macpac_offer('<div class="promotion-callout-content"><b>3 for 2 on socks</b></div>'),
+            {"text": "3 for 2 on socks", "on": "", "terms": "", "members": False})
 
     def test_woocommerce_reads_sizes_and_the_brand_of_the_product(self):
         def variation(size, price, full, stocked):
@@ -758,6 +780,35 @@ class ScanTest(Tracker):
 
 
 class HuntTest(unittest.TestCase):
+    OFFER = {"text": "Buy 2+ get 40% off", "on": "Any Macpac Branded Product",
+             "terms": "Excludes Clearance, Discount off Original Price", "members": True}
+
+    def test_an_offer_on_several_things_is_taken_off_the_full_price(self):
+        words = "Buy 2+ get 40% off · Any Macpac Branded Product · Excludes Clearance, Discount off Original Price"
+        self.assertEqual(hunt.several(self.OFFER, 143.99, 179.99, True),
+                         {"words": words, "need": 2, "off": 40, "price": 107.99, "full": 179.99})
+        self.assertIsNone(hunt.several(None, 143.99, 179.99, True))
+        # A club's offer is nothing to somebody outside it, and an offer that leaves the thing no cheaper is no offer.
+        self.assertIsNone(hunt.several(self.OFFER, 179.99, 179.99, False))
+        self.assertIsNone(hunt.several(self.OFFER, 99.99, 179.99, True))
+        self.assertEqual(hunt.several(dict(self.OFFER, members=False), 179.99, 179.99, False)["price"], 107.99)
+        other = dict(self.OFFER, text="40% OFF WHEN YOU BUY ANY 2 OR MORE", terms="Discount off original price.")
+        self.assertEqual(hunt.several(other, 100, 100, True)["price"], 60)
+        self.assertEqual(hunt.several(dict(self.OFFER, text="Buy 3 or more & save 25%"), 100, 100, True)["need"], 3)
+        # Half a cent goes up, as in a shop's cart.
+        self.assertEqual(hunt.several(dict(self.OFFER, text="Buy 2 get 25% off"), 9.99, 9.99, True)["price"], 7.49)
+        self.assertEqual(hunt.several(dict(self.OFFER, text="Buy 2 get 50% off"), 0.25, 0.25, True)["price"], 0.13)
+
+    def test_an_offer_not_understood_keeps_only_the_shops_words(self):
+        unknown = {"words": "3 for 2 on socks", "need": None, "off": None, "price": None, "full": None}
+        self.assertEqual(hunt.several({"text": "3 for 2 on socks", "on": "", "terms": "", "members": False},
+                                      10, 10, False), unknown)
+        # Off what? The shop does not say, so no figure is made up.
+        silent = hunt.several(dict(self.OFFER, terms="Excludes Clearance"), 143.99, 179.99, True)
+        self.assertEqual((silent["price"], silent["words"]),
+                         (None, "Buy 2+ get 40% off · Any Macpac Branded Product · Excludes Clearance"))
+        self.assertIsNone(hunt.several(dict(self.OFFER, text="Buy 1 get 100% off"), 10, 10, True)["price"])
+
     def offer(self, price, was=None, shop="Shop A"):
         return {"price": price, "was": was, "shop": shop}
 
@@ -1632,6 +1683,43 @@ class PageTest(Tracker):
             # From then on the days are kept.
             self.scan(day(3), item)
             self.assertEqual(len(self.models(day(3))[0]["series"]), 2)
+
+    def test_what_a_shop_takes_off_for_buying_two_is_a_note_and_not_the_price(self):
+        item = product(1, "Storm Jacket", 250)
+        for variant in item["variants"]:
+            variant["m"] = 200
+        item["offer"] = dict(HuntTest.OFFER, on="Any <Shop A> Product")
+        self.scan(day(1), item)
+        # The offer is the club's: outside it there is nothing to show.
+        self.assertIsNone(self.models(day(1))[0]["best"]["several"])
+        self.assertNotIn("вещей", tables(self.report(day(1))))
+        with mock.patch.dict(STORES[0], member=True):
+            report = self.report(day(1), interests=(NOTED,))
+            row = report["interests"][0]["models"][0]
+            self.assertEqual((row["best"]["price"], row["best"]["several"]["price"]), (200, 150))
+            self.assertEqual((row["good_price"], hunt.worth_now(row), report["news"]), (260, True, True))
+            html = "\n".join(page.render(report).values())
+            self.assertIn('></span><span class="several" title="Акция магазина: «Buy 2+ get 40% off · Any &lt;Shop A&gt; '
+                          "Product · Excludes Clearance, Discount off Original Price». Это −40% от полной цены $250\">"
+                          "от 2 вещей — $150</span></span>", html)
+            self.assertIn('<p class="meta">Акция в Shop A: если взять от 2 вещей, эта обойдётся в $150 (−40% от полной '
+                          "цены $250). Условия магазина: «Buy 2+ get 40% off · Any &lt;Shop A&gt; Product · Excludes "
+                          "Clearance, Discount off Original Price»</p>", html)
+            self.assertIn("Shop A (клубная цена), от 2 вещей $150", digest.render_text(report))
+            # A model without a good price has the note where the bar would be.
+            bare = tables(self.report(day(1)))
+            self.assertIn('<span class="goal"><span class="several"', bare)
+            # Words the tracker does not understand are passed on as they are, in the opened row only.
+            item["offer"] = {"text": "3 for 2 & more", "on": "", "terms": "", "members": False}
+            self.scan(day(1), item)
+            odd = tables(self.report(day(1)))
+            self.assertIn('<p class="meta">Акция в Shop A: «3 for 2 &amp; more»</p>', odd)
+            self.assertNotIn('class="several"', odd)
+            self.assertIn("Shop A (клубная цена), акция «3 for 2 & more»", digest.render_text(self.report(day(1))))
+            # And an offer that has ended goes with the next reading of the shop.
+            del item["offer"]
+            self.scan(day(1), item)
+            self.assertNotIn("Акция", tables(self.report(day(1))))
 
     def test_the_analysis_is_shown_in_the_table_in_the_row_and_under_it(self):
         self.scan(day(1), product(1, "Storm Jacket", 250), product(2, "Breeze Jacket", 90, sizes=("S",)))

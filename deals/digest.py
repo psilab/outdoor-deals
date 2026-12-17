@@ -200,6 +200,16 @@ def shop_text(offer: dict) -> str:
     return offer["shop"] + (" (клубная цена)" if offer["full"] else "")
 
 
+def several_text(offer: dict) -> str:
+    """For the log: what the shop's offer on several things would make of the price."""
+    several = offer["several"]
+    if not several:
+        return ""
+    if not several["price"]:
+        return ", акция «%s»" % several["words"]
+    return ", от %d вещей %s" % (several["need"], money(several["price"]))
+
+
 def pick_text(pick) -> str:
     """The pick of the day in one plain sentence, or "" when there is no analysis."""
     if not pick:
@@ -237,8 +247,8 @@ def render_text(report: dict) -> str:
             others = "".join("; %s %s" % (shop_text(o), money(o["price"])) for o in row["others"])
             lines.append(
                 "  %6s  %-3s %s [%s%s]%s"
-                % (money(best["price"]), rating_text(row["rating"]), row["name"], shop_text(best),
-                   others, mark)
+                % (money(best["price"]), rating_text(row["rating"]), row["name"],
+                   shop_text(best) + several_text(best), others, mark)
             )
         for item in section["back"]:
             lines.append("  %6s  подешевело: %s [%s], порог %s" % (

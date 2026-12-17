@@ -16,6 +16,9 @@ off the full price (see habits.py), and "member": true, when the user pays its c
 
 A shop kept to one section knows nothing about the rest, so a new interest needs new sections.
 robots.txt is read first on every scan, and an address it closes is never requested.
+
+What a shop takes off for buying several things is in no price on its pages. Where the product's page
+says it in words, a reader may pass them on as the record's offer (macpac_offer does).
 """
 from __future__ import annotations
 
@@ -369,13 +372,33 @@ def _page_by_page(shop: Shop) -> list:
     return _read_each(shop, list(dict.fromkeys(urls)), lambda url: READERS[kind](shop, url, shop.get(url)))
 
 
+def macpac_offer(page: str):
+    """The offer beside the price that asks for several things ("Buy 2+ get 40% off"), in the shop's
+    own words, or None. It is in no price on the page: the cart takes it off.
+
+    text is the offer, on what it covers, terms the small print, members whether it is for the club.
+    """
+    callout = re.search(r'<div class="promotion-callout-content([^"]*)"[^>]*>(.*?)</b>', page, re.S)
+    if not callout:
+        return None
+    kind, words = callout.groups()
+    on = re.search(r'<div class="promotion-long-message">(.*?)</div>', words, re.S)
+    text = _text(words[:on.start()] if on else words)
+    if not text:
+        return None
+    terms = re.compile(r'\s*</div>\s*<div class="club-price-signup">(.*?)</div>', re.S).match(page, callout.end())
+    return {"text": text, "on": _text(on.group(1)) if on else "", "terms": _text(terms.group(1)) if terms else "",
+            "members": "members" in kind}
+
+
 def macpac_product(shop: Shop, pid: int, links: list):
     """A product from its pages, one for each colour."""
-    variants, title, image = [], "", ""
+    variants, title, image, offer = [], "", "", None
     for url in dict.fromkeys(links):
         page = shop.get(url)
         title = title or _text(_find(r'<h1[^>]*product-name[^>]*>(.*?)</h1>', page, "title"))
         image = image or _preview(page)
+        offer = offer or macpac_offer(page)
         colour = _text(_find(r"Colour selected: <span>(.*?)</span>", page, "colour"))
         box = _find(r'<div class="product-price[^"]*">(.*?)</div>', page, "price")
         standard = re.search(r'<span class="price-standard[^"]*">(.*?)</span>', box, re.S)
@@ -395,7 +418,7 @@ def macpac_product(shop: Shop, pid: int, links: list):
             ))
     return product.record(shop.domain, pid, title, variants,
                           url=links[0].split("?")[0],
-                          vendor="Macpac" if "macpac" in title.lower() else "", image=image)
+                          vendor="Macpac" if "macpac" in title.lower() else "", image=image, offer=offer)
 
 
 def _macpac(shop: Shop) -> list:

@@ -88,6 +88,11 @@ search" in `docs/assessment.md` has the steps. When the user names a product, an
   run's log says when a shop's habit has drifted; change the number by hand.
 - **The user is a member of Macpac's club**, so `"member": true` in `stores.json` makes the club price
   the price. Good prices are compared with it; do not write "join the club" into an analysis.
+- **What a shop takes off for buying two things is a note, never the price** (agreed with the user on
+  17 December 2026, when Macpac's "buy 2+, 40% off" put the Nitro at its good price unseen). It is read
+  only where a shop prints it beside the product, so far Macpac (`storefront.macpac_offer`); `hunt.several`
+  works out a figure only for wording it knows and passes other words on as they are. No message is sent.
+  Sign-up codes and vouchers at other shops are not read at all.
 - **A new `checked` date in an analysis sends the whole overview again.** Change it only when
   the opinion was researched anew.
 - Python 3.9, standard library only.

@@ -430,6 +430,7 @@ def _opened(row: dict, aspects: list, today: str) -> str:
             '<a href="%s" target="_blank" rel="noopener">%s %s</a>' % (_link(o["url"]), esc(shop_text(o)), money(o["price"]))
             for o in row["others"]
         ))
+    out.append(_several_said(row))
     if row["unsized"]:
         out.append('<p class="meta unsized">Без %s: %s</p>' % (
             esc(" и ".join(wanted)),
@@ -466,6 +467,33 @@ def _seen(row: dict) -> str:
         seen["reached"], seen["months"])
 
 
+def _several(row: dict) -> str:
+    """Under the bar: what the thing costs when it is bought with another, by the shop's offer.
+    Grey, and no part of the bar: it is not the price until there is a second thing to buy."""
+    offer = row["best"]["several"]
+    if not offer or not offer["price"]:
+        return ""
+    tip = "Акция магазина: «%s». Это −%d%% от полной цены %s" % (offer["words"], offer["off"], money(offer["full"]))
+    return '<span class="several" title="%s">от %d вещей — %s</span>' % (
+        esc(tip, quote=True), offer["need"], money(offer["price"]))
+
+
+def _several_said(row: dict) -> str:
+    """The same in the opened row, for every shop that has such an offer, with the shop's terms."""
+    out = []
+    for offer in [row["best"]] + row["others"]:
+        several = offer["several"]
+        if not several:
+            continue
+        if several["price"]:
+            said = "если взять от %d вещей, эта обойдётся в %s (−%d%% от полной цены %s). Условия магазина: «%s»" % (
+                several["need"], money(several["price"]), several["off"], money(several["full"]), esc(several["words"]))
+        else:
+            said = "«%s»" % esc(several["words"])
+        out.append('<p class="meta">Акция в %s: %s</p>' % (esc(offer["shop"]), said))
+    return "".join(out)
+
+
 def _goal(row: dict) -> str:
     """How far the price is from the good one. The bar is full when the price is there, and green
     when it is time to buy: a model nobody tested on what matters most is never that."""
@@ -474,7 +502,7 @@ def _goal(row: dict) -> str:
         return '<span class="goal"></span>'
     buy = hunt.worth_now(row)
     if not good:
-        return '<span class="goal">%s</span>' % ('<b class="buy">★ брать</b>' if buy else "")
+        return '<span class="goal">%s%s</span>' % ('<b class="buy">★ брать</b>' if buy else "", _several(row))
     price = row["best"]["price"]
     if buy:
         said, full = '<b class="buy">★ брать</b>', 100
@@ -484,7 +512,8 @@ def _goal(row: dict) -> str:
         said, full = "<b>ещё −$%d</b>" % max(1, round(price - good)), int(100 * good / price)
     return (
         '<span class="goal">%s<span>%s%s</span><span class="bar%s" aria-hidden="true">'
-        '<i style="width: %d%%"></i></span></span>' % (said, money(good), _seen(row), " full" if buy else "", full)
+        '<i style="width: %d%%"></i></span>%s</span>' % (
+            said, money(good), _seen(row), " full" if buy else "", full, _several(row))
     )
 
 
@@ -917,6 +946,7 @@ summary.line:hover { background: var(--surface); }
 .legend + .legend { margin-top: 4px; }
 .legend b { font-weight: 600; margin-right: 4px; }
 .goal .bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+.goal .several { grid-column: 1 / -1; font-size: 12px; }
 .bar i { display: block; height: 100%; border-radius: 2px; background: var(--fill); }
 .bar.full i { background: var(--good); }
 .columns .goal { font-size: 12px; }

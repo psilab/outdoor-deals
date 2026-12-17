@@ -71,11 +71,15 @@ the shop ordinarily asks: a shop's "discount" in stores.json turns the full pric
 any reason but the good price needs a price clearly under that. Where the analysis names a
 good price, a deal above it is shown but not mailed (worth_now). Nor is any price a reason to buy a
 model nobody has tested on what matters most (untested): the page says it is cheap, in grey.
+What a shop promises for buying several things ("buy two, 40% off") is read where its page shows it
+beside the product (several). It is shown as a note and is never the price: it takes a second purchase.
 """
 from __future__ import annotations
 
+import re
 import statistics
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from . import db, match, models as names, trend
 
@@ -90,6 +94,12 @@ REPEAT_DAYS = 14  # ... or when it comes back after not holding for this long
 PICK_RATING = 4  # "what I would buy today" is chosen among models rated at least this
 WORTH_RATING = 3  # a model rated lower is not a deal at any price: it does not suit the use
 BACKED_MONTHS = 2  # a good price seen in fewer months than this is a guess and has to say so
+# How a shop words an offer on several things: "Buy 2+ get 40% off", "40% off when you buy any 2 or more".
+_SEVERAL = (
+    re.compile(r"buy\s+(?:any\s+)?(?P<need>\d+)\s*\+?\s*(?:or\s+more\s*)?,?\s*(?:and\s+|&\s*)?(?:get|save|take)\s+(?P<off>\d+)\s*%", re.I),
+    re.compile(r"(?P<off>\d+)\s*%\s*off\s+when\s+you\s+buy\s+(?:any\s+)?(?P<need>\d+)", re.I),
+)
+_OFF_THE_FULL = re.compile(r"off\s+(?:the\s+)?(?:original|full|regular)\s+price|off\s+rrp", re.I)
 
 _FILTER_KEYS = (
     "any", "all", "none", "brands", "not_brands", "not_shops", "min_price", "max_price",
@@ -126,29 +136,57 @@ def fingerprint(entry: match.Entry) -> str:
     return repr(sorted((key, repr(spec[key])) for key in spec if spec[key] is not None))
 
 
+def several(offer, price: float, full: float, in_club: bool):
+    """What a shop's offer on several things makes of this one, or None when it makes nothing.
+
+    offer is the shop's own words from the product's page ({"text", "on", "terms", "members"}),
+    price what the thing costs the user today, full its price before any discount. The answer is
+    {"words", "need", "off", "price", "full"}: buy need things and this one is off percent under
+    full. The price is worked out only where the wording is known and the terms say the discount
+    comes off the full price; otherwise need, off and price are None and only the words are kept,
+    for the user to read. It never counts as the price: it takes a second purchase.
+    """
+    if not offer or (offer.get("members") and not in_club):
+        return None
+    words = " · ".join(part for part in (offer.get("text"), offer.get("on"), offer.get("terms")) if part)
+    unknown = {"words": words, "need": None, "off": None, "price": None, "full": None}
+    found = next((hit for hit in (wording.search(offer.get("text") or "") for wording in _SEVERAL) if hit), None)
+    if not found or not _OFF_THE_FULL.search(offer.get("terms") or ""):
+        return unknown
+    need, off = int(found.group("need")), int(found.group("off"))
+    if need < 2 or not 0 < off < 100:
+        return unknown
+    cut = float((Decimal(str(full)) * (100 - off) / 100).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    if cut >= price:
+        return None
+    return {"words": words, "need": need, "off": off, "price": cut, "full": full}
+
+
 def offers(entry: match.Entry, in_stock: list, shop_names: dict) -> list:
     """The cheapest listing in a wanted size from each shop, cheapest shop first."""
     per_shop = {}
     for hit in match.find(entry, in_stock):  # cheapest first, so the first per shop wins
         per_shop.setdefault(hit["store"], hit)
-    return [
-        {
+    found = []
+    for hit in per_shop.values():
+        price, was, full = hit["match_price"], hit["match_was"], match.full_price(entry, hit)
+        found.append({
             "key": "%s|%s" % (hit["store"], hit["pid"]),
             "shop": shop_names.get(hit["store"], hit["store"]),
             "title": hit["title"],
             "url": hit["url"],
             "image": hit["image"],
-            "price": hit["match_price"],
-            "was": hit["match_was"],
+            "price": price,
+            "was": was,
             "member": match.member_price(entry, hit),
-            "full": match.full_price(entry, hit),
+            "full": full,
             "store": hit["store"],
             "sizes": match.sizes_in_stock(hit),
             "last": match.last_size(hit),
             "weight": hit.get("weight"),
-        }
-        for hit in per_shop.values()
-    ]
+            "several": several(hit.get("offer"), price, was or full or price, bool(hit.get("club"))),
+        })
+    return found
 
 
 def gone(entry: match.Entry, any_size: match.Entry, products: list, shop_names: dict, best) -> list:

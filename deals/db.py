@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS products (
     first_seen TEXT, last_seen TEXT,
     weight INTEGER,  -- grams, when the shop states it
     about TEXT,  -- the description without its markup, for clothes
+    offer TEXT,  -- what the shop's page promises for buying several things, in its own words (JSON)
     PRIMARY KEY (store, pid)
 );
 -- One row per change of (price, compare_at, available), not one per day.
@@ -71,6 +72,8 @@ def connect(path=None) -> sqlite3.Connection:
         conn.execute("ALTER TABLE products ADD COLUMN weight INTEGER")
     if "about" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
         conn.execute("ALTER TABLE products ADD COLUMN about TEXT")
+    if "offer" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
+        conn.execute("ALTER TABLE products ADD COLUMN offer TEXT")
     # ... and those from before a day could have several scans lack their time.
     if "at" not in {row["name"] for row in conn.execute("PRAGMA table_info(scans)")}:
         conn.execute("ALTER TABLE scans ADD COLUMN at TEXT")
@@ -106,15 +109,15 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
             """
             INSERT INTO products (store, pid, handle, title, vendor, ptype, tags, url, image,
                                   variants, price, compare_at, available, first_seen, last_seen,
-                                  weight, about)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  weight, about, offer)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (store, pid) DO UPDATE SET
                 handle = excluded.handle, title = excluded.title, vendor = excluded.vendor,
                 ptype = excluded.ptype, tags = excluded.tags, url = excluded.url,
                 image = excluded.image, variants = excluded.variants, price = excluded.price,
                 compare_at = excluded.compare_at, available = excluded.available,
                 last_seen = excluded.last_seen, weight = excluded.weight,
-                about = excluded.about
+                about = excluded.about, offer = excluded.offer
             """,
             (
                 store, p["pid"], p["handle"], p["title"], p["vendor"], p["ptype"],
@@ -122,6 +125,7 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
                 json.dumps(p["variants"], ensure_ascii=False),
                 p["price"], p["compare_at"], int(p["available"]), day, day, p.get("weight"),
                 p.get("about"),
+                json.dumps(p["offer"], ensure_ascii=False) if p.get("offer") else None,
             ),
         )
     # Products that left the catalogue count as out of stock from today.
@@ -162,6 +166,7 @@ def products(conn: sqlite3.Connection, stores: list) -> list:
         product = dict(row)
         product["tags"] = json.loads(product["tags"] or "[]")
         product["variants"] = json.loads(product["variants"] or "[]")
+        product["offer"] = json.loads(product["offer"]) if product["offer"] else None
         result.append(product)
     return result
 
