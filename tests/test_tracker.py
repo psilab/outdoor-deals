@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from deals import (
-    __main__ as cli, config, db, digest, fetch, finds, habits, hunt, match, models, page, shopify, storefront, trend, weight,
+    __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, hunt, match, models, page, shopify, storefront, trend, weight,
     words,
 )
 
@@ -579,7 +579,89 @@ class ModelsTest(unittest.TestCase):
         self.assertEqual(product(1, "Storm Stove", 10, ptype="Stoves", body="<p>Hot.</p>")["about"], "")
 
 
+class CatalogueTest(unittest.TestCase):
+    """The lists of goods of a shop without a feed."""
+
+    def read(self, kind, pages, where, known=(), worth=lambda item: False):
+        self.web = Pages(pages)
+        store = {"domain": "a.example", "kind": kind, "catalogue": where}
+        return {p["title"]: p for p in catalogue.fetch(self.web, store, set(known), worth)}
+
+    def macpac_tile(self, number, title, prices):
+        link = "https://a.example/x/%s.html?dwvar_%s_color=Red" % (number, number)
+        return (
+            '<div class="product-tile" id="1" data-itemid="%s"><a class="thumb-link" href="%s" title="x">'
+            '<img src="https://img.example/1.jpg"/></a><a class="name-link" href="%s" title="y"> %s </a>'
+            '<div class="product-price ">%s</div></div>' % (number, link, link, title, prices))
+
+    def test_macpac_clearance_is_read_from_the_list_and_opened_for_its_sizes(self):
+        sale = ('<span class="price-standard "> NZ$289.99 </span><span class="price-was "> NZ$199.99 </span>'
+                '<span class="price-sales "><span class="price-value">NZ$99.00</span></span>')
+        club = ('<span class="price-standard has-club-price "> NZ$100.00 </span>'
+                '<span class="price-sales club-price "><span class="price-value">NZ$80.00</span></span>')
+        found = self.read("macpac", {
+            "/clearance?start=0&sz=48": self.macpac_tile("12-CLEARANCE", "Macpac Men&#39;s Coat", sale)
+            + self.macpac_tile("13", "Sea to Summit Mug", club),
+            "/clearance?start=48&sz=48": "",
+            "/x/12-CLEARANCE.html?dwvar_12-CLEARANCE_color=Red":
+                '<h1 class="product-name">Macpac Men&#39;s Coat</h1>Colour selected: <span>Red</span>'
+                '<div class="product-price ">%s</div><ul class="swatches size"><li class="selectable">'
+                '<a title="Select Size: M">M</a></li></ul>' % sale,
+        }, ["/clearance"], worth=lambda item: True)
+        coat, mug = found["Macpac Men's Coat"], found["Sea to Summit Mug"]
+        self.assertEqual([(v["t"], v["p"], v["c"]) for v in coat["variants"]], [("Red / M", 99, 289.99)])
+        # The club price is no sale, so nothing to open; and the maker is not the shop.
+        self.assertEqual((mug["price"], mug["compare_at"], mug["variants"][0]["m"], mug["vendor"]), (100, None, 80, ""))
+
+    def test_a_product_read_with_its_section_is_not_listed_again(self):
+        tile = self.macpac_tile("13", "Macpac Coat", '<span class="price-sales"><span class="price-value">NZ$9</span></span>')
+        self.assertEqual(self.read("macpac", {"/mens?start=0&sz=48": tile}, ["/mens"], known=[13]), {})
+
+    def test_woocommerce_tells_a_sale_from_a_range(self):
+        def tile(number, title, prices, state="instock"):
+            return ('<li class="product type-product post-%d status-publish %s"><a href="https://a.example/product/p%d/">'
+                    '<h2 class="product-title">%s</h2></a><span class="price">%s</span></li>' % (
+                        number, state, number, title, prices))
+        money = "<bdi><span>&#36;</span>%s</bdi>"
+        found = self.read("woocommerce", {
+            "/shop/": tile(1, "Coat", "<del>%s</del> <ins>%s</ins>" % (money % "200.00", money % "90.00"))
+            + '<a href="/shop/page/2/">2</a>',
+            "/shop/page/2/": tile(2, "Cup", money % "10.00" + " – " + money % "20.00", "outofstock"),
+        }, ["/shop/"])
+        self.assertEqual((found["Coat"]["price"], found["Coat"]["compare_at"]), (90, 200))
+        self.assertEqual((found["Cup"]["price"], found["Cup"]["compare_at"], found["Cup"]["available"]), (10, None, False))
+
+    def test_the_outlet_says_everything_in_its_lists(self):
+        item = {"description": "Coat", "label": "MARMOT", "stylecolour": {
+            "stylecolourid": "t1|red", "colour": "RED", "urlkey": "coat-t1-red", "variants": [
+                {"size": "M", "unitprice": "50", "baseunitprice": "200", "status": ""},
+                {"size": "L", "unitprice": "50", "baseunitprice": "200", "status": "disabled"}]}}
+        found = self.read("outlet", {
+            "/mens?p=1": '{"categoryid":3,"items":%s}' % json.dumps([{"promo": 1}, item]), "/mens?p=2": '{"items":[]}',
+        }, ["/mens"])
+        self.assertEqual([(v["t"], v["a"]) for v in found["Coat"]["variants"]], [("Red / M", True), ("Red / L", False)])
+
+    def test_a_list_that_shows_nothing_is_a_failure(self):
+        with self.assertRaises(fetch.FetchError):
+            self.read("outlet", {"/mens?p=1": '{"items":[]}'}, ["/mens"])
+
+
 class ScanTest(Tracker):
+    def test_a_failed_catalogue_costs_the_shortlist_nothing(self):
+        store = {"domain": "c.example", "kind": "macpac", "sections": {"/rain": []}, "catalogue": ["/mens"]}
+
+        def scan(on, price, rest):
+            with mock.patch.object(cli, "log"), \
+                    mock.patch.object(storefront, "fetch_store", return_value=[product(1, "Coat", price, store="c.example")]), \
+                    mock.patch.object(catalogue, "fetch", side_effect=rest):
+                cli.scan(self.conn, [store], {"request_delay": 0}, on)
+            return {p["pid"]: (p["price"], p["available"], p["last_seen"]) for p in db.products(self.conn, ["c.example"])}
+
+        many = [product(n, "Tent", 50, store="c.example") for n in range(2, 30)]
+        self.assertEqual(len(scan(day(1), 10, [many])), 29)
+        after = scan(day(2), 8, fetch.FetchError("HTTP 500"))
+        self.assertEqual((after[1], after[2]), ((8, 1, day(2)), (50, 1, day(1))))
+
     def scan_count(self, on, count):
         items = [product(n, "Storm Jacket", 250) for n in range(count)]
         with mock.patch.object(cli, "log"), mock.patch.object(shopify, "fetch_store", return_value=items):

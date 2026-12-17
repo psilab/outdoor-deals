@@ -61,8 +61,11 @@ search" in `docs/assessment.md` has the steps. When the user names a product, an
   the log means the reader needs mending, and until then the shop keeps its last prices.
 - **robots.txt is obeyed in code** (`fetch.Robots`). A shop behind a bot check is left out, not
   worked around.
-- **A shop with `sections` or `sitemap` is read only there.** A new interest needs its own
-  sections, or those shops will silently have nothing for it.
+- **A shop with `sections` or `sitemap` is opened only there.** The rest of it comes from its lists
+  (`catalogue`), mostly without sizes, so a new interest still needs its own sections, or those shops
+  will silently have nothing for it.
+- **Finds are not judged** (`finds.json`, `finds.html`): no mail and no rating, by the user's choice. When they ask
+  about one, research it like any other product. After a change run `python3 -m deals finds` and read the list.
 - **A new shop is scanned before the others on its first run**, as one never scanned. Read that
   run: a brand's own shop spells titles differently from retailers (trademark signs, vendor
   codes such as "PA" for Patagonia, the range name on gloves and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the

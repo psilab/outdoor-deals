@@ -73,8 +73,11 @@ def connect(path=None) -> sqlite3.Connection:
     return conn
 
 
-def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at=None) -> dict:
-    """Store a full catalogue snapshot; returns counts of what changed."""
+def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at=None, unread=()) -> dict:
+    """Store a full catalogue snapshot; returns counts of what changed.
+
+    unread are the product numbers nobody could ask about this time: they stay as they were.
+    """
     known = {
         row["pid"]: (row["price"], row["compare_at"], row["available"])
         for row in conn.execute(
@@ -117,7 +120,7 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
         )
     # Products that left the catalogue count as out of stock from today.
     for pid, (price, compare_at, available) in known.items():
-        if pid not in seen and available:
+        if pid not in seen and pid not in unread and available:
             stats["gone"] += 1
             conn.execute(
                 "INSERT OR REPLACE INTO prices VALUES (?, ?, ?, ?, ?, 0)",
@@ -128,7 +131,7 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
             )
     conn.execute(
         "INSERT OR REPLACE INTO scans (store, day, ok, products, error, at) VALUES (?, ?, 1, ?, NULL, ?)",
-        (store, day, len(products), at),
+        (store, day, len(products) + len(set(unread) - seen), at),
     )
     conn.commit()
     return stats

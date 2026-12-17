@@ -9,6 +9,7 @@ Such a shop is not read whole. Its entry in stores.json says which part to read:
               for a shop whose category pages are filled in by scripts
     vendor    the maker, for a brand's own shop whose pages do not name it
     tags      the same tags for a shop read through its sitemap
+    catalogue where the rest of its goods are listed, read for prices only (see catalogue.py)
 
 Any shop's entry, on Shopify or not, may also say "discount": 30, the percentage it ordinarily takes
 off the full price (see habits.py), and "member": true, when the user pays its club price.
@@ -384,6 +385,35 @@ def _page_by_page(shop: Shop) -> list:
     return _read_each(shop, list(dict.fromkeys(urls)), lambda url: READERS[kind](shop, url, shop.get(url)))
 
 
+def macpac_product(shop: Shop, pid: int, links: list):
+    """A product from its pages, one for each colour."""
+    variants, title, image = [], "", ""
+    for url in dict.fromkeys(links):
+        page = shop.get(url)
+        title = title or _text(_find(r'<h1[^>]*product-name[^>]*>(.*?)</h1>', page, "title"))
+        image = image or _preview(page)
+        colour = _text(_find(r"Colour selected: <span>(.*?)</span>", page, "colour"))
+        box = _find(r'<div class="product-price[^"]*">(.*?)</div>', page, "price")
+        standard = re.search(r'<span class="price-standard[^"]*">(.*?)</span>', box, re.S)
+        special = re.search(r'<span class="price-value">(.*?)</span>', box, re.S) or re.search(
+            r'<span class="price-sales[^"]*"[^>]*>(.*?)</span>', box, re.S)
+        standard = _money(standard.group(1)) if standard else None
+        special = _money(special.group(1)) if special else None
+        club = "club-price" in box
+        now = standard if club else special or standard
+        sizes = _find(r'<ul class="swatches size[^"]*">(.*?)</ul>', page, "sizes")
+        for state, size in re.findall(
+            r'<li class="([^"]*)">\s*<a[^>]*title="[^":]*: ([^"]*)"', sizes, re.S
+        ):
+            variants.append(product.variant(
+                "%s / %s" % (colour, html.unescape(size)), now, None if club else standard,
+                "selectable" in state.split(), member=special if club else None,
+            ))
+    return product.record(shop.domain, pid, title, variants,
+                          url=links[0].split("?")[0],
+                          vendor="Macpac" if "macpac" in title.lower() else "", image=image)
+
+
 def _macpac(shop: Shop) -> list:
     """A product has one page per colour, each with that colour's sizes and price."""
     colours = {}
@@ -392,33 +422,7 @@ def _macpac(shop: Shop) -> list:
             number = int(re.search(r"/(\d+)\.html", link).group(1))
             colours.setdefault(number, []).append(link)
 
-    def read(number: int):
-        variants, title, image = [], "", ""
-        for url in dict.fromkeys(colours[number]):
-            page = shop.get(url)
-            title = title or _text(_find(r'<h1[^>]*product-name[^>]*>(.*?)</h1>', page, "title"))
-            image = image or _preview(page)
-            colour = _text(_find(r"Colour selected: <span>(.*?)</span>", page, "colour"))
-            box = _find(r'<div class="product-price[^"]*">(.*?)</div>', page, "price")
-            standard = re.search(r'<span class="price-standard[^"]*">(.*?)</span>', box, re.S)
-            special = re.search(r'<span class="price-value">(.*?)</span>', box, re.S) or re.search(
-                r'<span class="price-sales[^"]*"[^>]*>(.*?)</span>', box, re.S)
-            standard = _money(standard.group(1)) if standard else None
-            special = _money(special.group(1)) if special else None
-            club = "club-price" in box
-            now = standard if club else special or standard
-            sizes = _find(r'<ul class="swatches size[^"]*">(.*?)</ul>', page, "sizes")
-            for state, size in re.findall(
-                r'<li class="([^"]*)">\s*<a[^>]*title="[^":]*: ([^"]*)"', sizes, re.S
-            ):
-                variants.append(product.variant(
-                    "%s / %s" % (colour, html.unescape(size)), now, None if club else standard,
-                    "selectable" in state.split(), member=special if club else None,
-                ))
-        return product.record(shop.domain, number, title, variants,
-                              url=colours[number][0].split("?")[0], vendor="Macpac", image=image)
-
-    return _read_each(shop, list(colours), read)
+    return _read_each(shop, list(colours), lambda number: macpac_product(shop, number, colours[number]))
 
 
 KINDS = dict({kind: _page_by_page for kind in READERS}, macpac=_macpac)

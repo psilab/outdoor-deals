@@ -38,7 +38,7 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
     outdated = {domain for domain in names if scans.get(domain, {}).get("last_ok")
                 and db.days_old(scans[domain]["last_ok"], today) >= db.TRUST_DAYS}
     for product in everything:
-        if product["store"] in outdated:
+        if product["store"] in outdated or db.days_old(product["last_seen"], today) >= db.TRUST_DAYS:
             # Nobody knows what it costs now, or whether it is still there.
             product["available"] = 0
     known_specs = db.get_state(conn, SPECS_KEY, {})

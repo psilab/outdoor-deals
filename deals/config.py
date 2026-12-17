@@ -12,6 +12,8 @@ DB_PATH = DATA_DIR / "deals.sqlite"
 DEFAULT_SETTINGS = {
     # Seconds between any two requests. All Shopify shops share one rate limit per IP.
     "request_delay": 5.0,
+    # The same for a shop off Shopify. Each is on its own and is asked by nobody else here.
+    "page_delay": 2.0,
 }
 
 

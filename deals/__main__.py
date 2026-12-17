@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import re
 import sys
 from datetime import date, datetime
 
-from . import config, db, digest, fetch, finds, hunt, match, models, page, shopify, storefront
+from . import catalogue, config, db, digest, fetch, finds, hunt, match, models, page, shopify, storefront
 from .product import pay_as_member
 from .words import grams, money
 
@@ -25,7 +26,11 @@ def log(message: str = "") -> None:
 
 
 def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -> None:
-    """Refresh every shop not yet done today, least recently refreshed first."""
+    """Refresh every shop not yet done today, least recently refreshed first.
+
+    Shopify's shops go one by one, for it counts requests to all of them together. The others have
+    nothing in common, so they are read at the same time, each at its own pace.
+    """
     scans = db.last_scans(conn)
 
     def last_ok(store):
@@ -34,41 +39,69 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
     queue = sorted(stores, key=last_ok)
     if not rescan:
         queue = [s for s in queue if last_ok(s) != today]
-    client = fetch.Client(delay=float(settings["request_delay"]), log=log)
-    limited = False
-    for store in queue:
-        domain, on_shopify = store["domain"], "kind" not in store
-        if limited and on_shopify:
-            db.save_failed_scan(conn, domain, today, "rate limited")
-            continue
-        log("%s ..." % store.get("name", domain))
-        try:
-            if on_shopify:
-                products = shopify.fetch_store(client, domain)
-            else:
-                products = storefront.fetch_store(client, store)
-            if not products:
-                raise fetch.FetchError("empty catalogue")
-            before = scans.get(domain, {})
-            # Once the last count is too old to be used, the shop really has become smaller.
-            if (before.get("last_ok") and db.days_old(before["last_ok"], today) < db.TRUST_DAYS
-                    and before["last_count"] >= SMALL_SHOP
-                    and len(products) < before["last_count"] * SHRUNK):
-                raise fetch.FetchError(
-                    "only %d products, %d last time" % (len(products), before["last_count"]))
-            stats = db.save_scan(conn, domain, products, today, datetime.now().strftime(TIME))
-        except Exception as exc:  # one shop's bad day must not cost the others their update
-            conn.rollback()
-            db.save_failed_scan(conn, domain, today, "%s: %s" % (type(exc).__name__, exc))
-            log("  FAILED: %s: %s" % (type(exc).__name__, exc))
-            if on_shopify and isinstance(exc, fetch.RateLimited):
-                # Shopify's limit is per IP, so pressing on would only prolong it for its shops.
-                limited = True
+    on_shopify = [s for s in queue if "kind" not in s]
+    others = [s for s in queue if "kind" in s]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(others) or 1) as pool:
+        reading = {}
+        for store in others:
+            stored = {p["pid"] for p in db.products(conn, [store["domain"]]) if p["available"]}
+            reading[pool.submit(_read_pages, store, settings, stored)] = store
+        client = fetch.Client(delay=float(settings["request_delay"]), log=log)
+        limited = False
+        for store in on_shopify:
+            if limited:
+                db.save_failed_scan(conn, store["domain"], today, "rate limited")
+                continue
+            log("%s ..." % store.get("name", store["domain"]))
+            # Shopify's limit is per IP, so pressing on would only prolong it for its shops.
+            limited = _save(conn, store, scans, today, lambda: (shopify.fetch_store(client, store["domain"]), set()))
+            if limited:
                 log("  Shopify refuses: its other shops are left for the next run")
-            continue
-        log(
-            "  %(products)d products, %(new)d new, %(changed)d changed, %(gone)d gone" % stats
-        )
+        for done in concurrent.futures.as_completed(reading):
+            store = reading[done]
+            log("%s:" % store.get("name", store["domain"]))
+            _save(conn, store, scans, today, done.result)
+
+
+def _read_pages(store: dict, settings: dict, stored: set) -> tuple:
+    """(products of a shop off Shopify, numbers of those that could not be asked about)."""
+    name = store.get("name", store["domain"])
+    client = fetch.Client(delay=float(settings.get("page_delay", settings["request_delay"])), log=lambda text: log("%s: %s" % (name, text.strip())))
+    products = storefront.fetch_store(client, store)
+    if "catalogue" not in store:
+        return products, set()
+    known = {p["pid"] for p in products}
+    wanted = finds.Finder(config.finds()) if config.finds() else None
+    try:
+        rest = catalogue.fetch(client, store, known, lambda item: bool(wanted and (wanted.category(item) or ("", ""))[1]))
+    except (fetch.FetchError, storefront.Unreadable) as exc:
+        # The shortlists live on the sections read above: they must not wait for the rest.
+        client.log("the rest of the catalogue FAILED: %s" % exc)
+        return products, stored - known
+    return products + rest, set()
+
+
+def _save(conn, store: dict, scans: dict, today: str, read) -> bool:
+    """Store what read() returns, or that it failed. True when Shopify refuses to go on."""
+    domain = store["domain"]
+    try:
+        products, unread = read()
+        if not products:
+            raise fetch.FetchError("empty catalogue")
+        before = scans.get(domain, {})
+        count = len(products) + len(unread)
+        # Once the last count is too old to be used, the shop really has become smaller.
+        if (before.get("last_ok") and db.days_old(before["last_ok"], today) < db.TRUST_DAYS
+                and before["last_count"] >= SMALL_SHOP and count < before["last_count"] * SHRUNK):
+            raise fetch.FetchError("only %d products, %d last time" % (count, before["last_count"]))
+        stats = db.save_scan(conn, domain, products, today, datetime.now().strftime(TIME), unread)
+    except Exception as exc:  # one shop's bad day must not cost the others their update
+        conn.rollback()
+        db.save_failed_scan(conn, domain, today, "%s: %s" % (type(exc).__name__, exc))
+        log("  FAILED: %s: %s" % (type(exc).__name__, exc))
+        return "kind" not in store and isinstance(exc, fetch.RateLimited)
+    log("  %(products)d products, %(new)d new, %(changed)d changed, %(gone)d gone" % stats)
+    return False
 
 
 def write_report(conn, today: str) -> dict:

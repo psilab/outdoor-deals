@@ -5,6 +5,8 @@
 
 - **Что брать сейчас и ссылки на подборы:** https://psilab.github.io/outdoor-deals/. У каждой вещи,
   за которой идёт слежка, своя страница с таблицей и разборами.
+- **Находки:** https://psilab.github.io/outdoor-deals/finds.html. Вещи не из подборов, которые стоят намного меньше
+  обычного. [Как они отбираются](docs/monitoring.md#находки).
 - **Письма о скидках:** комментарии в [issue с меткой `digest`](https://github.com/psilab/outdoor-deals/issues?q=label%3Adigest),
   GitHub пересылает их на почту. Ежедневной сводки нет, письмо приходит, только когда есть новость.
 
@@ -69,6 +71,7 @@ python3 -m deals models rain-jacket        # что находит фильтр 
 python3 -m deals review rain-jacket        # похожие модели, которые ещё не оценены
 python3 -m deals review rain-jacket --find 'goldwin' --mark 'дороже $800' # отсеять с причиной
 python3 -m deals why "raintower"           # почему вещи нет в подборе (или почему она есть)
+python3 -m deals finds                     # что сегодня намного дешевле обычного, кроме подборов
 python3 -m deals audit                     # все ли товары магазинов мы видим
 python3 -m deals report                    # собрать страницу из сохранённых цен, магазины не читать
 python3 -m deals run                       # обойти магазины, собрать страницу и письмо (работа облака)
@@ -89,6 +92,7 @@ gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/
 | `analysis/<интерес>.json` | Разборы моделей |
 | `makers.json` | Марки: гарантия, ремонт здесь, как служат вещи |
 | `passed/<интерес>.json` | Модели, которые просмотрели и не взяли, с причиной |
+| `finds.json` | Что считать находкой: категории, марки, размеры, пороги |
 | `stores.json` | Магазины |
 | `settings.json` | Пауза между запросами |
 | `deals/` | Код. Какой файл за что отвечает, [написано здесь](docs/monitoring.md#код) |
