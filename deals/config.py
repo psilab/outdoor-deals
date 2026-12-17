@@ -70,5 +70,10 @@ def save_passed(interest_id: str, reasons: dict) -> Path:
     return path
 
 
+def finds() -> dict:
+    """What counts as a find (see finds.py), or {} to look for none."""
+    return _load("finds.json", {})
+
+
 def settings() -> dict:
     return dict(DEFAULT_SETTINGS, **_load("settings.json", {}))

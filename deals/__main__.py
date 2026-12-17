@@ -7,7 +7,7 @@ import re
 import sys
 from datetime import date, datetime
 
-from . import config, db, digest, fetch, hunt, match, models, page, shopify, storefront
+from . import config, db, digest, fetch, finds, hunt, match, models, page, shopify, storefront
 from .product import pay_as_member
 from .words import grams, money
 
@@ -73,7 +73,7 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
 def write_report(conn, today: str) -> dict:
     """Build today's report; write the pages, and the message if there is news to send."""
-    report = digest.build(conn, config.interests(), config.stores(), today)
+    report = digest.build(conn, config.interests(), config.stores(), today, config.finds())
     config.SITE_DIR.mkdir(exist_ok=True)
     config.OUT_DIR.mkdir(exist_ok=True)
     for name, html in page.render(report).items():
@@ -174,6 +174,23 @@ def cmd_review(args) -> int:
         said = {"why": args.mark, "under": args.under} if args.under else args.mark
         reasons.update((name, said) for name in groups)
         print("recorded in %s" % config.save_passed(interest["id"], reasons))
+    return 0
+
+
+def cmd_finds(args) -> int:
+    """Show today's finds, to check what finds.json lets through."""
+    conn = db.connect()
+    stores = config.stores()
+    names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
+    products = db.products(conn, list(names))
+    pay_as_member(products, config.clubs(stores))
+    rows = finds.Finder(config.finds()).find(products, names)
+    for row in rows:
+        print("%3d%% %8s of %-8s %-18.18s %-15.15s %-60.60s %s%s%s" % (
+            row["off"], money(row["price"]), money(row["full"]), row["category"], row["shop"], row["name"],
+            row["variant"], "" if row["sure"] else " (size?)",
+            " | %s %s" % (row["rival"]["shop"], money(row["rival"]["price"])) if row["rival"] else ""))
+    print("%d finds" % len(rows))
     return 0
 
 
@@ -285,6 +302,9 @@ def main(argv=None) -> int:
     p.add_argument("--mark", metavar="WHY", help="pass over everything listed, for this reason")
     p.add_argument("--under", type=float, metavar="PRICE", help="with --mark: bring it back at this price")
     p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("finds", help="list what is far cheaper than it should be, off the shortlists")
+    p.set_defaults(func=cmd_finds)
 
     p = sub.add_parser("why", help="say why a product is or is not on a shortlist")
     p.add_argument("text", help="words of its name (a regex)")

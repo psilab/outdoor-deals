@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import config, db, habits, hunt
+from . import config, db, finds, habits, hunt
 from .product import pay_as_member
 from .words import grams, money, plural, short_day
 
@@ -22,8 +22,11 @@ MAIL_ROWS = 20
 CONFIDENCE = {3: "высокая", 2: "средняя", 1: "низкая"}
 
 
-def build(conn, interests: list, stores: list, today: str) -> dict:
-    """Today's report. Also records each model's best price for the day."""
+def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
+    """Today's report. Also records each model's best price for the day.
+
+    wanted is finds.json: what to look for beside the shortlists.
+    """
     names = {s["domain"]: s.get("name", s["domain"]) for s in stores}
     everything = db.products(conn, list(names))
     clubs = config.clubs(stores)
@@ -89,8 +92,11 @@ def build(conn, interests: list, stores: list, today: str) -> dict:
         for row in section["models"]:
             # When the price was read: the shop may have changed it since.
             row["best"]["at"] = times.get(row["best"]["shop"])
+    found, seen_finds = finds.survey(
+        wanted, everything, names, db.get_state(conn, finds.STATE_KEY, {}), today) if wanted else ([], {})
     return {
         "day": today,
+        "finds": found,
         "read_at": sorted(times.values()),
         "first_day": db.first_day(conn),
         "interests": sections,
@@ -103,6 +109,7 @@ def build(conn, interests: list, stores: list, today: str) -> dict:
             SPECS_KEY: specs,
             ANNOUNCED_KEY: holding,
             CLUBS_KEY: sorted(clubs),
+            finds.STATE_KEY: seen_finds,
             STARTED_KEY: sorted(set(started) | {s["marker"] for s in sections if s["starter"]}),
         },
     }

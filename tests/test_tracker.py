@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from deals import (
-    __main__ as cli, config, db, digest, fetch, habits, hunt, match, models, page, shopify, storefront, trend, weight,
+    __main__ as cli, config, db, digest, fetch, finds, habits, hunt, match, models, page, shopify, storefront, trend, weight,
     words,
 )
 
@@ -1504,6 +1504,81 @@ class PageTest(Tracker):
     def test_plural(self):
         forms = [words.plural(n, "вариант", "варианта", "вариантов") for n in (1, 3, 5, 11, 22, 112)]
         self.assertEqual(forms, ["вариант", "варианта", "вариантов", "вариантов", "варианта", "вариантов"])
+
+
+class Finds(unittest.TestCase):
+    """What is far cheaper than it should be, off the shortlists."""
+
+    NAMES = {"a.example": "Shop A", "b.example": "Shop B"}
+
+    def find(self, *products, **changes):
+        spec = dict(config.finds(), shop_off={"b.example": 60}, **changes)
+        return finds.Finder(spec).find(list(products), self.NAMES)
+
+    def test_a_deep_cut_in_the_users_size_is_a_find(self):
+        row, = self.find(product(1, "Guides Down Jacket", 180, 450, vendor="Marmot"))
+        self.assertEqual((row["off"], row["jackpot"], row["name"]), (60, True, "Marmot Guides Down Jacket"))
+        self.assertEqual(self.find(product(1, "Guides Down Jacket", 180, 450, sizes=("S", "L"), vendor="Marmot")), [])
+        self.assertEqual(self.find(product(1, "Guides Down Jacket", 220, 450, vendor="Marmot")), [])
+
+    def test_a_shop_where_half_price_is_ordinary_must_go_lower(self):
+        self.assertEqual(self.find(product(1, "Guides Down Jacket", 190, 450, vendor="Marmot", store="b.example")), [])
+
+    def test_only_wanted_kinds_of_known_brands_for_men(self):
+        for title, vendor in (("Guides Down Jacket", "Nobody"), ("Women's Guides Down Jacket", "Marmot"),
+                              ("Kids Guides Down Jacket", "Marmot"), ("Dog Jacket", "Marmot"),
+                              ("Ski Jacket", "Marmot"), ("Limelight 2P Footprint", "Marmot")):
+            self.assertEqual(self.find(product(1, title, 100, 450, vendor=vendor, ptype="")), [], title)
+
+    def test_a_full_price_nobody_else_asks_makes_no_discount(self):
+        claimed = product(1, "Guides Down Jacket", 180, 450, vendor="Marmot")
+        self.assertEqual(self.find(claimed, product(2, "Marmot Guides Down Jacket", 220, vendor="Marmot",
+                                                    store="b.example")), [])
+
+    def test_a_third_under_every_other_shop_is_a_find_without_a_claim(self):
+        row, = self.find(product(1, "Guides Down Jacket", 190, vendor="Marmot"),
+                         product(2, "Marmot Mens Guides Down Jacket - Black", 300, vendor="Marmot", store="b.example"))
+        self.assertEqual((row["shop"], row["rival"]["shop"], row["rival"]["price"]), ("Shop A", "Shop B", 300))
+
+    def test_one_tent_under_two_names_and_two_tents_under_one(self):
+        def same(one, other):
+            return finds.signature(product(1, one, 1, vendor="Marmot")) == finds.signature(
+                product(2, other, 1, vendor="Marmot"))
+        self.assertTrue(same("Limelight 2P", "Marmot Limelight 2 Person Backpacking Tent - Foliage/Dark Azure"))
+        self.assertFalse(same("Limelight 2P", "Limelight 3P"))
+        self.assertFalse(same("Guides Down Vest", "Guides Down Jacket Hoody"))
+        # The model after the dash, where others put the colour.
+        self.assertFalse(same("Marmot Sleeping Bag - Tempo 35", "Marmot Sleeping Bag - Disco 15"))
+
+    def test_shoe_sizes_as_shops_write_them(self):
+        sizes = config.finds()["sizes"]
+        for variant, title, fits in (
+                ("Black / EU 42", "", True), ("Black / EU 44", "", False), ("Black / 42.5", "", False),
+                ("7.5 UK", "", True), ("Green / UK 10 (US 10.5)", "", False), ("US8.5 / Navy", "", True),
+                ("Default Title", "Scarpa Spin Shoes - Azure EU42", True),
+                ("Default Title", "Salomon X Ultra 5 Shoe Black - Size 11UK Only", False),
+                ("Default Title", "Salomon X Ultra 5 Shoe", None)):
+            self.assertEqual(finds.fits("shoes", {"t": variant}, title, sizes), fits, (variant, title))
+
+    def test_trousers_go_by_label_or_waist(self):
+        sizes = config.finds()["sizes"]
+        for variant, fits in (("Black / M", True), ("Black / 32", True), ("32 / Regular", True),
+                              ("Black / 38in", False), ("Black / XL", False), ("Black", None)):
+            self.assertEqual(finds.fits("pants", {"t": variant}, "Pants", sizes), fits, variant)
+
+    def test_a_find_is_new_once_until_it_has_been_away(self):
+        jacket = product(1, "Guides Down Jacket", 180, 450, vendor="Marmot")
+        seen = {}
+        for on, items, since in ((1, [jacket], 1), (2, [jacket], 1), (3, [], None), (10, [jacket], 1), (30, [jacket], 30)):
+            rows, seen = finds.survey(config.finds(), items, self.NAMES, seen, day(on))
+            self.assertEqual([row["since"] for row in rows], [day(since)] if since else [])
+
+    def test_the_finds_have_a_page(self):
+        conn = db.connect(":memory:")
+        db.save_scan(conn, "a.example", [product(1, "Guides <Down> Jacket", 180, 450, vendor="Marmot")], day(1))
+        site = page.render(digest.build(conn, [], STORES, day(1), config.finds()))
+        self.assertIn("Guides &lt;Down&gt; Jacket", site["finds.html"])
+        self.assertIn('href="finds.html"', site["index.html"])
 
 
 if __name__ == "__main__":

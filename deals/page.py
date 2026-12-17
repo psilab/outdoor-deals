@@ -8,6 +8,7 @@ import html
 import re
 
 from . import hunt
+from .db import days_old
 from .digest import confidence_text, deal_text, page_name, rating_text, shop_text, size_text, weight_text
 from .words import clock, grams, long_day, money, plural, short_day
 
@@ -638,8 +639,58 @@ def _teaser(section: dict) -> str:
     )
 
 
+def _find(row: dict) -> str:
+    rival = '<span class="quiet-cell" title="Такой же модели в других магазинах не нашлось">—</span>'
+    if row["rival"]:
+        rival = '<a href="%s" target="_blank" rel="noopener">%s</a> %s' % (
+            _link(row["rival"]["url"]), money(row["rival"]["price"]), esc(row["rival"]["shop"]))
+    return (
+        '<li class="item"><div class="line find">%s<span><a class="name" href="%s" target="_blank" rel="noopener">%s</a>'
+        '<span class="choice">%s</span></span><span class="num off%s">−%d%%</span>'
+        '<span class="num"><span class="price">%s</span><span class="choice"><s>%s</s></span></span>'
+        '<span>%s</span><span>%s</span><span class="num">%s</span></div></li>' % (
+            _image(row["image"], "thumb", 48), _link(row["url"]), esc(row["name"]),
+            esc("%s · %s" % (row["category"], row["shop"])), " jackpot" if row["jackpot"] else "", row["off"],
+            money(row["price"]), money(row["full"]), rival,
+            esc(row["variant"]) + ("" if row["sure"] else ' <span class="quiet-cell">размер не указан</span>'),
+            short_day(row["since"]))
+    )
+
+
+def _finds(report: dict) -> str:
+    rows, today = report["finds"], report["day"]
+    groups = [("Новое сегодня", lambda age: age == 0), ("За последнюю неделю", lambda age: 0 < age <= 7),
+              ("Раньше", lambda age: age > 7)]
+    out = ['<section><h1>Находки</h1><p class="sub">Вещи не из подборов, которые стоят намного меньше обычного. '
+           'Их никто не разбирал: прежде чем брать, спросите о вещи в чате.</p><div class="table"><div class="line find columns">'
+           '<span></span><span></span><span class="num">Скидка</span><span class="num">Цена</span>'
+           '<span>Дешевле всего у других</span><span>Цвет и размер</span><span class="num">Замечено</span></div>']
+    for title, fits in groups:
+        listed = [row for row in rows if fits(days_old(row["since"], today))]
+        if listed:
+            out.append('<h2 class="group">%s <span>%d</span></h2><ol>%s</ol>' % (
+                title, len(listed), "".join(_find(row) for row in listed)))
+    if not rows:
+        out.append('<p class="empty">Сегодня ничего нет.</p>')
+    out.append("</div></section>")
+    return "".join(out)
+
+
+def _finds_teaser(report: dict) -> str:
+    rows = report["finds"]
+    if not rows:
+        return ""
+    new = sum(1 for row in rows if row["since"] == report["day"])
+    return (
+        '<section class="teaser"><h2><a href="finds.html">Находки</a></h2><p class="sub">Вещи не из подборов, '
+        'намного дешевле обычного</p><p class="all"><a href="finds.html">%d %s</a>%s</p></section>' % (
+            len(rows), plural(len(rows), "вещь", "вещи", "вещей"), ", новых сегодня: %d" % new if new else ""))
+
+
 def _nav(report: dict, here: str) -> str:
     pages = [("index.html", "Аутдор-скидки")] + [(page_name(s), s["name"]) for s in report["interests"]]
+    if report["finds"]:
+        pages.append(("finds.html", "Находки"))
     return "<nav>%s</nav>" % "".join(
         '<a href="%s"%s>%s</a>' % (
             # The address without a file name is the one people keep.
@@ -705,13 +756,16 @@ def render(report: dict) -> dict:
     sections = report["interests"]
     site = {
         "index.html": _document(
-            report, "index.html", "Аутдор-скидки", "".join(_teaser(section) for section in sections),
+            report, "index.html", "Аутдор-скидки",
+            "".join(_teaser(section) for section in sections) + _finds_teaser(report),
             max((s["checked"] for s in sections if s["checked"]), default=None))
     }
     for section in sections:
         site[page_name(section)] = _document(
             report, page_name(section), "%s — Аутдор-скидки" % section["name"],
             _section(section, report["day"]), section["checked"])
+    if report["finds"]:
+        site["finds.html"] = _document(report, "finds.html", "Находки — Аутдор-скидки", _finds(report), None)
     return site
 
 
@@ -803,6 +857,13 @@ summary.line:hover { background: var(--surface); }
 .top .name { font-size: 18px; line-height: 1.3; }
 .top .choice { font-size: 13px; }
 .top .price { font-size: 17px; }
+
+.line.find { grid-template-columns: 60px minmax(0, 1.5fr) 64px 84px minmax(0, 0.8fr) minmax(0, 0.8fr) 72px; }
+.find .name { text-decoration: none; }
+.find .name:hover { text-decoration: underline; }
+.off { font-weight: 600; }
+.off.jackpot { justify-self: end; padding: 1px 7px; border-radius: 999px; color: var(--plane); background: var(--ink); }
+.quiet-cell { color: var(--ink-3); }
 
 .goal { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .goal > span { color: var(--ink-2); }
