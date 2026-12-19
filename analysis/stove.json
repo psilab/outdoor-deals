@@ -509,16 +509,23 @@
      "why": "Модель 2026 года, о долгой службе ничего не известно."
     },
     "weight": {
-     "mark": 0,
-     "why": "Веса не нашёл; SectionHiker называет систему тяжёлой."
+     "mark": 1,
+     "why": "630 г по данным Jetboil, без подставки под баллон. В Further Faster вес указан с опечаткой: 26 г."
     }
    },
    "specs": {
+    "weight": 630,
     "volume": "2 л",
     "ignition": "встроен в ручку газа",
     "warranty": "1 год"
    },
    "reviews": [
+    {
+     "source": "Jetboil, страница TrailCook 2.0L",
+     "url": "https://jetboil.johnsonoutdoors.com/us/shop/stoves-systems/trailcook-20l-cook-system",
+     "says": "630 г без подставки под баллон, 2 л.",
+     "read": "fragment"
+    },
     {
      "source": "SectionHiker",
      "url": "https://sectionhiker.com/review-jetboil-trailcook-2-0-cooking-system/",
