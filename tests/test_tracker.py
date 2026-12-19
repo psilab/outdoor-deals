@@ -454,6 +454,24 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual([(r["pid"], self.sizes(r)) for r in found], [
             (1, {"": (150, 200, True)}), (2, {"": (90, None, False)})])
 
+    def test_woocommerce_asks_for_variants_that_do_not_fit_the_page(self):
+        # Past thirty variants WooCommerce leaves them off the page: its Store API lists them.
+        def variation(size, price, regular, stock):
+            return {"variation": "Size Men&#8217;s: %s, Colour: Navy" % size, "is_in_stock": stock,
+                    "prices": {"price": price, "regular_price": regular, "sale_price": price,
+                               "currency_minor_unit": 2}}
+        api = "/wp-json/wc/store/v1/products?type=variation&parent=340&per_page=100"
+        found = self.read("woocommerce", {
+            "/jackets/": '<a href="https://a.example/product/hydrophobia/">x</a>',
+            "/product/hydrophobia/": '<h1 class="product_title entry-title">Hydrophobia Jacket</h1>'
+                                     '<div id="product-340" class="product instock product-type-variable">'
+                                     '<form class="variations_form cart" data-product_id="340" '
+                                     'data-product_variations="false"></form>',
+            api: json.dumps([variation("M", "59900", "69900", True), variation("L", "69900", "69900", False)]),
+        }, sections={"/jackets/": []})
+        self.assertEqual(found[0]["pid"], 340)
+        self.assertEqual(self.sizes(found[0]), {"M / Navy": (599, 699, True), "L / Navy": (699, None, False)})
+
     def test_bigcommerce_lists_the_options_that_have_stock(self):
         page = (
             linked({"@type": "Product", "name": "Phantom Jacket", "brand": {"name": "RAB"}})
@@ -510,6 +528,16 @@ class StorefrontTest(unittest.TestCase):
         }, sections={"/rain": []}, vendor="Bushbuck")
         self.assertEqual(self.sizes(found[0]), {"Black / M": (219.99, None, True)})
         self.assertEqual(found[0]["vendor"], "Bushbuck")
+
+    def test_a_product_in_no_sizes_is_one_variant(self):
+        # Bushbuck describes a fry pan or a tent as a plain Product with one offer.
+        found = self.read("product-group", {
+            "/all": '<a href="/products/fry-pan">',
+            "/products/fry-pan": linked({
+                "@type": "Product", "name": "Tempest Fry Pan", "brand": {"@id": "#us"},
+                "offers": {"@type": "Offer", "price": "149.99", "availability": "https://schema.org/OutOfStock"}}),
+        }, sections={"/all": []}, vendor="Bushbuck")
+        self.assertEqual(self.sizes(found[0]), {"": (149.99, None, False)})
 
     def test_the_outlet_is_read_through_the_sitemap_and_marks_sold_out_sizes(self):
         sizes = [{"size": "M", "unitprice": "74.90", "baseunitprice": "179.99", "status": ""},

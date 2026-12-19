@@ -184,11 +184,31 @@ def _single(page: str) -> tuple:
         "instock" in own.group(2).split())]
 
 
+def _api_variants(shop: Shop, number: str) -> list:
+    """Variants past the page's threshold (thirty by default), from the shop's Store API."""
+    listed = json.loads(shop.get(shop.url(
+        "/wp-json/wc/store/v1/products?type=variation&parent=%s&per_page=100" % number)))
+    if not listed:
+        raise Unreadable("no variants")
+    variants = []
+    for item in listed:
+        prices = item["prices"]
+        scale = 10 ** int(prices.get("currency_minor_unit", 2))
+        now, full = (int(prices[key]) / scale for key in ("price", "regular_price"))
+        # "Size Men's: M, Colour: Navy": the values, in the order the shop gives them.
+        name = " / ".join(part.partition(": ")[2] for part in html.unescape(item["variation"]).split(", "))
+        variants.append(product.variant(name, now, full if full > now else None, item.get("is_in_stock")))
+    return variants
+
+
 def _woocommerce(shop: Shop, url: str, page: str):
     title = _text(_find(r"<h1[^>]*product_title[^>]*>(.*?)</h1>", page, "title"))
     form = re.search(r'data-product_id="(\d+)"[^>]*data-product_variations="([^"]*)"', page)
     listed = json.loads(html.unescape(form.group(2))) if form else None
-    number, variants = (form.group(1), None) if listed else _single(page)
+    if listed is False:
+        number, variants = form.group(1), _api_variants(shop, form.group(1))
+    else:
+        number, variants = (form.group(1), None) if listed else _single(page)
     names = {
         html.unescape(value): _text(label)
         for value, label in re.findall(r'<option value="([^"]+)"[^>]*>(.*?)</option>', page, re.S)
@@ -268,7 +288,16 @@ def _living_simply(shop: Shop, url: str, page: str):
 
 
 def _product_group(shop: Shop, url: str, page: str):
-    data = _linked_data(page, "ProductGroup")
+    try:
+        data = _linked_data(page, "ProductGroup")
+    except Unreadable:
+        # What comes in no sizes or colours is a plain Product with its offer: one variant.
+        data = _linked_data(page, "Product")
+        offer = data.get("offers") or {}
+        offer = (offer[0] if offer else {}) if isinstance(offer, list) else offer
+        if "price" not in offer:
+            raise Unreadable("no price")
+        data = dict(data, hasVariant=[{"offers": offer}])
     variants = [
         product.variant(
             " / ".join(str(v[key]) for key in ("color", "size") if v.get(key)),
