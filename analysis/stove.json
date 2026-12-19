@@ -1,0 +1,788 @@
+{
+ "checked": "2026-12-20",
+ "use": "Кипяток на двоих в хижине: сублиматы, чай, кофе. Ветер и расход газа здесь не важны, важны объём котелка, поджиг и вес.",
+ "criteria": "В хижине нет ветра, так что главное достоинство таких систем здесь ни при чём, как и расход газа. Важно, хватит ли котелка на двоих за раз, не подведёт ли поджиг и сколько это весит в рюкзаке. Цена в оценку не входит: ради неё мы и следим.",
+ "scale": "Оценка: 5 — подходит без оговорок, 4 — с одним компромиссом, 3 — с несколькими, 2 — подходит плохо, 1 — не для этой задачи. На двоих: 3 — котелок от 1,5 л, кипяток на две порции за раз; 2 — 1,0–1,2 л, в два захода; 1 — 0,8 л, по пол-литра. Надёжность: 3 — годы отчётов без повторяющихся поломок; 2 — отдельные жалобы или ненадёжный поджиг; 1 — повторяющиеся поломки. Вес без баллона: 3 — до 400 г, 2 — 401–550 г, 1 — больше 550 г. «Хорошая цена» — низ прошлых распродаж в наших магазинах, а не обычные минус 20%.",
+ "sources": [
+  {
+   "source": "Packstack: сколько на самом деле кипятит литровый котелок",
+   "url": "https://www.packstack.io/reviews/cookware/jetboil-flash"
+  },
+  {
+   "source": "SectionHiker: черта для кипячения у WindBurner",
+   "url": "https://sectionhiker.com/msr-windburner-personal-camp-stove-system-review/"
+  }
+ ],
+ "aspects": [
+  {
+   "id": "volume",
+   "name": "Хватит ли на двоих",
+   "short": "Двое"
+  },
+  {
+   "id": "ageing",
+   "name": "Надёжность",
+   "short": "Надёжн."
+  },
+  {
+   "id": "weight",
+   "name": "Вес без баллона",
+   "short": "Вес"
+  }
+ ],
+ "brief": [
+  {
+   "when": "Главное — дёшево",
+   "model": "Jetboil Flash",
+   "why": "литр, поджиг ручкой газа; чаще других бывает на скидке"
+  },
+  {
+   "when": "Кипяток на двоих сразу",
+   "model": "Jetboil Sumo",
+   "why": "1,8 л с регулятором; Flash 1.8L почти такой же, берите, что дешевле"
+  },
+  {
+   "when": "Хочется MSR",
+   "model": "MSR WindBurner 1.0L",
+   "why": "надёжная MSR на литр; скидки у неё неглубокие, около 10%"
+  }
+ ],
+ "advice": [
+  "Модель здесь почти не важна: любая из списка вскипятит воду в хижине. Ждите, какая из них первой дойдёт до своей хорошей цены, и берите её.",
+  "Литровые системы (Flash, MiniMo, WindBurner) кипятят за раз 0,5–0,6 л, иначе выкипает. На двоих это два захода по паре минут: в хижине не страшно. Котелок 1,7–1,8 л (Flash 1.8L, Sumo, WindBurner Duo, Reactor 1.7L) даёт кипяток на двоих сразу, но весит на 100–200 г больше.",
+  "У Zip, Stash, WindBurner и Reactor поджига нет, а у остальных он может сломаться. Зажигалку носите всегда.",
+  "Такие же системы делают Primus, Fire-Maple и Soto, и они дешевле, но по вашему выбору мы следим только за Jetboil и MSR."
+ ],
+ "background": [
+  {
+   "title": "Сколько воды кипятит литровый котелок",
+   "text": "Литр — это объём котелка до краёв. Кипятить можно до черты внутри: у Flash это 0,5–0,6 л по разным тестам, у Zip 0,5 л, у WindBurner MSR советует не больше 0,6 л. Залить больше — вода выкипит через край. Порция сублиматов — около 0,4–0,5 л, так что на двоих литровая система кипятит дважды.",
+   "sources": [
+    {
+     "source": "Packstack о Flash",
+     "url": "https://www.packstack.io/reviews/cookware/jetboil-flash"
+    },
+    {
+     "source": "Packstack о Zip",
+     "url": "https://www.packstack.io/reviews/cookware/jetboil-zip-0-8l-fast-boil-system"
+    },
+    {
+     "source": "SectionHiker о WindBurner",
+     "url": "https://sectionhiker.com/msr-windburner-personal-camp-stove-system-review/"
+    }
+   ]
+  }
+ ],
+ "method": "Разбор короткий, так мы договорились: модель почти не важна, важна цена. Объём, вес и поджиг взяты со страниц марок и наших магазинов, надёжность — из тестов, которые я видел только фрагментами в поиске; поэтому уверенность у всех низкая. Хорошие цены — из прошлых цен наших магазинов в архиве интернета с 2024 года. Цены и наличие проверены 20 декабря 2026 года.",
+ "models": {
+  "Jetboil Flash": {
+   "rating": 4,
+   "choice": "дёшево и просто",
+   "summary": "1 л, 371 г, поджиг поворотом ручки. Кипятит 0,5–0,6 л за раз: на двоих в два захода.",
+   "but": "на двоих в два захода",
+   "verdict": "Самая ходовая и обычно самая дешёвая система Jetboil. Котелок на литр, но кипятить за раз можно до черты 0,5–0,6 л, иначе выкипает: две порции сублиматов — два раза по паре минут. Поджиг с 2021 года встроен в ручку газа, тесты нового жалоб на него не нашли. Для хижины этого хватает.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "Котелок 1 л, черта для кипячения 0,5–0,6 л по разным тестам. Пол-литра закипает примерно за 2 минуты."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Новый поджиг в тестах срабатывал всегда, в том числе в сырость; у прошлых версий он ломался первым. Гарантия Jetboil — год."
+    },
+    "weight": {
+     "mark": 3,
+     "why": "371 г по данным марки, без подставки под баллон. Один тест взвесил 386 г."
+    }
+   },
+   "specs": {
+    "weight": 371,
+    "volume": "1 л",
+    "boil": "0,5–0,6 л, до черты",
+    "ignition": "встроен, поворотом ручки",
+    "warranty": "1 год"
+   },
+   "check": [
+    "Нынешняя версия (с 2021 года) зажигается поворотом ручки газа. Если поджиг — отдельная кнопка, это прошлая версия: тоже годится, но поджиг у неё ломался чаще.",
+    "Flash Java и комплект с ветрозащитой — тот же Flash с прессом или экраном, они дороже."
+   ],
+   "reviews": [
+    {
+     "source": "GearJunkie, новый Flash (2021)",
+     "url": "https://gearjunkie.com/camping/jetboil-flash-1-0l-fast-boil-first-look-redesign",
+     "says": "Поджиг сделали надёжнее, ручки теплостойкие, крепление крепче.",
+     "read": "fragment"
+    },
+    {
+     "source": "Switchback Travel",
+     "url": "https://www.switchbacktravel.com/reviews/jetboil-flash-1l",
+     "says": "Пол-литра почти за обещанные 2 минуты, литр около 4 минут. Черта для кипячения чуть выше 0,5 л.",
+     "read": "fragment"
+    },
+    {
+     "source": "Packstack",
+     "url": "https://www.packstack.io/reviews/cookware/jetboil-flash",
+     "says": "7,5 из 10: черта для кипячения 500 мл в литровом котелке, тяжелее ультралёгких горелок.",
+     "read": "fragment"
+    },
+    {
+     "source": "Treeline Review",
+     "url": "https://www.treelinereview.com/gearreviews/jetboil-flash-1l-stove-review",
+     "says": "Поджиг сработал с каждого раза; для ультралёгких походов тяжеловат.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 240
+  },
+  "Jetboil Flash 1.8L": {
+   "rating": 4,
+   "choice": "на двоих за раз",
+   "summary": "Flash с котелком 1,8 л, вышел в 2026 году. Кипяток на двоих за раз. Регулятора давления нет.",
+   "but": "новая модель, мало отзывов",
+   "verdict": "Тот же Flash с котелком на 1,8 л, вышел в феврале 2026 года для двоих-четверых. Литр закипает примерно за 4 минуты, ручки складные в силиконе, крышка с ситом. Регулятора давления нет, в отличие от Sumo: на морозе это заметно, в летней хижине нет. Модель новая, отзывов о годах службы ещё нет.",
+   "marks": {
+    "volume": {
+     "mark": 3,
+     "why": "1,8 л, марка пишет — для 2–4 человек. Литр кипятят за раз."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Тот же поджиг поворотом ручки, что у нового Flash. Модель 2026 года, о долгой службе ничего не известно."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "Марка пишет 454 г (16 унций), Backcountry — 371 г. Цифры расходятся."
+    }
+   },
+   "specs": {
+    "weight": 454,
+    "volume": "1,8 л",
+    "boil": "около 1 л",
+    "ignition": "встроен, поворотом ручки",
+    "warranty": "1 год"
+   },
+   "check": [
+    "Под тем же названием в Gearshop был «Flash 1.8L Carbon» — это та же система другого цвета."
+   ],
+   "reviews": [
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/review-jetboil-flash-1-8l-stove-system/",
+     "says": "Автор перешёл на неё с Sumo из-за складных ручек, хотя у Sumo есть регулятор.",
+     "read": "fragment"
+    },
+    {
+     "source": "The Big Outside",
+     "url": "https://thebigoutside.com/jetboil-flash-1-8l-review/",
+     "says": "Литр в среднем за 4 минуты; ручки и крышка с ситом удобные.",
+     "read": "fragment"
+    },
+    {
+     "source": "Пресс-релиз Jetboil, февраль 2026",
+     "url": "https://sgbonline.com/pressrelease/jetboil-expands-fast-boil-collection/",
+     "says": "Новая система для 2–4 человек, вес 16 унций.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 320,
+   "good_price_why": "Модель 2026 года, архива нет. На 20% ниже $399.99: так дешевел обычный Flash, с $299 до $240"
+  },
+  "Jetboil Zip": {
+   "rating": 3,
+   "summary": "Самая простая Jetboil: 0,8 л, кипятить по 0,5 л, поджига нет. Лёгкая и дешёвая.",
+   "but": "0,5 л за раз, без поджига",
+   "verdict": "Самая дешёвая система Jetboil. Котелок 0,8 л, но кипятить можно только до черты 0,5 л: на двоих — два захода. Поджига нет, нужна зажигалка. OutdoorGearLab назвал её самой лёгкой системой в своём сравнении. Брать, только если будет намного дешевле Flash.",
+   "marks": {
+    "volume": {
+     "mark": 1,
+     "why": "0,8 л, черта для кипячения 0,5 л."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджига нет, ломаться нечему. На надёжность жалоб не нашёл; гарантия Jetboil — год."
+    },
+    "weight": {
+     "mark": 3,
+     "why": "Около 324 г по данным марки и тестов."
+    }
+   },
+   "specs": {
+    "weight": 324,
+    "volume": "0,8 л",
+    "boil": "0,5 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "OutdoorGearLab",
+     "url": "https://www.outdoorgearlab.com/reviews/camping-and-hiking/backpacking-stove/jetboil-zip",
+     "says": "Самая лёгкая система в сравнении; на ветру под вентилятором сожгла в полтора раза больше газа.",
+     "read": "fragment"
+    },
+    {
+     "source": "Packstack",
+     "url": "https://www.packstack.io/reviews/cookware/jetboil-zip-0-8l-fast-boil-system",
+     "says": "7 из 10. Несмотря на 0,8 л, кипятить можно 500 мл, иначе выкипает.",
+     "read": "fragment"
+    },
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/jetboil-zip-stove-review/",
+     "says": "Обзор Zip; читал только фрагмент.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 196
+  },
+  "Jetboil Stash": {
+   "rating": 3,
+   "summary": "Самая лёгкая Jetboil: 200 г, котелок 0,8 л, экономная. Поджига нет, на двоих в два захода.",
+   "but": "0,8 л и без поджига",
+   "verdict": "Лёгкая система: 204 г котелок с горелкой, газ тратит экономно, OutdoorGearLab дал за расход 9,1 из 10. Котелок 0,8 л, поджига нет. В хижине для двоих — два захода с зажигалкой.",
+   "marks": {
+    "volume": {
+     "mark": 1,
+     "why": "Котелок 0,8 л; на двоих — два захода."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджига нет, ломаться нечему; жалоб на поломки не нашёл. Гарантия Jetboil — год."
+    },
+    "weight": {
+     "mark": 3,
+     "why": "204 г без подставки под баллон, около 230 г с ней (SectionHiker)."
+    }
+   },
+   "specs": {
+    "weight": 204,
+    "volume": "0,8 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/jetboil-stash-backpacking-stove-review-2/",
+     "says": "204 г без подставки, 230 г с ней; Jetboil свою цифру даёт без подставки.",
+     "read": "fragment"
+    },
+    {
+     "source": "OutdoorGearLab",
+     "url": "https://www.outdoorgearlab.com/reviews/camping-and-hiking/backpacking-stove/jetboil-stash",
+     "says": "Расход газа — 9,1 из 10.",
+     "read": "fragment"
+    },
+    {
+     "source": "Far Out Guides",
+     "url": "https://faroutguides.com/?p=92373",
+     "says": "Около 6 г газа на две чашки; с чужим котелком расход растёт на 20%.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 306
+  },
+  "Jetboil MicroMo": {
+   "rating": 3,
+   "summary": "0,8 л с регулятором давления и поджигом, 340 г. Хорошо держит малый огонь, на двоих мал.",
+   "but": "0,8 л: на двоих в два захода",
+   "verdict": "Маленькая система с регулятором: держит малый огонь и не слабеет на холоде. Для кипятка в хижине регулятор не нужен, а котелок на 0,8 л для двоих мал. На крышку жалуются покупатели.",
+   "marks": {
+    "volume": {
+     "mark": 1,
+     "why": "0,8 л."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджиг есть. Покупатели REI и Gearshop жалуются на крышку, которая не держится. Гарантия — год."
+    },
+    "weight": {
+     "mark": 3,
+     "why": "340 г по данным марки и магазина."
+    }
+   },
+   "specs": {
+    "weight": 340,
+    "volume": "0,8 л",
+    "ignition": "кнопка-пьезо",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/jetboil-micromo-backpacking-stove-review/",
+     "says": "Регулятор помогает в холод и на высоте; узкий котелок хуже для варки, чем у MiniMo.",
+     "read": "fragment"
+    },
+    {
+     "source": "Покупатели Gearshop",
+     "url": "https://www.gearshop.co.nz/products/jetboil-micromo-cooking-system",
+     "says": "3,7 из 5 по трём отзывам, у одного не держалась крышка.",
+     "read": "fragment"
+    }
+   ],
+   "ratings": [
+    {
+     "where": "Gearshop",
+     "url": "https://www.gearshop.co.nz/products/jetboil-micromo-cooking-system",
+     "score": 3.7,
+     "count": 3
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 306
+  },
+  "Jetboil MiniMo": {
+   "rating": 4,
+   "choice": "широкий котелок",
+   "summary": "1 л в широком низком котелке, регулятор давления и поджиг, 415 г. На двоих в два захода.",
+   "but": "дороже Flash, на двоих в два захода",
+   "verdict": "Литровый котелок, широкий и низкий: SectionHiker считает его удобнее узкого для варки. Регулятор держит огонь ровно, Packstack называет её самой экономной из систем. Тяжелее и дороже Flash, на двоих — в два захода. На поджиг иногда жалуются, зажигалку берите.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "Котелок 1 л; Trailspace пишет, что еды на двоих в нём сварить можно."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Отзывы в основном хорошие (REI 4,5 из 5 по 587), но Packstack советует носить запасную зажигалку, а один покупатель получил два брака подряд."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "415 г по данным марки и магазина."
+    }
+   },
+   "specs": {
+    "weight": 415,
+    "volume": "1 л",
+    "ignition": "кнопка-пьезо",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "OutdoorGearLab",
+     "url": "https://outdoorgearlab.com/reviews/camping-and-hiking/backpacking-stove/jetboil-minimo",
+     "says": "Литр без ветра за 4 минуты; на ветру средне.",
+     "read": "fragment"
+    },
+    {
+     "source": "CleverHiker",
+     "url": "https://www.cleverhiker.com/blog/jetboil-minimo-review",
+     "says": "4,3 из 5: быстро, хорошо держит малый огонь; тяжёлая и громоздкая.",
+     "read": "fragment"
+    },
+    {
+     "source": "Packstack",
+     "url": "https://www.packstack.io/reviews/cookware/jetboil-minimo-cooking-system",
+     "says": "Самая экономная из систем, 12 л на 100 г газа; поджиг стоило бы сделать надёжнее.",
+     "read": "fragment"
+    }
+   ],
+   "ratings": [
+    {
+     "where": "REI",
+     "url": "https://www.rei.com/product/876918",
+     "score": 4.5,
+     "count": 587
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 300,
+   "good_price_why": "Ниже $331 в архиве один раз: $263.99 в Gearshop, 2025. $331.46 — обычная цена Outdoor Action"
+  },
+  "Jetboil Sumo": {
+   "rating": 4,
+   "choice": "на двоих, с регулятором",
+   "summary": "Котелок 1,8 л с регулятором давления, около 454 г. Кипяток на двоих за раз.",
+   "but": "тяжелее Flash 1.8L",
+   "verdict": "Большая система для двоих-троих: 1,8 л, регулятор держит огонь, пока баллон пустеет. По отзывам в котелке готовили даже на четверых. Новый Flash 1.8L почти такой же, только без регулятора и со складными ручками; в летней хижине разницы почти нет, берите то, что дешевле.",
+   "marks": {
+    "volume": {
+     "mark": 3,
+     "why": "1,8 л: SectionHiker пишет, что котелок рассчитан на двоих."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Отзывы хорошие; у одного покупателя REI прогорели рёбра теплообменника. Гарантия — год."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "Чуть больше 450 г: 454 г по данным магазина, SectionHiker — чуть больше 16 унций."
+    }
+   },
+   "specs": {
+    "weight": 454,
+    "volume": "1,8 л",
+    "ignition": "кнопка-пьезо",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/jetboil-sumo-group-stove-system-for-camping-and-backpacking/",
+     "says": "Котелок на двоих; высокий, поэтому выкипает реже, если помешивать.",
+     "read": "fragment"
+    },
+    {
+     "source": "Trailspace",
+     "url": "https://www.trailspace.com/gear/jetboil/sumo-cooking-system/",
+     "says": "Хватает на двоих-троих.",
+     "read": "fragment"
+    },
+    {
+     "source": "Покупатели REI",
+     "url": "https://www.rei.com/product/831501",
+     "says": "Один готовил на четверых; у другого прогорели рёбра теплообменника.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 380
+  },
+  "Jetboil TrailCook 1.2L": {
+   "rating": 3,
+   "summary": "Новинка 2026 года: керамический котелок 1,2 л, тонкая регулировка огня. Тяжёлая, 550 г.",
+   "but": "550 г, сделана для готовки",
+   "verdict": "Система для настоящей готовки: регулятор от слабого огня до кипения, котелок с керамикой. Для одного кипятка это лишнее, а весит она 550 г, почти вдвое больше Flash. Отзывы о расходе газа хорошие, но модель новая.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "1,2 л."
+    },
+    "ageing": {
+     "mark": 0,
+     "why": "Вышла в 2026 году, отчётов о долгой службе нет."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "550 г по данным марки."
+    }
+   },
+   "specs": {
+    "weight": 550,
+    "volume": "1,2 л",
+    "ignition": "встроен в ручку газа",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "Field Mag",
+     "url": "https://www.fieldmag.com/articles/jetboil-trailcook-review",
+     "says": "Хорошая замена кухни в походе.",
+     "read": "fragment"
+    },
+    {
+     "source": "Jetboil, страница TrailCook",
+     "url": "https://jetboil.johnsonoutdoors.com/us/explore/trailcook-systems",
+     "says": "Регулятор от слабого огня до полного кипения.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 340,
+   "good_price_why": "Модель 2026 года, архива нет. Примерно на 25% ниже обычных $449"
+  },
+  "Jetboil TrailCook 2.0L": {
+   "rating": 3,
+   "summary": "Новинка 2026 года: котелок 2 л для готовки. Баллон 230 г внутрь не помещается.",
+   "but": "баллон 230 г внутрь не влезает",
+   "verdict": "Большой вариант TrailCook. SectionHiker разочарован: баллон 230 г в котелок не влезает, система тяжёлая и больше годится для поездок на машине. Для кипятка на двоих лучше Flash 1.8L или Sumo.",
+   "marks": {
+    "volume": {
+     "mark": 3,
+     "why": "2 л."
+    },
+    "ageing": {
+     "mark": 0,
+     "why": "Модель 2026 года, о долгой службе ничего не известно."
+    },
+    "weight": {
+     "mark": 0,
+     "why": "Веса не нашёл; SectionHiker называет систему тяжёлой."
+    }
+   },
+   "specs": {
+    "volume": "2 л",
+    "ignition": "встроен в ручку газа",
+    "warranty": "1 год"
+   },
+   "reviews": [
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/review-jetboil-trailcook-2-0-cooking-system/",
+     "says": "Баллон 220–230 г внутрь не влезает, система тяжёлая: годится для машины, не для рюкзака.",
+     "read": "fragment"
+    },
+    {
+     "source": "Treeline Review",
+     "url": "https://www.treelinereview.com/gearreviews/jetboil-trailcook-2l-review",
+     "says": "Обзор 2-литровой версии; читал только фрагмент.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 360,
+   "good_price_why": "Модель 2026 года, архива нет. Примерно на 25% ниже обычных $479"
+  },
+  "MSR WindBurner 1.0L": {
+   "rating": 4,
+   "choice": "MSR на одного-двоих",
+   "summary": "1 л, 432 г, закрытая горелка не боится ветра. Кипятит до 0,6 л за раз, поджига нет.",
+   "but": "без поджига, на двоих в два захода",
+   "verdict": "Лучшая на ветру по всем тестам, но в хижине это не важно. Котелок литровый, MSR советует кипятить не больше 0,6 л. Поджига нет. Скидки у неё неглубокие: с 2024 года в наших магазинах она не стоила дешевле $400.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "1 л, кипятить до 0,6 л по совету MSR."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджига нет, ломаться нечему. Гарантия MSR — 3 года."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "432 г по данным магазина; OutdoorGearLab называет её самой тяжёлой в своём обзоре."
+    }
+   },
+   "specs": {
+    "weight": 432,
+    "volume": "1 л",
+    "boil": "до 0,6 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "3 года по странице MSR"
+   },
+   "reviews": [
+    {
+     "source": "OutdoorGearLab",
+     "url": "https://outdoorgearlab.com/reviews/camping-and-hiking/backpacking-stove/msr-windburner",
+     "says": "Литр за 5:17; самая тяжёлая в обзоре.",
+     "read": "fragment"
+    },
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/msr-windburner-personal-camp-stove-system-review/",
+     "says": "Кипятить можно до 20 унций (0,6 л), иначе выкипает; литр в среднем за 4:30.",
+     "read": "fragment"
+    },
+    {
+     "source": "Backpacker",
+     "url": "https://www.backpacker.com/gear-item/msr-windburner-review/?scope=anon",
+     "says": "Литр за 4 минуты, около 10 г газа на литр.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 405
+  },
+  "MSR WindBurner Duo 1.8L": {
+   "rating": 4,
+   "choice": "MSR на двоих",
+   "summary": "Котелок 1,8 л, горелка не боится ветра. Кипяток на двоих за раз, но около 600 г.",
+   "but": "около 600 г, громоздкая",
+   "verdict": "WindBurner для двоих: 1,8 л закипают примерно за то время, за которое другие кипятят литр. Treeline назвал её лучшей групповой системой. Минусы — вес около 600 г и размер в рюкзаке; среди отзывов REI есть отказ после шести раз.",
+   "marks": {
+    "volume": {
+     "mark": 3,
+     "why": "1,8 л, кипяток на двоих за раз."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "В основном хвалят; в отзывах REI один отказ после шести раз и одно «junk». Гарантия MSR — 3 года."
+    },
+    "weight": {
+     "mark": 1,
+     "why": "597–605 г по данным магазинов."
+    }
+   },
+   "specs": {
+    "weight": 598,
+    "volume": "1,8 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "3 года по странице MSR"
+   },
+   "reviews": [
+    {
+     "source": "Treeline Review",
+     "url": "https://www.treelinereview.com/gearreviews/msr-windburner-duo-camp-stove-review",
+     "says": "Лучшая система для группы; тяжёлая и с трудом помещается в рюкзак.",
+     "read": "fragment"
+    },
+    {
+     "source": "GearJunkie",
+     "url": "https://gearjunkie.com/cooking/msr-windburner-duo-review/",
+     "says": "1,8 л закипают примерно за время, за которое другие кипятят литр.",
+     "read": "fragment"
+    },
+    {
+     "source": "Покупатели REI",
+     "url": "https://www.rei.com/product/128868",
+     "says": "Большинство довольны; у одного горелка перестала работать после шести раз.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 480,
+   "good_price_why": "В архиве один раз $485.99 (Dwights, 2025); Outdoor Action обычно просит $496.79"
+  },
+  "MSR Reactor 1.0L": {
+   "rating": 3,
+   "summary": "Самая быстрая MSR, 1 л, 417 г, без поджига. По данным Campsaver, снята с производства.",
+   "but": "без поджига, на двоих мал",
+   "verdict": "Reactor кипятит быстрее всех и почти не замечает ветра, но для хижины это лишнее. Котелок 1 л, поджига нет, и стоит она дороже WindBurner. Campsaver пишет, что MSR её больше не выпускает, поэтому возможны последние штуки со скидкой.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "1 л."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджига нет. Регулятор держит огонь, пока баллон пустеет (Gear Institute). Гарантия MSR — 3 года."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "417 г по данным магазина."
+    }
+   },
+   "specs": {
+    "weight": 417,
+    "volume": "1 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "3 года по странице MSR"
+   },
+   "reviews": [
+    {
+     "source": "Gear Institute",
+     "url": "https://gearinstitute.com/gear-review/msr-reactor/",
+     "says": "Ветер почти не влияет; отсутствие поджига — мелкий минус.",
+     "read": "fragment"
+    },
+    {
+     "source": "Campsaver",
+     "url": "https://www.campsaver.com/msr-reactor-1-0l-stove-system.html",
+     "says": "Пишет, что MSR сняла модель с производства.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 560,
+   "good_price_why": "В архиве один раз: $560.69 в Outdoor Action, январь 2026. Обычно $589–660"
+  },
+  "MSR Reactor 1.7L": {
+   "rating": 4,
+   "choice": "быстро на двоих",
+   "summary": "Самая быстрая система на 1,7 л: литр за 3 минуты, 496 г. Дорогая, поджига нет.",
+   "but": "дорогая и без поджига",
+   "verdict": "Литр закипает за 3 минуты, на ветру почти так же. Котелок 1,7 л — на двоих за раз. Газа тратит больше других систем (OutdoorGearLab: 6 из 10), поджига нет. Обычно дороже всех, так что смысл только на очень большой скидке.",
+   "marks": {
+    "volume": {
+     "mark": 3,
+     "why": "1,7 л, на двоих за раз."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджига нет; регулятор держит огонь. Гарантия MSR — 3 года."
+    },
+    "weight": {
+     "mark": 2,
+     "why": "496 г по данным магазина."
+    }
+   },
+   "specs": {
+    "weight": 496,
+    "volume": "1,7 л",
+    "ignition": "нет, нужна зажигалка",
+    "warranty": "3 года по странице MSR"
+   },
+   "reviews": [
+    {
+     "source": "OutdoorGearLab",
+     "url": "https://outdoorgearlab.com/Backpacking-Stove-Reviews/MSR-Reactor",
+     "says": "Из систем тратит больше всех газа (6 из 10), но быстрая и не боится ветра.",
+     "read": "fragment"
+    },
+    {
+     "source": "Adventure Alan",
+     "url": "https://www.adventurealan.com/product/msr-reactor-stove-system-review/",
+     "says": "Около 10,3 л кипятка на 100 г газа на полном огне без ветра.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 550,
+   "good_price_why": "Ниже обычных $626–700 в архиве не было. Это на 12% ниже нынешней цены Dwights"
+  },
+  "MSR Switch": {
+   "rating": 3,
+   "summary": "Самая дешёвая система MSR: 1 л, 392 г, поджиг и регулятор. Котелок не крепится к горелке.",
+   "but": "котелок не крепится, шатко",
+   "verdict": "Гибрид: горелку можно ставить и под котелок системы, и под обычную посуду. Вместо рёбер теплообменника у котелка круглое дно, поэтому кипятит медленнее и тратит больше газа, чем Jetboil. Котелок не защёлкивается на горелке, и SectionHiker с UKC жалуются, что система шаткая. Зато поджиг и регулятор есть, и это самая дешёвая система MSR.",
+   "marks": {
+    "volume": {
+     "mark": 2,
+     "why": "1 л."
+    },
+    "ageing": {
+     "mark": 2,
+     "why": "Поджиг и регулятор есть, жалоб на поломки не нашёл; ругают шаткость. Гарантия MSR — 3 года."
+    },
+    "weight": {
+     "mark": 3,
+     "why": "392 г, горелка отдельно 117 г."
+    }
+   },
+   "specs": {
+    "weight": 392,
+    "volume": "1 л",
+    "ignition": "кнопка-пьезо",
+    "warranty": "3 года по странице MSR"
+   },
+   "reviews": [
+    {
+     "source": "CleverHiker",
+     "url": "https://www.cleverhiker.com/backpacking/msr-switch-review/",
+     "says": "4,7 из 5, лучший гибрид; регулятор хорошо держит малый огонь.",
+     "read": "fragment"
+    },
+    {
+     "source": "SectionHiker",
+     "url": "https://sectionhiker.com/review-msr-switch-stove-system/",
+     "says": "Котелок не крепится к подставке, систему легко опрокинуть.",
+     "read": "fragment"
+    },
+    {
+     "source": "The Great Outdoors",
+     "url": "https://www.thegreatoutdoorsmag.com/review/msr-switch-stove-system/",
+     "says": "Теплообменника на деле нет, только круглое дно; Fire-Maple Petrel закипел на 30 секунд быстрее.",
+     "read": "fragment"
+    },
+    {
+     "source": "Wilderness (Новая Зеландия)",
+     "url": "https://www.wildernessmag.co.nz/review/msr-switch-stove",
+     "says": "Круглое дно хуже теплообменника, горелка открыта ветру.",
+     "read": "fragment"
+    }
+   ],
+   "confidence": 1,
+   "confidence_why": "Объём и вес — по данным марки и магазинов. Тесты видел только фрагментами в поиске, целиком не читал.",
+   "good_price": 280,
+   "good_price_why": "Ниже $320 в архиве не было, а $323 — обычная цена Dwights. Это на 13% ниже"
+  }
+ }
+}

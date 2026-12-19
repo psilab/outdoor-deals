@@ -421,5 +421,35 @@
     "url": "https://nitecorestore.com/products/nitecore-nu45-usb-c-fast-charging-headlamp"
    }
   ]
+ },
+ "Jetboil": {
+  "warranty": "Год ограниченной гарантии; решает, что покрыто, сама Jetboil.",
+  "repair": "Мастерской в Новой Зеландии не искал. Подставки, крышки и пьезоподжиг продаются отдельно, их продавал Gearshop.",
+  "record": "Слабое место старых систем — пьезоподжиг; у Flash 2021 года его переделали, тесты жалоб не нашли. Зажигалку всё равно стоит носить.",
+  "sources": [
+   {
+    "source": "гарантия Jetboil",
+    "url": "https://jetboil.johnsonoutdoors.com/us/warranty"
+   },
+   {
+    "source": "GearJunkie о новом Flash",
+    "url": "https://gearjunkie.com/camping/jetboil-flash-1-0l-fast-boil-first-look-redesign"
+   }
+  ]
+ },
+ "MSR": {
+  "warranty": "Три года ограниченной гарантии по странице MSR. В общем FAQ Cascade Designs написано о пожизненной, это расходится.",
+  "repair": "Мастерской в Новой Зеландии не искал. Запчасти и крышки продают Outdoor Action и Dwights.",
+  "record": "У WindBurner Duo в отзывах REI есть отказ после шести раз, но большинство отзывов хорошие. Долгих отчётов владельцев я не читал.",
+  "sources": [
+   {
+    "source": "гарантия MSR",
+    "url": "https://www.cascadedesigns.com/msr-warranty.html"
+   },
+   {
+    "source": "FAQ Cascade Designs",
+    "url": "https://cascadedesigns.com/pages/faq"
+   }
+  ]
  }
 }

@@ -322,5 +322,109 @@
         "all": ["\\bnu45\\b"]
       }
     ]
+  },
+  {
+    "id": "stove",
+    "name": "Джетбойл задёшево",
+    "wish": "Система для кипятка Jetboil или MSR на двоих, для хижин: модель не важна, лишь бы сильно дешевле обычного",
+    "candidates": {
+      "brands": ["Jetboil", "MSR", "Mountain Safety Research"],
+      "any": ["stove", "cook", "boil", "system", "\\bzip\\b", "\\bflash\\b", "\\bstash\\b", "minimo", "micromo", "trailcook", "\\bsumo\\b", "windburner", "reactor", "pocket ?rocket", "mightymo", "genesis"],
+      "none": [
+        "coffee|press", "\\bfuel\\b|jetpower|isopro|\\bgas (\\d|can)|\\b\\d+ ?g\\b", "stabili[sz]", "skillet|fry ?pan",
+        "utensil|spoon|fork|cutlery|trailware|jetset", "hanging kit", "piezo|ignit", "pot support", "\\bcozy\\b|\\blid\\b",
+        "crunchit", "gauge", "replacement|\\bparts?\\b|flame ring|maintenance|service kit|pump|wick|\\bjet\\b|clip\\b|screw",
+        "bowls?\\b|\\bcups?\\b|\\bmugs?\\b", "windguard|windscreen accessory|windshield|reflector", "stock pot|sauce pot|ceramic|\\bpot\\b(?!.*system)",
+        "\\bbag\\b|stuff sack|\\bcase\\b", "water filter|purifier|\\btowel\\b"
+      ],
+      "min_price": 90
+    },
+    "models": [
+      {
+        "name": "Jetboil Flash",
+        "brands": ["Jetboil"],
+        "all": ["\\bflash\\b"],
+        "none": ["1\\.8", "java", "cozy", "\\blid\\b", "skirt", "replacement", "press"]
+      },
+      {
+        "name": "Jetboil Flash 1.8L",
+        "brands": ["Jetboil"],
+        "all": ["\\bflash\\b", "1\\.8"],
+        "none": ["cozy", "\\blid\\b", "replacement", "press"]
+      },
+      {
+        "name": "Jetboil Zip",
+        "brands": ["Jetboil"],
+        "all": ["\\bzip\\b"],
+        "none": ["cozy", "\\blid\\b", "replacement", "press"]
+      },
+      {
+        "name": "Jetboil Stash",
+        "brands": ["Jetboil"],
+        "all": ["\\bstash\\b"],
+        "none": ["cozy", "\\blid\\b", "replacement", "press"]
+      },
+      {
+        "name": "Jetboil MicroMo",
+        "brands": ["Jetboil"],
+        "all": ["micromo"],
+        "none": ["cozy", "\\blid\\b", "replacement", "press"]
+      },
+      {
+        "name": "Jetboil MiniMo",
+        "brands": ["Jetboil"],
+        "all": ["minimo"],
+        "none": ["cozy", "\\blid\\b", "replacement", "\\bcup\\b", "press"]
+      },
+      {
+        "name": "Jetboil Sumo",
+        "brands": ["Jetboil"],
+        "all": ["\\bsumo\\b"],
+        "none": ["cozy", "\\blid\\b", "replacement", "bowl", "press"]
+      },
+      {
+        "name": "Jetboil TrailCook 1.2L",
+        "brands": ["Jetboil"],
+        "all": ["trailcook", "1\\.2"],
+        "none": ["\\blid\\b", "replacement"]
+      },
+      {
+        "name": "Jetboil TrailCook 2.0L",
+        "brands": ["Jetboil"],
+        "all": ["trailcook", "(?<![.\\d])2(\\.0)? ?l\\b"],
+        "none": ["\\blid\\b", "replacement"]
+      },
+      {
+        "name": "MSR WindBurner 1.0L",
+        "brands": ["MSR", "Mountain Safety Research"],
+        "all": ["windburner", "stove|system|\\b1(\\.0)? ?l\\b"],
+        "none": ["hanging", "duo", "1\\.8", "group", "2\\.5", "combo", "\\bpot\\b(?!.*system)", "skillet", "press", "\\blid\\b", "cozy", "stand\\b", "stock"]
+      },
+      {
+        "name": "MSR WindBurner Duo 1.8L",
+        "brands": ["MSR", "Mountain Safety Research"],
+        "all": ["windburner", "duo|1\\.8"],
+        "none": ["hanging", "combo", "accessory pot", "\\bpot\\b(?!.*system)", "\\blid\\b", "cozy", "press"]
+      },
+      {
+        "name": "MSR Reactor 1.0L",
+        "brands": ["MSR", "Mountain Safety Research"],
+        "not_shops": ["smallplanetsports.com"],
+        "all": ["reactor", "\\b1(\\.0)? ?l\\b|stove ?system"],
+        "none": ["1\\.7", "2\\.5", "\\bpot\\b(?!.*system)", "\\blid\\b", "hanging", "press", "cookware"]
+      },
+      {
+        "name": "MSR Reactor 1.7L",
+        "brands": ["MSR", "Mountain Safety Research"],
+        "all": ["reactor", "1\\.7"],
+        "none": ["\\bpot\\b(?!.*system)", "\\blid\\b", "hanging", "press", "cookware"]
+      },
+      {
+        "name": "MSR Switch",
+        "brands": ["MSR", "Mountain Safety Research"],
+        "all": ["\\bswitch\\b", "stove|system"],
+        "none": ["\\bpot\\b(?!.*system)", "\\blid\\b", "replacement"]
+      }
+    ]
   }
 ]

@@ -1,0 +1,172 @@
+{
+ "Jetboil Flash": {
+  "Small Planet": {
+   "url": "https://smallplanetsports.com/jetboil-flash-1-0l/",
+   "prices": {"2025-10": 299.0}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-flash-20-cooking-systems",
+   "prices": {"2024-08": 246.49, "2024-11": 209.99, "2025-04": 239.99, "2025-09": 269.99, "2026-07": 275.49}
+  },
+  "Kathmandu": {
+   "url": "https://www.kathmandu.co.nz/products/jetboil-flash-hike-stove-1l-carbon",
+   "prices": {"2025-12": 239.96, "2026-01": 239.96, "2026-02": 299.95}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/asd%20flash.aspx",
+   "prices": {"2025-05": 299.95, "2025-12": 299.95, "2026-03": 299.95, "2026-07": 299.95}
+  },
+  "Macpac": {
+   "url": "https://www.macpac.co.nz/jetboil-flash-1l-cooking-system/123562.html",
+   "prices": {"2025-09": 299.99}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/jetboil-flash-cooking-system",
+   "prices": {"2024-05": 289.95, "2024-09": 289.95, "2025-01": 289.95, "2025-05": 299.99, "2025-08": 299.99}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/jetboilflash20",
+   "prices": {"2024-07": 289.99, "2024-12": 289.99, "2025-08": 289.99}
+  }
+ },
+ "Jetboil MicroMo": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/jetboil-micromo",
+   "prices": {"2024-07": 359.95, "2024-11": 305.96, "2025-02": 359.95, "2025-04": 399.95, "2025-07": 399.95}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-micromo-cooking-system",
+   "prices": {"2024-06": 305.96, "2024-10": 323.96, "2025-03": 287.96}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/jetboil-micromo",
+   "prices": {"2024-05": 359.99, "2024-09": 359.99, "2024-12": 359.99, "2025-04": 359.99, "2025-07": 359.99}
+  }
+ },
+ "Jetboil MiniMo": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/jetboil-minimo-cooker",
+   "prices": {"2024-07": 389.95, "2024-12": 389.95, "2025-02": 389.95, "2025-03": 429.95, "2025-07": 429.95, "2026-06": 429.95}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-minimo-cooking-systems",
+   "prices": {"2024-08": 331.46, "2025-02": 263.99}
+  },
+  "MD Outdoors": {
+   "url": "https://www.mdoutdoors.co.nz/products/jetboil-minimo",
+   "prices": {"2024-04": 389.99, "2024-07": 389.99, "2024-10": 389.99, "2025-01": 389.99, "2025-05": 389.99, "2025-09": 429.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/jetboil-minimo-cooking-system",
+   "prices": {"2024-04": 389.95, "2024-07": 331.46, "2024-11": 331.46, "2025-01": 331.46, "2025-05": 331.46, "2026-02": 331.46, "2026-03": 331.46}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/jetboil-minimo-stove",
+   "prices": {"2025-08": 429.99}
+  }
+ },
+ "Jetboil Stash": {
+  "Further Faster": {
+   "url": "https://www.furtherfaster.co.nz/products/jetboil-nz-stash",
+   "prices": {"2024-06": 339.95, "2024-09": 339.95, "2025-01": 339.95, "2025-02": 339.95, "2025-06": 339.95, "2026-06": 379.95}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-stash-cooking-system-metal",
+   "prices": {"2024-02": 288.96, "2024-10": 305.96, "2025-03": 271.96}
+  },
+  "Macpac": {
+   "url": "https://www.macpac.co.nz/jetboil-stash-cooking-system/122697.html",
+   "prices": {"2024-08": 339.95, "2024-12": 339.95, "2025-03": 339.95, "2025-07": 339.95, "2025-09": 339.95, "2025-10": 339.95, "2025-12": 379.95, "2026-04": 379.95, "2026-08": 379.95}
+  }
+ },
+ "Jetboil Sumo": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-sumo-group-cooking-system-carbon-black",
+   "prices": {"2024-06": 365.49, "2024-12": 378.39}
+  }
+ },
+ "Jetboil Zip": {
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/jetboil-zip-cooking-system",
+   "prices": {"2024-05": 195.46, "2025-03": 183.96}
+  }
+ },
+ "MSR Reactor 1.0L": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/msr-reactor-1-0l-stove-system",
+   "prices": {"2024-05": 657.9, "2024-09": 659.99, "2024-12": 593.99, "2025-02": 593.99, "2025-04": 659.99, "2025-07": 659.99, "2025-09": 659.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/msr-reactor-stove-system",
+   "prices": {"2024-02": 659.99, "2024-07": 659.99, "2024-10": 659.99, "2025-02": 593.99, "2025-04": 659.99, "2025-09": 659.99, "2026-01": 560.69}
+  }
+ },
+ "MSR Reactor 1.7L": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/msr-reactor-1-7l-stove-system",
+   "prices": {"2024-03": 697.99, "2024-05": 697.99, "2024-07": 697.99, "2024-11": 699.99, "2025-02": 629.99, "2025-04": 699.99, "2025-07": 699.99, "2025-09": 699.99}
+  }
+ },
+ "MSR Switch": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/msr-switch-stove-system",
+   "prices": {"2025-05": 359.99, "2025-07": 359.99}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/msr-switch-stove-system",
+   "prices": {"2026-02": 323.99}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/amp%20a04598.aspx",
+   "prices": {"2025-05": 359.99, "2025-12": 359.99, "2026-05": 359.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/msr-switch-stove-system",
+   "prices": {"2025-04": 359.99, "2026-02": 320.39}
+  },
+  "Outside Sports": {
+   "url": "https://www.outsidesports.co.nz/products/msr-switch-system-stove",
+   "prices": {"2025-05": 359.99}
+  }
+ },
+ "MSR WindBurner Duo 1.8L": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/msr-windburner-duo-stove-system-1-8l",
+   "prices": {"2024-02": 539.99, "2024-05": 539.99, "2024-07": 539.99, "2024-11": 539.99, "2025-02": 485.99, "2025-04": 539.99, "2025-07": 539.99, "2025-10": 539.99}
+  },
+  "Trek 'n' Travel": {
+   "url": "https://trekntravel.co.nz/shop/msr-windburner-1-8l/",
+   "prices": {"2024-03": 539.0, "2024-06": 539.0, "2024-12": 539.0, "2025-03": 539.0, "2025-07": 539.0, "2026-01": 539.0}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/amp%20mswd10366.aspx",
+   "prices": {"2024-07": 539.99, "2025-05": 539.99, "2025-12": 539.99, "2026-03": 539.99}
+  }
+ },
+ "MSR WindBurner 1.0L": {
+  "Dwights": {
+   "url": "https://dwights.co.nz/products/msr-windburner-personal-stove-system-1-0l",
+   "prices": {"2024-02": 447.9, "2024-05": 447.9, "2024-06": 404.99, "2024-11": 449.99, "2025-02": 404.99, "2025-04": 427.49, "2025-05": 427.49, "2025-08": 404.1}
+  },
+  "Small Planet": {
+   "url": "https://smallplanetsports.com/msr-windburner-personal-stove-system/",
+   "prices": {"2026-06": 449.0}
+  },
+  "Trek 'n' Travel": {
+   "url": "https://trekntravel.co.nz/shop/msr-windboiler/",
+   "prices": {"2024-04": 449.0, "2024-08": 449.0, "2024-12": 449.0, "2025-04": 449.0, "2025-09": 449.0, "2026-01": 449.0, "2026-05": 449.0}
+  },
+  "Gearshop": {
+   "url": "https://www.gearshop.co.nz/products/msr-windburner-personal-stove-system-1-0-ltr",
+   "prices": {"2026-02": 422.99}
+  },
+  "Living Simply": {
+   "url": "https://www.livingsimply.co.nz/estore/style/amp%20mswb05696.aspx",
+   "prices": {"2024-02": 449.99, "2024-06": 449.99, "2025-02": 449.99, "2025-06": 449.99, "2025-11": 449.99, "2026-03": 449.99}
+  },
+  "Outdoor Action": {
+   "url": "https://www.outdooraction.co.nz/products/msr-windburner-stove-system-1-0l",
+   "prices": {"2024-05": 449.99, "2024-09": 449.99, "2025-01": 404.99, "2025-02": 404.99, "2025-06": 449.99, "2025-10": 449.99, "2026-01": 400.49}
+  }
+ }
+}

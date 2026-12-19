@@ -26,7 +26,7 @@ SPEC_LABELS = [
     ("charging", "Зарядка"), ("layers", "Слои"), ("fabric", "Ткань"), ("waterproof", "Водостойкость"),
     ("breathability", "Паропроницаемость"), ("vents", "Вентиляция"), ("packs", "Убирается в карман"),
     ("hood", "Капюшон"), ("zip", "Молния"), ("pockets", "Карманы"), ("size", "Размер по таблице"),
-    ("warranty", "Гарантия"),
+    ("volume", "Объём"), ("boil", "Кипятить за раз"), ("ignition", "Поджиг"), ("warranty", "Гарантия"),
 ]
 # How a model does on one aspect of the use: (css class, what it means). The marks are drawn
 # full, half, hollow and as a dash, so the meaning does not rest on colour.
