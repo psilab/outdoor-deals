@@ -125,6 +125,7 @@
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
  },
+ "arcteryx sabre relaxed anorak": "лыжная",
  "arcteryx secant sl jacket": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
@@ -210,6 +211,10 @@
   "why": "хорошая, но дорогая для запасной куртки"
  },
  "earth sea sky extreme cold weather antarctica jacket": "не дождевик: от ветра или для тепла",
+ "earth sea sky hydrophobia jacket": {
+  "under": 250.0,
+  "why": "хорошая, но дорогая для запасной куртки"
+ },
  "earth sea sky pursuit jacket": "не дождевик: от ветра или для тепла",
  "earth sea sky souwester anorak": "не дождевик: от ветра или для тепла",
  "earth sea sky victory jacket": {
@@ -423,7 +428,9 @@
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
  },
+ "macpac cyrus coat": "утеплённое пальто, 920 г",
  "macpac forge jacket": "не дождевик: от ветра или для тепла",
+ "macpac heritage anorak": "2,5 слоя и 5 000 мм: под рюкзаком мало",
  "macpac lightweight prophet jacket v2": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
@@ -613,6 +620,7 @@
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
  },
+ "norrona lofoten gore tex pro jacket": "лыжная",
  "norrona tamok gore tex jacket": "тяжелее 480 г",
  "norrona tamok gore tex performance shell jacket": {
   "under": 250,
@@ -647,6 +655,7 @@
   "why": "хорошая, но дорогая для запасной куртки"
  },
  "on running ultra jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "orage mtn x spurr 3l jacket": "лыжная",
  "palm vector splash jacket": "для воды: яхта или каяк",
  "palm vertigo semi dry jacket": "для воды: яхта или каяк",
  "patagonia boulder fork jacket": {
@@ -687,6 +696,7 @@
  "picture scale jacket": "не дождевик: от ветра или для тепла",
  "picture scale printed jacket": "не дождевик: от ветра или для тепла",
  "picture stall jacket": "лыжная",
+ "picture xobo 3l jacket": "лыжная",
  "pinguin fluidum jacket": "не дождевик: от ветра или для тепла",
  "pinguin hill jacket": "не дождевик: от ветра или для тепла",
  "pinguin impact jacket": "не дождевик: от ветра или для тепла",
@@ -845,6 +855,8 @@
  },
  "salomon venom": "не дождевик: от ветра или для тепла",
  "salomon venom full zip jacket": "не дождевик: от ветра или для тепла",
+ "scott explorair dryospun 3l jacket": "лыжная",
+ "scott line chaser gtx 3l jacket": "лыжная",
  "swazi huron anorak": "охотничья или рабочая",
  "swazi ibex jacket": "охотничья или рабочая",
  "swazi kagoule anorak": "охотничья или рабочая",
@@ -877,6 +889,7 @@
  },
  "the north face ceptor jacket": "лыжная",
  "the north face descendit jacket": "лыжная",
+ "the north face dryzzle futurelight parka": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "the north face eastwall gore tex jacket": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
