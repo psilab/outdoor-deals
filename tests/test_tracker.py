@@ -1588,7 +1588,8 @@ class HealthTest(Tracker):
         report = self.report(day(1))
         lines, said = health.build(report, [], False, {}, day(1))
         self.assertEqual(len(lines), 1)
-        self.assertIn("**Дождевик**: в магазинах есть похожие модели, которых никто не оценивал (2): ", lines[0])
+        self.assertIn("**Дождевик**: 2 похожие модели никто не оценивал: ", lines[0])
+        self.assertIn("Пока их не разберут, о скидках на них письма не будет.", lines[0])
         self.assertIn("Mist Waterproof Jacket ($200, Shop A), Gale Rain Jacket - Blue ($280, Shop A).", lines[0])
         self.assertNotIn("$300", lines[0])  # the same model in another colour
         self.assertEqual(health.build(report, [], False, said, day(2))[0], [])
@@ -1596,7 +1597,7 @@ class HealthTest(Tracker):
         self.scan(day(3), product(1, "Gale Rain Jacket - Red", 300), product(3, "Mist Waterproof Jacket", 200),
                   product(5, "Squall Rain Jacket", 150))
         lines, _ = health.build(self.report(day(3)), [], False, said, day(3))
-        self.assertIn("(1): Squall Rain Jacket ($150, Shop A).", lines[0])
+        self.assertIn("1 похожую модель никто не оценивал: Squall Rain Jacket ($150, Shop A).", lines[0])
 
     def test_what_the_monday_audit_found_is_kept_until_the_next_one(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
@@ -1614,6 +1615,11 @@ class HealthTest(Tracker):
         text = health.render(["**Shop A** не читается."], day(4), "https://example.test/")
         self.assertTrue(text.startswith("## Аутдор-скидки: служебное, 04.01\n\n- **Shop A** не читается.\n"))
         self.assertIn("Все подборы: https://example.test/", text)
+        # It says what the message is and what to do with it, not just that something is wrong.
+        self.assertIn("Это письмо о самом трекере, а не о скидках. Покажите его Claude в чате", text)
+        self.assertEqual([health._similar(n) for n in (1, 4, 5, 11, 12, 21, 22, 25)], [
+            "1 похожую модель", "4 похожие модели", "5 похожих моделей", "11 похожих моделей",
+            "12 похожих моделей", "21 похожую модель", "22 похожие модели", "25 похожих моделей"])
 
     def test_a_run_writes_the_message_and_remembers_what_it_said(self):
         self.scan(day(1), product(1, "Gale Rain Jacket", 300))
@@ -1621,7 +1627,7 @@ class HealthTest(Tracker):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "OUT_DIR", Path(folder)), \
                 mock.patch.object(cli, "log"), mock.patch("builtins.print"):
             cli.write_health(self.conn, report, [], False, remember=False)
-            self.assertIn("которых никто не оценивал (1)", (Path(folder) / "health.md").read_text(encoding="utf-8"))
+            self.assertIn("1 похожую модель никто не оценивал", (Path(folder) / "health.md").read_text(encoding="utf-8"))
             self.assertEqual(db.get_state(self.conn, health.STATE_KEY, {}), {})  # a preview says nothing for good
             cli.write_health(self.conn, report, [], False, remember=True)
             self.assertEqual(len(db.get_state(self.conn, health.STATE_KEY)), 1)

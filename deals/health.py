@@ -63,6 +63,15 @@ def _unjudged(section: dict) -> list:
     return list(models.values())
 
 
+def _similar(count: int) -> str:
+    """"1 похожую модель", "4 похожие модели", "5 похожих моделей"."""
+    if count % 10 == 1 and count % 100 != 11:
+        return "%d похожую модель" % count
+    if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        return "%d похожие модели" % count
+    return "%d похожих моделей" % count
+
+
 def build(report: dict, remarks: list, audited: bool, said: dict, today: str) -> tuple:
     """(lines of today's message, what to remember as said).
 
@@ -86,8 +95,8 @@ def build(report: dict, remarks: list, audited: bool, said: dict, today: str) ->
                           for item in items[:NAMED])
         if len(items) > NAMED:
             named += " и ещё %d" % (len(items) - NAMED)
-        lines.append("**%s**: в магазинах есть похожие модели, которых никто не оценивал (%d): %s. Напишите "
-                     "в чате «разбери не просмотренное»." % (interest, len(items), named))
+        lines.append("**%s**: %s никто не оценивал: %s. Пока их не разберут, о скидках на них письма не "
+                     "будет." % (interest, _similar(len(items)), named))
     return lines, memory
 
 
@@ -97,8 +106,8 @@ def render(lines: list, day: str, report_url: str = "") -> str:
         return ""
     out = ["## Аутдор-скидки: служебное, %s" % short_day(day), ""]
     out += ["- %s" % line for line in lines]
-    out += ["", "Это не про скидки: что-то мешает за ними следить. Пока причина не устранена, письмо "
-                "повторяется раз в %d дней." % REPEAT_DAYS]
+    out += ["", "Это письмо о самом трекере, а не о скидках. Покажите его Claude в чате, и он устранит "
+                "причину. Пункт, который не исправлен, придёт снова через %d дней." % REPEAT_DAYS]
     if report_url:
         out += ["", "Все подборы: %s" % report_url]
     return "\n".join(out) + "\n"
