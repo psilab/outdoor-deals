@@ -40,10 +40,13 @@ class Client:
     def get_json(self, url: str, delay: float = 0.0):
         return self._get(url, "application/json", json.loads, delay)
 
-    def get_text(self, url: str, delay: float = 0.0) -> str:
-        """A page as text. delay, here and above, is the pause the shop asks for, when longer than ours."""
+    def get_text(self, url: str, delay: float = 0.0, headers=None) -> str:
+        """A page as text. delay, here and above, is the pause the shop asks for, when longer than ours.
+
+        headers are added to the request, for a shop whose answer depends on one (Magento's "Store").
+        """
         return self._get(url, "text/html,application/xml,text/plain,*/*;q=0.5",
-                         lambda body: body.decode("utf-8", "replace"), delay)
+                         lambda body: body.decode("utf-8", "replace"), delay, headers)
 
     def get_robots(self, domain: str) -> "Robots":
         """The shop's robots.txt; a shop without one closes nothing."""
@@ -52,7 +55,7 @@ class Client:
         except Missing:
             return Robots("")
 
-    def _get(self, url: str, accept: str, read, delay: float = 0.0):
+    def _get(self, url: str, accept: str, read, delay: float = 0.0, headers=None):
         error, limited = "no attempt made", False
         for attempt in range(self.max_retries + 1):
             wait = self._last + max(self.delay, delay) - time.monotonic()
@@ -60,7 +63,7 @@ class Client:
                 time.sleep(wait)
             request = urllib.request.Request(
                 url,
-                headers={"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"},
+                headers=dict({"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}, **(headers or {})),
             )
             pause = min(30 * (attempt + 1), MAX_PAUSE)
             try:

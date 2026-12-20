@@ -32,6 +32,9 @@
  "2xu ignition shield wp jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "acepac contour air windbreaker jacket": "не дождевик: от ветра или для тепла",
  "acepac contour alpha windbreaker jacket": "не дождевик: от ветра или для тепла",
+ "adidas essentials jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "adidas terrex multi 2 layer cimaproof jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
+ "adidas terrex multi essentials 2 layer jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
  "arc eco jacket": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
@@ -704,6 +707,7 @@
  "pinguin parker jacket 5.0 petrol large": "тяжелее 480 г",
  "planks happy days anorak": "лыжная",
  "polar nuuk parka": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "puma pwrtrain stretch woven jacket": "не дождевик: от ветра или для тепла",
  "quiksilver muldrow 20k jacket": "лыжная",
  "quiksilver ultralight stretch 20k jacket": "лыжная",
  "rab arc eco 3 layer jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",

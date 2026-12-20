@@ -4,6 +4,7 @@ import re
 import sqlite3
 import tempfile
 import unittest
+import urllib.parse
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -350,6 +351,42 @@ def linked(data: dict) -> str:
     return '<script type="application/ld+json">%s</script>' % json.dumps(data)
 
 
+class MagentoApi(Pages):
+    """A Magento shop's GraphQL API: {(category path, page number): [items]}, and what it was told."""
+
+    def __init__(self, lists):
+        super().__init__({})
+        self.lists, self.headers = lists, []
+
+    def get_text(self, url, delay=0.0, headers=None):
+        path = url.replace("https://a.example", "")
+        self.asked.append(path)
+        if path == "/robots.txt":
+            raise fetch.Missing("HTTP 404")
+        self.headers.append(headers)
+        query = urllib.parse.unquote(path.partition("?query=")[2])
+        category = re.search(r'category_url_path:\{eq:"([^"]*)"', query).group(1)
+        number = int(re.search(r"currentPage:(\d+)", query).group(1))
+        pages = max([n for c, n in self.lists if c == category] or [1])
+        items = self.lists.get((category, number), [])
+        return json.dumps({"data": {"products": {"page_info": {"total_pages": pages}, "items": items}}})
+
+
+def magento_item(pid, name, now, full, sizes=None, stock="IN_STOCK", image="/media/catalog/product/1.jpg"):
+    """sizes: [(colour, size, now, in stock)]."""
+    def price(now, full):
+        return {"minimum_price": {"final_price": {"value": now}, "regular_price": {"value": full}}}
+    item = {"id": pid, "name": name, "brand": "The North Face", "url_key": "product/%d/x" % pid, "url_suffix": "/",
+            "stock_status": stock, "small_image": {"url": "https://a.example%s?optimize=medium" % image},
+            "price_range": price(now, full)}
+    if sizes is not None:
+        item["variants"] = [
+            {"attributes": [{"code": "colourcode", "label": colour}, {"code": "sizecode", "label": size}],
+             "product": {"stock_status": "IN_STOCK" if stocked else "OUT_OF_STOCK", "price_range": price(was, full)}}
+            for colour, size, was, stocked in sizes]
+    return item
+
+
 class StorefrontTest(unittest.TestCase):
     """Each kind of shop, on a page cut down to what its reader looks at."""
 
@@ -553,6 +590,38 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(self.sizes(found[0]), {"Red / M": (74.9, 179.99, True), "Red / L": (74.9, 179.99, False)})
         self.assertNotIn("/duck-decoy", self.web.asked)
 
+    def test_magento_is_read_through_its_api_every_size_and_page(self):
+        api = MagentoApi({
+            ("clothing/mens/jackets", 1): [
+                magento_item(7, "The North Face Mens Antora Jacket", 125, 125,
+                             [("Green", "M", 125, False), ("Green", "L", 87.5, True)]),
+                {"id": 8, "name": None, "url_key": None},  # the shop lists such husks
+            ],
+            ("clothing/mens/jackets", 2): [
+                magento_item(9, "Buff Neckwear", 20, 40, image="/media/catalog/product/placeholder/p.png"),
+                magento_item(10, "Fila River Fleece", 0, 0, [(" ", "M", 0, False)]),
+            ],
+        })
+        store = {"domain": "a.example", "kind": "magento", "view": "rebelsport",
+                 "sections": {"clothing/mens/jackets": ["Mens"]}}
+        found = {r["pid"]: r for r in storefront.fetch_store(api, store)}
+        self.assertEqual(sorted(found), [7, 9])
+        jacket, buff = found[7], found[9]
+        # The colour is a product of its own, so a size keeps its price even when sold out.
+        self.assertEqual(self.sizes(jacket), {"Green / M": (125, None, False), "Green / L": (87.5, 125, True)})
+        self.assertEqual((jacket["vendor"], jacket["tags"], jacket["url"], jacket["image"]),
+                         ("The North Face", ["Mens"], "https://a.example/product/7/x/",
+                          "https://a.example/media/catalog/product/1.jpg"))
+        self.assertEqual((self.sizes(buff), buff["image"]), ({"": (20, 40, True)}, ""))
+        # The shop's other brands live behind the same address: the header says which one is asked.
+        self.assertEqual(api.headers, [{"Store": "rebelsport"}] * 2)
+
+    def test_a_magento_category_that_is_gone_is_a_failure(self):
+        # Magento answers a path it does not know with an empty list, not with an error.
+        store = {"domain": "a.example", "kind": "magento", "view": "x", "sections": {"clothing/old": []}}
+        with self.assertRaises(fetch.FetchError):
+            storefront.fetch_store(MagentoApi({}), store)
+
     def test_a_closed_address_is_never_requested(self):
         with self.assertRaises(fetch.FetchError):
             self.read("macpac", {"/robots.txt": "User-agent: *\nDisallow: /rain", "/rain": ""}, sections={"/rain": []})
@@ -698,6 +767,17 @@ class CatalogueTest(unittest.TestCase):
         }, ["/shop/"])
         self.assertEqual((found["Coat"]["price"], found["Coat"]["compare_at"]), (90, 200))
         self.assertEqual((found["Cup"]["price"], found["Cup"]["compare_at"], found["Cup"]["available"]), (10, None, False))
+
+    def test_magento_lists_have_every_size_and_nothing_is_opened(self):
+        sizes = [("Black", "M", 30, True), ("Black", "L", 30, False)]
+        self.web = MagentoApi({("outdoors", 1): [magento_item(1, "Salomon Boot", 30, 100, sizes),
+                                                 magento_item(2, "Antora Jacket", 9, 9)],
+                               ("footwear/mens", 1): [magento_item(1, "Salomon Boot", 30, 100, sizes)]})
+        store = {"domain": "a.example", "kind": "magento", "view": "x", "catalogue": ["outdoors", "footwear/mens"]}
+        found = catalogue.fetch(self.web, store, {2}, lambda item: True)
+        self.assertEqual([(p["title"], [(v["t"], v["a"]) for v in p["variants"]]) for p in found],
+                         [("Salomon Boot", [("Black / M", True), ("Black / L", False)])])
+        self.assertTrue(all("/graphql?query=" in path for path in self.web.asked if path != "/robots.txt"))
 
     def test_the_outlet_says_everything_in_its_lists(self):
         item = {"description": "Coat", "label": "MARMOT", "stylecolour": {

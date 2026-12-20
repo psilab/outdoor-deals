@@ -5,6 +5,7 @@ take most of a day, but the lists themselves name the price and the full price. 
 only here usually has one variant without a size; the few worth it are opened for their sizes.
 
 "catalogue" in a shop's entry in stores.json is a list of paths whose lists are walked to the end.
+A Magento shop's lists come from its API with every size, so there is nothing to open.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from . import product
 from .fetch import FetchError, Missing
 from .storefront import (
     READERS, Shop, Unreadable, _json_at, _links, _money, _number, _read_each, _text,
-    NEXT_LINKS, PRODUCT_LINKS, macpac_product,
+    NEXT_LINKS, PRODUCT_LINKS, macpac_product, magento_list,
 )
 
 MAX_PAGES = 150  # of one list; no shop has so many, so a list this long is going round in circles
@@ -174,7 +175,13 @@ def fetch(client, store: dict, known: set, worth) -> list:
     """
     shop, kind = Shop(client, store), store["kind"]
     where = store["catalogue"]
-    if kind not in LISTS:  # a small shop: all of it is opened
+    if kind == "magento":  # its lists have every size: nothing is left to open
+        found = {}
+        for path in where:
+            for record in magento_list(shop, path):
+                found.setdefault(record["pid"], record)
+        records = list(found.values())
+    elif kind not in LISTS:  # a small shop: all of it is opened
         urls = [link for path in where for link in _links(shop, shop.get(shop.url(path)), "", PRODUCT_LINKS[kind])]
         records = _read_each(shop, list(dict.fromkeys(urls)), lambda url: READERS[kind](shop, url, shop.get(url)))
     else:

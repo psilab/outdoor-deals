@@ -10,6 +10,9 @@ Such a shop is not read whole. Its entry in stores.json says which part to read:
     vendor    the maker, for a brand's own shop whose pages do not name it
     tags      the same tags for a shop read through its sitemap
     catalogue where the rest of its goods are listed, read for prices only (see catalogue.py)
+    view      for kind "magento": the shop's store view, sent with every request as its Store header.
+              Such a shop is read through its GraphQL API, whose lists have every size: its
+              sections and catalogue are category paths ("clothing/mens/jackets"), not addresses.
 
 Any shop's entry, on Shopify or not, may also say "discount": 30, the percentage it ordinarily takes
 off the full price (see habits.py), and "member": true, when the user pays its club price.
@@ -63,6 +66,8 @@ class Shop:
     def get(self, url: str) -> str:
         if not self.allows(url):
             raise FetchError("robots.txt closes %s" % url)
+        if "view" in self.store:
+            return self.client.get_text(url, self.robots.delay, headers={"Store": self.store["view"]})
         return self.client.get_text(url, self.robots.delay)
 
 
@@ -461,7 +466,60 @@ def _macpac(shop: Shop) -> list:
     return _read_each(shop, list(colours), lambda number: macpac_product(shop, number, colours[number]))
 
 
-KINDS = dict({kind: _page_by_page for kind in READERS}, macpac=_macpac)
+MAGENTO_PAGE = 100  # products a request; with their sizes, a page this long is about 80 kB
+MAGENTO_PAGES = 150  # of one category; no shop has so many, so a category this long is going round
+_PRICE = "price_range{minimum_price{regular_price{value} final_price{value}}}"
+_MAGENTO_QUERY = (
+    "{products(filter:{category_url_path:{eq:%s}},pageSize:%d,currentPage:%d){"
+    "page_info{total_pages} items{id name brand url_key url_suffix stock_status small_image{url} " + _PRICE +
+    " ... on ConfigurableProduct{variants{attributes{code label} product{stock_status " + _PRICE + "}}}}}}")
+
+
+def _magento_prices(item: dict) -> tuple:
+    least = item["price_range"]["minimum_price"]
+    return least["final_price"]["value"], least["regular_price"]["value"]
+
+
+def _magento_record(shop: Shop, item: dict):
+    """A product of a list. Each colour is a product of its own; its variants are the sizes."""
+    if not (item.get("name") and item.get("url_key")):
+        return None  # a husk the shop lists among its products: no name, no page
+    variants = [
+        product.variant(
+            # "Steel / M"; a product in one colour may have its colour blank.
+            " / ".join(a["label"].strip() for a in v["attributes"] if (a["label"] or "").strip()),
+            *_magento_prices(v["product"]), v["product"]["stock_status"] == "IN_STOCK")
+        for v in item.get("variants") or []
+    ] or [product.variant("", *_magento_prices(item), item["stock_status"] == "IN_STOCK")]
+    image = ((item.get("small_image") or {}).get("url") or "").split("?")[0]
+    return product.record(
+        shop.domain, int(item["id"]), html.unescape(item["name"]), variants,
+        url=shop.url(item["url_key"] + (item.get("url_suffix") or "")),
+        vendor=item.get("brand") or "", image="" if "/placeholder/" in image else image,
+    )
+
+
+def magento_list(shop: Shop, path: str) -> list:
+    """Every product of a category, sizes and all, through the shop's GraphQL API."""
+    records, number, pages = [], 1, 1
+    while number <= min(pages, MAGENTO_PAGES):
+        query = _MAGENTO_QUERY % (json.dumps(path.strip("/")), MAGENTO_PAGE, number)
+        answer = json.loads(shop.get(shop.url("/graphql?query=" + quote(query, safe=""))))
+        if answer.get("errors") or not (answer.get("data") or {}).get("products"):
+            raise Unreadable("the shop's API answers %s" % json.dumps(answer.get("errors") or answer)[:200])
+        found = answer["data"]["products"]
+        pages = found["page_info"]["total_pages"]
+        records += [_magento_record(shop, item) for item in found["items"] if item]
+        number += 1
+    records = [record for record in records if record]
+    if not records:
+        # A category that is gone answers with an empty list, not an error.
+        raise Unreadable("no products in %s" % path)
+    return records
+
+
+KINDS = dict({kind: _page_by_page for kind in READERS}, macpac=_macpac,
+             magento=lambda shop: magento_list(shop, shop.store["sections"][0]))
 
 
 def fetch_store(client, store: dict) -> list:
