@@ -152,9 +152,9 @@
         "none": ["terra", "pants?\\b"]
       },
       {
-        "name": "Macpac Aelous",
+        "name": "Macpac Aeolus",
         "brands": ["Macpac"],
-        "all": ["aelous", "jacket"]
+        "all": ["aeolus|aelous", "jacket"]
       },
       {
         "name": "Kathmandu XT Series 3L",

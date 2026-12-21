@@ -101,7 +101,9 @@ Where tests or buyers say a model runs small or large, give it its own `sizes` i
 (`["M", "L"]`), so that a deal in the size the user will end up buying is not missed.
 
 Write `interests.json`, `analysis/<interest>.json` and the new sections in `stores.json`. Check each
-filter with `python3 -m deals models <interest>`.
+filter with `python3 -m deals models <interest>`. A model with 0 listings has a misspelt filter until
+`why` shows it is only sold out: the shortlist had "Macpac Aelous" while the shop sold the Aeolus, and its
+price went unwatched for days.
 
 ### 6. Publish
 

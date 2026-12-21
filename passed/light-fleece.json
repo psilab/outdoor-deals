@@ -122,6 +122,11 @@
  "arcteryx therme jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "arena team panel jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "arena team solid parka jacket": "утеплённая или пуховая куртка, не флис",
+ "ascendor light hoody": "тяжелее 300 г",
+ "ascendor light pull on": {
+  "under": 110,
+  "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
+ },
  "asics icon jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "auscreen marine blue flip top tube sunscreen 200g": "не кофта: снаряжение, шапка, носки или брюки",
  "balance space dye quarter zip jacket": "обычная кофта: ни технической ткани, ни малого веса",
@@ -551,11 +556,11 @@
  "macpac pisa hooded fleece jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "macpac prothermal fleece long johns": "не кофта: снаряжение, шапка, носки или брюки",
  "macpac prothermal fleece top": {
-  "under": 110.0,
+  "under": 110,
   "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
  },
  "macpac prothermal hooded fleece top": {
-  "under": 110.0,
+  "under": 110,
   "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
  },
  "macpac pulsar hooded jacket": "обычная кофта: ни технической ткани, ни малого веса",
@@ -871,8 +876,11 @@
  "picture arcca 1 4 fleece 25": "обычная кофта: ни технической ткани, ни малого веса",
  "picture bake grid 1 4 fleece": "обычная кофта: ни технической ткани, ни малого веса",
  "picture basement hoodie": "обычная кофта: ни технической ткани, ни малого веса",
+ "picture basement hoodie 21": "обычная кофта: ни технической ткани, ни малого веса",
+ "picture d s glasses hoodie": "обычная кофта: ни технической ткани, ни малого веса",
  "picture dann jacket": "лыжная",
  "picture exa jacket": "лыжная",
+ "picture flack tech hoodie 22": "обычная кофта: ни технической ткани, ни малого веса",
  "picture hikast jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "picture inaria 1 4 fleece": {
   "under": 80,
@@ -883,8 +891,10 @@
   "why": "обычный или сетчатый флис: на грамм греет слабее Alpha и Octa"
  },
  "picture innsbruck jacket": "лыжная",
+ "picture junip tech sweater 22": "утеплённая или пуховая куртка, не флис",
  "picture kate jacket": "лыжная",
  "picture katmeeth jacket": "обычная кофта: ни технической ткани, ни малого веса",
+ "picture klob zip hoodie 22": "обычная кофта: ни технической ткани, ни малого веса",
  "picture kodiak jacket": "лыжная",
  "picture nitric jacket": "лыжная",
  "picture ozonn 3l jacket": "обычная кофта: ни технической ткани, ни малого веса",
@@ -933,6 +943,10 @@
   "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
  },
  "rab ascendor pull on": {
+  "under": 110,
+  "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
+ },
+ "rab ascendor summit full zip hoody": {
   "under": 110,
   "why": "сетчатый или тонкий технический флис: на грамм греет слабее Alpha и Octa"
  },
@@ -1079,6 +1093,7 @@
  "singi vidda pro jacket": "обычная кофта: ни технической ткани, ни малого веса",
  "sonic ls zip": "тонкий слой на тело, не для тепла",
  "sonic ultra zip": "тонкий слой на тело, не для тепла",
+ "spark jacket": "не флис: от дождя или ветра",
  "specialized s f räven anorak": "обычная кофта: ни технической ткани, ни малого веса",
  "specialized s f thermo anorak": "обычная кофта: ни технической ткани, ни малого веса",
  "speedo deck coat": "утеплённая или пуховая куртка, не флис",

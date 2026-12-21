@@ -227,6 +227,7 @@
  "earth sea sky zeal guide jacket": "тяжелее 480 г",
  "endura hummvee windproof shell jacket": "велосипедная",
  "equip outdoor closed downpour plus jacket": "не дождевик: от ветра или для тепла",
+ "ergo pro d size jacket": "мотоциклетная: «водоотталкивающая», под рюкзак не годится",
  "fjallraven keb jacket": "не дождевик: от ветра или для тепла",
  "florence marine x 2.5 layer shell jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "flylow quantum pro jacket 25": "лыжная",
@@ -442,7 +443,7 @@
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
  },
- "macpac mistral jacket": "ни описания, ни веса; у Macpac есть Aelous",
+ "macpac mistral jacket": "ни описания, ни веса; у Macpac есть Aeolus",
  "macpac overcast jacket": "по описанию хуже тех, что в подборе: нет веса, вентиляции или тестов",
  "macpac resolution raincoat": {
   "under": 250,
@@ -451,7 +452,7 @@
  "macpac stash it jacket": "не дождевик: от ветра или для тепла",
  "macpac tempest jacket": {
   "under": 200,
-  "why": "ни описания, ни веса; у Macpac есть Aelous"
+  "why": "ни описания, ни веса; у Macpac есть Aeolus"
  },
  "macpac traverse jacket": {
   "under": 250,
@@ -958,6 +959,7 @@
  "wild kiwi storm jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "wild roses carabaya jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "wild roses jacket frida": "городская или без данных: ни веса, ни мембраны под рюкзак",
+ "xtm performance stash ii 3 4 jacket": "дешёвая куртка без веса и мембраны: по описанию хуже тех, что в подборе",
  "övik hydratic jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "övik skogsö jacket": "городская или без данных: ни веса, ни мембраны под рюкзак",
  "övik sten jacket": "не дождевик: от ветра или для тепла"
