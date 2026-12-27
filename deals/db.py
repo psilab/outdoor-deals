@@ -5,6 +5,7 @@ import sqlite3
 from datetime import date
 
 from . import config
+from .product import club_price
 
 # For this many days a shop that cannot be read keeps the prices last seen there. After that they
 # are not used: nobody knows what it asks now.
@@ -26,12 +27,13 @@ CREATE TABLE IF NOT EXISTS products (
     offer TEXT,  -- what the shop's page promises for buying several things, in its own words (JSON)
     PRIMARY KEY (store, pid)
 );
--- One row per change of (price, compare_at, available), not one per day.
+-- One row per change of (price, compare_at, available, member), not one per day.
 CREATE TABLE IF NOT EXISTS prices (
     store TEXT NOT NULL,
     pid INTEGER NOT NULL,
     day TEXT NOT NULL,
     price REAL, compare_at REAL, available INTEGER,
+    member REAL,  -- what members of the shop's club pay, where that is less; logged since 28 December 2026
     PRIMARY KEY (store, pid, day)
 );
 CREATE TABLE IF NOT EXISTS scans (
@@ -74,6 +76,8 @@ def connect(path=None) -> sqlite3.Connection:
         conn.execute("ALTER TABLE products ADD COLUMN about TEXT")
     if "offer" not in {row["name"] for row in conn.execute("PRAGMA table_info(products)")}:
         conn.execute("ALTER TABLE products ADD COLUMN offer TEXT")
+    if "member" not in {row["name"] for row in conn.execute("PRAGMA table_info(prices)")}:
+        conn.execute("ALTER TABLE prices ADD COLUMN member REAL")
     # ... and those from before a day could have several scans lack their time.
     if "at" not in {row["name"] for row in conn.execute("PRAGMA table_info(scans)")}:
         conn.execute("ALTER TABLE scans ADD COLUMN at TEXT")
@@ -93,16 +97,21 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
             "SELECT pid, price, compare_at, available FROM products WHERE store = ?", (store,)
         )
     }
+    # The log and not the product says which club price is on record: it was not logged from the start.
+    club = {row["pid"]: row["member"] for row in conn.execute(
+        "SELECT pid, member, MAX(day) FROM prices WHERE store = ? GROUP BY pid", (store,))}
+    known = {pid: price + (club.get(pid),) for pid, price in known.items()}
     stats = {"products": len(products), "new": 0, "changed": 0, "gone": 0}
     seen = set()
     for p in products:
         seen.add(p["pid"])
-        current = (p["price"], p["compare_at"], int(p["available"]))
+        current = (p["price"], p["compare_at"], int(p["available"]), club_price(p))
         before = known.get(p["pid"])
         if before != current:
             stats["new" if before is None else "changed"] += 1
             conn.execute(
-                "INSERT OR REPLACE INTO prices VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO prices (store, pid, day, price, compare_at, available, member) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (store, p["pid"], day) + current,
             )
         conn.execute(
@@ -129,12 +138,13 @@ def save_scan(conn: sqlite3.Connection, store: str, products: list, day: str, at
             ),
         )
     # Products that left the catalogue count as out of stock from today.
-    for pid, (price, compare_at, available) in known.items():
+    for pid, (price, compare_at, available, member) in known.items():
         if pid not in seen and pid not in unread and available:
             stats["gone"] += 1
             conn.execute(
-                "INSERT OR REPLACE INTO prices VALUES (?, ?, ?, ?, ?, 0)",
-                (store, pid, day, price, compare_at),
+                "INSERT OR REPLACE INTO prices (store, pid, day, price, compare_at, available, member) "
+                "VALUES (?, ?, ?, ?, ?, 0, ?)",
+                (store, pid, day, price, compare_at, member),
             )
             conn.execute(
                 "UPDATE products SET available = 0 WHERE store = ? AND pid = ?", (store, pid)

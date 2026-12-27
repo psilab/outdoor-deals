@@ -8,9 +8,9 @@ import html
 import json
 import re
 
-from . import hunt
+from . import hunt, shops
 from .digest import confidence_text, deal_text, page_name, rating_text, shop_text, size_text, weight_text
-from .words import clock, grams, long_day, money, plural, short_day
+from .words import MONTHS_OF, clock, day_month, grams, long_day, money, plural, short_day
 
 UNREVIEWED_ROWS = 40
 # What each rating means, as the heading of the models that have it.
@@ -38,6 +38,13 @@ MARKS = {
 }
 # How a source was read, when not in full.
 READ_TAGS = {"fragment": "только фрагмент в поиске", "video": "видео"}
+
+# A month in a shop's calendar, by shops.calendar's level: (css class, what it means).
+CALENDAR = {
+    2: ("c2", "распродажа почти на всё"), 1: ("c1", "на часть вещей"),
+    0: ("c0", "распродаж не видели"), None: ("cn", "нет данных"),
+}
+SALES_ON_FIRST = 6  # shops with a sale named on the first page
 
 esc = html.escape
 
@@ -431,6 +438,7 @@ def _opened(row: dict, aspects: list, today: str) -> str:
             for o in row["others"]
         ))
     out.append(_several_said(row))
+    out.append(_shop_sales(row))
     if row["unsized"]:
         out.append('<p class="meta unsized">Без %s: %s</p>' % (
             esc(" и ".join(wanted)),
@@ -758,10 +766,121 @@ def _finds_teaser(report: dict) -> str:
             len(rows), plural(len(rows), "вещь", "вещи", "вещей"), prices))
 
 
+def _calendar(row: dict) -> str:
+    """Twelve signs, one a month: did the shop have a sale then, in any year known."""
+    cells = []
+    for number, month in sorted(row["months"].items()):
+        css, said = CALENDAR[month["level"]]
+        tip = "%s: %s" % (MONTHS_OF[number - 1], said)
+        if month["years"]:
+            tip += " (%s)" % ", ".join(month["years"])
+        elif month["read"]:
+            tip += " (%s)" % ", ".join(month["read"])
+        cells.append('<span class="mk" title="%s"><span class="cal %s" aria-hidden="true"></span><span class="sr">%s</span></span>' % (
+            esc(tip, quote=True), css, esc(tip)))
+    return "".join(cells)
+
+
+def _habit(months: list) -> str:
+    return ", ".join(MONTHS_OF[number - 1] for number in months)
+
+
+def _span(sale: dict) -> str:
+    if sale["to"] == sale["from"]:
+        return long_day(sale["from"])
+    return "%s – %s" % (long_day(sale["from"]), long_day(sale["to"]) if sale["to"] else "идёт")
+
+
+def _percent(level: float) -> str:
+    return "−%d%%" % round(level) if round(level) else "0%"
+
+
+def _shop_row(row: dict) -> str:
+    usual, sale = row["usual"], row["sale"]
+    own = ['<li>%s: −%d%% у %d%% вещей <span class="tag">видел трекер</span></li>' % (
+        _span(one), one["off"], round(100 * one["share"])) for one in reversed(row["sales"])]
+    past = ['<li>%s: <a href="%s" target="_blank" rel="noopener">%s</a>%s</li>' % (
+        _span(one), _link(one["url"]), esc(one["name"]), ", " + esc(one["off"]) if one.get("off") else "")
+        for one in sorted(row["past"], key=lambda one: one["from"], reverse=True)]
+    opened = ['<p class="meta"><a href="%s" target="_blank" rel="noopener">Открыть магазин ↗</a></p>' % _link(row["url"])]
+    if row["member"]:
+        opened.append('<p class="meta">Проценты посчитаны по клубным ценам. Акции «купи две» в них не входят.</p>')
+    if usual:
+        opened.append('<p class="meta">«Обычно» посчитано по %d %s без распродажи.</p>' % (
+            usual["days"], plural(usual["days"], "дню", "дням", "дням")))
+    opened.append("<h4>Распродажи</h4><ul>%s</ul>" % "".join(own + past) if own or past
+                  else '<p class="meta">Больших распродаж здесь пока не видели.</p>')
+    tags = [shops.kind(row)] + (["каждый год: " + _habit(row["habit"])] if row["habit"] else [])
+    return (
+        '<li class="item" id="%s"><details><summary class="line shop"><span class="name">%s%s</span>'
+        '<span class="num">%s</span><span class="num"><span class="price">%s</span>%s</span>'
+        '<span class="num">%s</span>%s</summary><div class="opened one analysis">%s</div></details></li>' % (
+            esc(_anchor(row["shop"]), quote=True), esc(row["shop"]),
+            "".join('<span class="choice">%s</span>' % esc(tag) for tag in tags),
+            '%s<span class="choice">у %d%% вещей</span>' % (_percent(usual["level"]), round(100 * usual["share"]))
+            if usual else "–",
+            _percent(row["level"]),
+            '<span class="choice">у %d%% вещей%s</span>' % (
+                round(100 * row["share"]), ", чаще −%d%%" % row["off"] if row["share"] >= 0.005 else ""),
+            short_day(sale["from"]) if sale else "", _calendar(row), "".join(opened)))
+
+
+def _shops(report: dict) -> str:
+    """Every shop on a line: its ordinary discount, today's, and the months of its sales."""
+    head = (
+        '<div class="line shop columns"><span>Магазин</span><span class="num">Обычно</span><span class="num">Сегодня</span>'
+        '<span class="num">Идёт с</span>%s</div>' % "".join(
+            '<span class="mk" title="%s">%s</span>' % (name, name[:3]) for name in MONTHS_OF))
+    groups = ""
+    for title, note, rows in (
+            ("Сейчас распродажа", "сверху те, где цены сильнее всего ниже обычных", [r for r in report["shops"] if r["sale"]]),
+            ("Как обычно", "", [r for r in report["shops"] if not r["sale"]])):
+        if rows:
+            groups += '<h3 class="group">%s <span>%s</span></h3><ol>%s</ol>' % (title, note, "".join(map(_shop_row, rows)))
+    legend = "".join('<span><span class="cal %s"></span>%s</span>' % CALENDAR[level] for level in (2, 1, 0, None))
+    return (
+        '<section><h1>Магазины</h1><p class="sub">Когда в какой магазин идти. Процент — средняя скидка по всем вещам '
+        'магазина в наличии, вместе с теми, что без скидки.</p><div class="table">%s%s</div><p class="legend">%s</p>'
+        '<p class="legend"><span>Распродажи до середины декабря 2026 года взяты со старых копий сайтов: короткие могли не попасть. '
+        "«Каждый год» — распродажа в этом месяце была хотя бы в двух разных годах.</span></p></section>" % (head, groups, legend))
+
+
+def _shops_teaser(report: dict) -> str:
+    rows = report["shops"]
+    if not rows:
+        return ""
+    on = [row for row in rows if row["sale"]]
+    items = "".join('<li><a href="shops.html#%s">%s</a> — дешевле %d%% вещей, чаще всего на %d%%, с %s</li>' % (
+        esc(_anchor(row["shop"]), quote=True), esc(row["shop"]), round(100 * row["share"]), row["off"],
+        day_month(row["sale"]["from"])) for row in on[:SALES_ON_FIRST])
+    return (
+        '<section class="teaser"><h2><a href="shops.html">Магазины</a></h2><p class="sub">%s</p>%s'
+        '<p class="all"><a href="shops.html">Все магазины и календарь распродаж</a></p></section>' % (
+            "Сейчас распродажа в %d %s из %d" % (len(on), plural(len(on), "магазине", "магазинах", "магазинах"), len(rows))
+            if on else "Больших распродаж сейчас нет",
+            '<ul class="on">%s</ul>' % items if items else ""))
+
+
+def _shop_sales(row: dict) -> str:
+    """In an opened model: when the shop that has it cheapest holds its sales."""
+    shop = row["sales"]
+    if not shop or not (shop["sale"] or shop["habit"]):
+        return ""
+    said = []
+    if shop["sale"]:
+        said.append("сейчас распродажа, с %s" % day_month(shop["sale"]["from"]))
+    if shop["habit"]:
+        said.append("каждый год бывают: %s" % _habit(shop["habit"]))
+    return '<p class="meta"><a href="shops.html#%s">Распродажи в %s</a>: %s</p>' % (
+        esc(_anchor(shop["shop"]), quote=True), esc(shop["shop"]), "; ".join(said))
+
+
 def _nav(report: dict, here: str) -> str:
     pages = [("index.html", "Аутдор-скидки")] + [(page_name(s), s["name"]) for s in report["interests"]]
     if report["finds"]:
         pages.append(("finds.html", "Находки"))
+    if report["shops"]:
+        pages.append(("shops.html", "Магазины"))
     return "<nav>%s</nav>" % "".join(
         '<a href="%s"%s>%s</a>' % (
             # The address without a file name is the one people keep.
@@ -828,7 +947,7 @@ def render(report: dict) -> dict:
     site = {
         "index.html": _document(
             report, "index.html", "Аутдор-скидки",
-            "".join(_teaser(section) for section in sections) + _finds_teaser(report),
+            "".join(_teaser(section) for section in sections) + _finds_teaser(report) + _shops_teaser(report),
             max((s["checked"] for s in sections if s["checked"]), default=None))
     }
     for section in sections:
@@ -837,6 +956,8 @@ def render(report: dict) -> dict:
             _section(section, report["day"]), section["checked"])
     if report["finds"]:
         site["finds.html"] = _document(report, "finds.html", "Находки — Аутдор-скидки", _finds(report), None)
+    if report["shops"]:
+        site["shops.html"] = _document(report, "shops.html", "Магазины — Аутдор-скидки", _shops(report), None)
     return site
 
 
@@ -943,6 +1064,16 @@ summary.line:hover { background: var(--surface); }
 .off { font-weight: 600; }
 .off.jackpot { justify-self: end; padding: 1px 7px; border-radius: 999px; color: var(--plane); background: var(--ink); }
 .quiet-cell { color: var(--ink-3); }
+
+.line.shop { grid-template-columns: minmax(0, 1fr) 100px 190px 64px repeat(12, 34px); gap: 0 8px; }
+.cal { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink-2); border-radius: 3px; vertical-align: -2px; }
+.c2 { background: var(--ink-2); }
+.c1 { background: linear-gradient(0deg, var(--ink-2) 50%, transparent 50%); }
+.c0 { border-color: var(--axis); }
+.cn { height: 0; width: 8px; border-width: 1.5px 0 0; border-color: var(--axis); border-radius: 0; vertical-align: 4px; }
+.legend .cal { margin-right: 6px; }
+.opened.one { display: block; }
+.on { margin: 10px 0 0; padding-left: 18px; }
 
 .goal { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .goal > span { color: var(--ink-2); white-space: nowrap; }

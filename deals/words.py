@@ -7,6 +7,8 @@ MONTHS = [
     "января", "февраля", "марта", "апреля", "мая", "июня",
     "июля", "августа", "сентября", "октября", "ноября", "декабря",
 ]
+MONTHS_OF = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь",
+             "ноябрь", "декабрь"]
 
 
 def money(value) -> str:
@@ -40,6 +42,11 @@ def clock(at, today: str) -> str:
 def long_day(day: str) -> str:
     parsed = date.fromisoformat(day)
     return "%d %s %d" % (parsed.day, MONTHS[parsed.month - 1], parsed.year)
+
+
+def day_month(day: str) -> str:
+    parsed = date.fromisoformat(day)
+    return "%d %s" % (parsed.day, MONTHS[parsed.month - 1])
 
 
 def plural(count: int, one: str, few: str, many: str) -> str:

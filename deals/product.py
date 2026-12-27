@@ -55,6 +55,13 @@ def pay_as_member(products: list, shops: set) -> None:
             item["price"], item["compare_at"] = best["p"], best["c"]
 
 
+def club_price(item: dict):
+    """What members of the shop's club pay for the product, or None when they pay the same as anyone."""
+    variants = [v for v in item["variants"] if v["a"]] or item["variants"]
+    best = min((v.get("m") or v["p"] for v in variants), default=None)
+    return best if best is not None and best < item["price"] else None
+
+
 def page_of(item: dict, variant_title: str) -> str:
     """The address that opens the product in this variant's colour.
 

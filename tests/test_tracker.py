@@ -10,14 +10,15 @@ from pathlib import Path
 from unittest import mock
 
 from deals import (
-    __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, health, hunt, match, models, page, shopify, storefront,
+    __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, health, hunt, match, models, page, shopify, shops, storefront,
     trend, weight, words,
 )
 from deals.product import page_of
 
 def tables(report):
-    """The pages of the interests, without the first page."""
-    return "\n".join(html for name, html in page.render(report).items() if name != "index.html")
+    """The pages of the interests, without the first page and the shops."""
+    return "\n".join(html for name, html in page.render(report).items()
+                     if name not in ("index.html", "shops.html"))
 
 
 STORES = [{"name": "Shop A", "domain": "a.example"}, {"name": "Shop B", "domain": "b.example"}]
@@ -1392,6 +1393,17 @@ class DigestTest(Tracker):
 
 
 class ShippedFilesTest(unittest.TestCase):
+    def test_past_sales_are_of_known_shops_and_well_formed(self):
+        for domain, shop in config.past_sales().items():
+            self.assertIn(domain, config.listed())
+            for month in shop["read"]:
+                self.assertRegex(month, r"^20\d\d-(0[1-9]|1[0-2])$")
+            for sale in shop["sales"]:
+                self.assertLessEqual(datetime.fromisoformat(sale["from"]), datetime.fromisoformat(sale["to"]))
+                self.assertTrue(sale["name"])
+                self.assertTrue(sale["url"].startswith("https://web.archive.org/web/"), sale["url"])
+                self.assertIn(sale["from"][:7], shop["read"], (domain, sale["name"]))
+
     def test_every_shop_is_listed_once_and_says_how_to_read_it(self):
         stores = config.stores()
         self.assertEqual(len({s["domain"] for s in stores}), len(stores))
@@ -1676,6 +1688,107 @@ class HealthTest(Tracker):
             self.assertEqual(len(db.get_state(self.conn, health.STATE_KEY)), 1)
             cli.write_health(self.conn, report, [], False, remember=True)
             self.assertEqual((Path(folder) / "health.md").read_text(encoding="utf-8"), "")
+
+
+class ShopsTest(Tracker):
+    """When each shop has its sales."""
+
+    def goods(self, cut=0, first=1, count=60, **kwargs):
+        """The shop's goods at 100, the first so many of them at 80."""
+        return [product(n, "Thing %d" % n, 80 if n - first < cut else 100, 100, **kwargs)
+                for n in range(first, first + count)]
+
+    def row(self, on, past=None, **store):
+        return shops.survey(self.conn, [dict(STORES[0], **store)], past or {}, on)[0]
+
+    def test_a_sale_begins_when_much_falls_at_once_and_ends_when_prices_are_back(self):
+        for number, cut in ((1, 6), (2, 6), (3, 57), (4, 57), (5, 6), (6, 6)):
+            self.scan(day(number), *self.goods(cut))
+        row = self.row(day(4))
+        self.assertEqual((row["sale"]["from"], row["sale"]["to"], row["sale"]["off"], row["sale"]["share"]),
+                         (day(3), None, 20, 0.95))
+        self.assertEqual((row["usual"]["share"], row["usual"]["days"], shops.kind(row)), (0.1, 2, "обычно полная цена"))
+        row = self.row(day(6))
+        self.assertIsNone(row["sale"])
+        self.assertEqual([(s["from"], s["to"]) for s in row["sales"]], [(day(3), day(4))])
+
+    def test_a_sale_may_take_two_mornings_to_be_put_up(self):
+        for number, cut in ((1, 0), (2, 5), (3, 10), (4, 20)):
+            self.scan(day(number), *self.goods(cut))
+        self.assertEqual(self.row(day(4))["sale"]["from"], day(2))
+
+    def test_a_few_things_marked_down_or_a_new_section_make_no_sale(self):
+        self.scan(day(1), *self.goods())
+        self.scan(day(2), *self.goods(4))
+        self.scan(day(3), *(self.goods(4) + self.goods(60, first=100)))  # discounted, but nobody saw them fall
+        row = self.row(day(3))
+        self.assertEqual((row["sale"], row["sales"]), (None, []))
+
+    def test_a_small_shop_has_no_waves(self):
+        self.scan(day(1), *self.goods(count=20))
+        self.scan(day(2), *self.goods(20, count=20))
+        self.assertIsNone(self.row(day(2))["sale"])
+
+    def test_a_shop_not_read_for_days_is_not_said_to_have_a_sale(self):
+        self.scan(day(1), *self.goods())
+        self.scan(day(2), *self.goods(60))
+        self.assertIsNotNone(self.row(day(4))["sale"])
+        self.assertIsNone(self.row(day(5))["sale"])
+
+    def club(self, member, cut):
+        items = [product(n, "Thing %d" % n, 100) for n in range(1, 61)]
+        for item in items[:cut]:
+            for one in item["variants"]:
+                one["m"] = member
+        return items
+
+    def test_a_members_sale_is_seen_by_the_members_price(self):
+        self.scan(day(1), *self.club(80, 60))
+        self.scan(day(2), *self.club(60, 60))
+        self.assertEqual(self.row(day(2), member=True)["sale"]["off"], 40)
+        self.assertIsNone(self.row(day(2))["sale"])  # to anyone else nothing has changed
+        self.assertEqual([row["member"] for row in self.conn.execute(
+            "SELECT member FROM prices WHERE pid = 1 ORDER BY day")], [80, 60])
+
+    def test_club_prices_that_begin_to_be_logged_are_no_sale(self):
+        self.scan(day(1), *self.club(80, 60))
+        self.scan(day(2), *self.club(80, 60))
+        self.conn.execute("UPDATE prices SET member = NULL")
+        row = self.row(day(2), member=True)  # nothing logged yet: today's prices are those of the products
+        self.assertEqual((round(row["level"]), row["sale"]), (20, None))
+        self.scan(day(3), *self.club(80, 60))
+        row = self.row(day(3), member=True)
+        self.assertEqual((round(row["level"]), row["sale"], row["since"]), (20, None, day(3)))
+
+    def test_a_sale_already_on_when_logging_began_ends_by_itself(self):
+        past = {"a.example": {"began": {"from": "2025-12-30", "level": 20, "share": 1, "off": 20}}}
+        for number, member in ((1, 60), (2, 60), (3, 80)):
+            self.scan(day(number), *self.club(member, 60))
+        row = self.row(day(2), past, member=True)
+        self.assertEqual((row["sale"]["from"], row["usual"]["level"]), ("2025-12-30", 20))
+        row = self.row(day(3), past, member=True)
+        self.assertEqual((row["sale"], row["sales"][0]["to"]), (None, day(2)))
+
+    PAST = {"a.example": {"read": ["2024-06", "2025-03", "2025-06"], "sales": [
+        {"from": "2024-06-03", "to": "2024-06-20", "name": "Winter <Sale>", "off": "до −50%", "url": "https://web.archive.org/1"},
+        {"from": "2025-05-30", "to": "2025-06-10", "name": "Winter Sale", "wide": True, "url": "https://web.archive.org/2"}]}}
+
+    def test_the_calendar_tells_no_sale_from_nobody_looked(self):
+        self.scan(day(1), *self.goods())
+        row = self.row(day(1), self.PAST)
+        self.assertEqual({n: m["level"] for n, m in row["months"].items() if m["level"] is not None}, {1: 0, 3: 0, 5: 2, 6: 2})
+        self.assertEqual(row["months"][6]["years"], ["2024", "2025"])
+        self.assertEqual(row["habit"], [6])  # one May is no habit
+
+    def test_the_shops_have_a_page(self):
+        self.scan(day(1), *self.goods(), product(900, "Storm Jacket", 250))
+        self.scan(day(2), *self.goods(60), product(900, "Storm Jacket", 200, 250))
+        with mock.patch.object(config, "past_sales", return_value=self.PAST):
+            site = page.render(self.report(day(2)))
+        self.assertIn("Winter &lt;Sale&gt;</a>, до −50%", site["shops.html"])
+        self.assertIn("каждый год: июнь", site["shops.html"])
+        self.assertIn('<a href="shops.html#shop-a">Shop A</a> — дешевле 100% вещей, чаще всего на 20%, с 2 января', site["index.html"])
+        self.assertIn("сейчас распродажа, с 2 января; каждый год бывают: июнь", site["rain.html"])
 
 
 class ReviewedTest(unittest.TestCase):
@@ -1986,12 +2099,12 @@ class PageTest(Tracker):
         self.scan(day(1), product(1, "Storm Jacket", 250))
         self.scan(day(1), product(1, "Storm Jacket", 400, store="b.example"), store="b.example")
         site = page.render(self.sent(day(1), interests=(JACKETS, dear)))
-        self.assertEqual(list(site), ["index.html", "rain.html", "other.html"])
+        self.assertEqual(list(site), ["index.html", "rain.html", "other.html", "shops.html"])
         self.assertIn('<a href="rain.html" aria-current="page">Дождевик</a><a href="other.html">Куртка</a>',
                       site["rain.html"])
         self.assertIn("<h1>Куртка</h1>", site["other.html"])
         self.assertNotIn("<h1>Дождевик</h1>", site["other.html"])
-        first, second = site["index.html"].split('<section class="teaser">')[1:]
+        first, second = site["index.html"].split('<section class="teaser">')[1:3]
         self.assertIn('<a class="line" href="rain.html#storm">', first)
         self.assertIn("★ брать", first)
         self.assertIn('id="storm"', site["rain.html"])

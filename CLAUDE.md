@@ -24,6 +24,7 @@ no model and no API key. The judgment is done in a chat session and committed:
 - what the models cost in earlier years (`past/<interest>.json`);
 - what stands behind each maker's name: warranty, repair here, record (`makers.json`); it never lifts a
   rating by itself;
+- the sales shops had before we watched them (`sales.json`);
 - the models judged and left out, each with the reason (`passed/<interest>.json`).
 
 A model never enters a shortlist without an analysis entry, and the tests hold that both ways.
@@ -65,6 +66,11 @@ search" in `docs/assessment.md` has the steps. When the user names a product, an
   will silently have nothing for it.
 - **Finds are not judged** (`finds.json`, `finds.html`): no mail and no rating, by the user's choice. When they ask
   about one, research it like any other product. After a change run `python3 -m deals finds` and read the list.
+- **A shop's sale is told from prices falling together, never from its banners** (`deals/shops.py`, page `shops.html`,
+  no mail, agreed with the user on 27 December 2026). It is worked out anew from the price log on every run.
+  `sales.json` holds only what came before the tracker, read by a person from archived first pages.
+- **Macpac's sales are in its club prices.** Its Boxing Day sale of 2026 moved nothing else. They are logged
+  (`prices.member`) only since 28 December 2026.
 - **A new shop is scanned before the others on its first run**, as one never scanned. Read that
   run: a brand's own shop spells titles differently from retailers (trademark signs, vendor
   codes such as "PA" for Patagonia, the range name on gloves and pants). `test_shortlist_filters_tell_real_shop_titles_apart` holds real titles; add the

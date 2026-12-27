@@ -5,6 +5,7 @@
 
 - **Что брать сейчас и ссылки на подборы:** https://psilab.github.io/outdoor-deals/. У каждой вещи,
   за которой идёт слежка, своя страница с таблицей и разборами.
+- **Магазины:** https://psilab.github.io/outdoor-deals/shops.html. Где сейчас распродажа и в какие месяцы она бывает
 - **Находки:** https://psilab.github.io/outdoor-deals/finds.html. Вещи не из подборов, которые стоят намного меньше
   обычного. [Как они отбираются](docs/monitoring.md#находки).
 - **Письма о скидках:** комментарии в [issue с меткой `digest`](https://github.com/psilab/outdoor-deals/issues?q=label%3Adigest),
@@ -101,6 +102,7 @@ gh release download data -p deals.sqlite.gz -D data --clobber && gunzip -f data/
 | `analysis/<интерес>.json` | Разборы моделей |
 | `makers.json` | Марки: гарантия, ремонт здесь, как служат вещи |
 | `passed/<интерес>.json` | Модели, которые просмотрели и не взяли, с причиной |
+| `sales.json` | Распродажи магазинов до начала наблюдений, по старым копиям их сайтов |
 | `finds.json` | Что считать находкой: категории, марки, размеры, пороги |
 | `stores.json` | Магазины |
 | `settings.json` | Пауза между запросами |

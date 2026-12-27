@@ -58,6 +58,11 @@ def makers() -> dict:
     return _load("makers.json", {})
 
 
+def past_sales() -> dict:
+    """{shop domain: the sales it had before we watched it} (see shops.py)."""
+    return _load("sales.json", {})
+
+
 def past_path(interest_id: str) -> Path:
     return ROOT / "past" / ("%s.json" % interest_id)
 

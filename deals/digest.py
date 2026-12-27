@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import config, db, finds, habits, hunt
+from . import config, db, finds, habits, hunt, shops
 from .product import pay_as_member
 from .words import grams, money, plural, short_day
 
@@ -102,10 +102,13 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
         elif scan["partial_since"] and db.days_old(scan["partial_since"], today) >= db.TRUST_DAYS:
             unread.append({"shop": name, "since": scan["partial_since"], "never": False, "partial": True,
                            "error": scan["note"] or ""})
+    trading = shops.survey(conn, stores, config.past_sales(), today)
+    by_shop = {row["shop"]: row for row in trading}
     for section in sections:
         for row in section["models"]:
             # When the price was read: the shop may have changed it since.
             row["best"]["at"] = times.get(row["best"]["shop"])
+            row["sales"] = by_shop.get(row["best"]["shop"])
     found, seen_finds = finds.survey(
         wanted, everything, names, db.get_state(conn, finds.STATE_KEY, {}), today) if wanted else ([], {})
     for row in found:
@@ -113,6 +116,7 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
     return {
         "day": today,
         "finds": found,
+        "shops": trading,
         "read_at": sorted(times.values()),
         "first_day": db.first_day(conn),
         "interests": sections,
