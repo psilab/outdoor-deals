@@ -30,6 +30,9 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
 
     Shopify's shops go one by one, for it counts requests to all of them together. The others have
     nothing in common, so they are read at the same time, each at its own pace.
+
+    A shop that did not answer is asked once more when all the others are done: most are back within
+    the hour. Shopify's refusals are not, for asking again only prolongs them.
     """
     scans = db.last_scans(conn)
 
@@ -39,6 +42,15 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
     queue = sorted(stores, key=last_ok)
     if not rescan:
         queue = [s for s in queue if last_ok(s) != today]
+    failed = _scan_once(conn, queue, scans, settings, today)
+    if failed:
+        log("asking again those that did not answer: %s" % ", ".join(s.get("name", s["domain"]) for s in failed))
+        _scan_once(conn, failed, scans, settings, today)
+
+
+def _scan_once(conn, queue: list, scans: dict, settings: dict, today: str) -> list:
+    """Read these shops; returns those worth asking again."""
+    refused = set()
     on_shopify = [s for s in queue if "kind" not in s]
     others = [s for s in queue if "kind" in s]
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(others) or 1) as pool:
@@ -51,17 +63,21 @@ def scan(conn, stores: list, settings: dict, today: str, rescan: bool = False) -
         for store in on_shopify:
             if limited:
                 db.save_failed_scan(conn, store["domain"], today, "rate limited")
+                refused.add(store["domain"])
                 continue
             log("%s ..." % store.get("name", store["domain"]))
             # Shopify's limit is per IP, so pressing on would only prolong it for its shops.
             limited = _save(conn, store, scans, today,
                             lambda: (shopify.fetch_store(client, store["domain"]), set(), None))
             if limited:
+                refused.add(store["domain"])
                 log("  Shopify refuses: its other shops are left for the next run")
         for done in concurrent.futures.as_completed(reading):
             store = reading[done]
             log("%s:" % store.get("name", store["domain"]))
             _save(conn, store, scans, today, done.result)
+    after = db.last_scans(conn)
+    return [s for s in queue if s["domain"] not in refused and after[s["domain"]]["last_ok"] != today]
 
 
 def _read_pages(store: dict, settings: dict, stored: set) -> tuple:

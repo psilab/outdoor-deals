@@ -238,6 +238,11 @@ class MatchTest(unittest.TestCase):
         self.assertIsNone(self.price({"not_shops": ["a.example"]}, item))
         self.assertIsNotNone(self.price({"not_shops": ["b.example"]}, item))
 
+    def test_the_description_can_rule_a_product_out(self):
+        entry = match.Entry({"name": "x", "any": ["hoodie"], "none_about": ["100% cotton"]})
+        self.assertTrue(entry.matches(dict(product(1, "Trail Hoodie", 90), about="Grid fleece")))
+        self.assertFalse(entry.matches(dict(product(1, "Trail Hoodie", 90), about="Soft 100% Cotton")))
+
 
 class WeightTest(unittest.TestCase):
     def test_reads_a_labelled_weight(self):
@@ -874,6 +879,15 @@ class ScanTest(Tracker):
         self.assertIn("Цены проверены 1 января 2026, 08:10 ·", html)
         self.assertIn("цена на 01.01 в 08:10", tables(self.report(day(2))))
         self.assertEqual(self.scan_at("2026-01-02T05:40", 229.99), 1)
+
+    def test_a_shop_that_did_not_answer_is_asked_once_more(self):
+        good = [product(1, "Storm Jacket", 250)]
+        for answers, ok, asked in (([good], True, 1), ([fetch.FetchError("HTTP 503"), good], True, 2),
+                                   ([fetch.FetchError("HTTP 503"), fetch.FetchError("HTTP 503"), good], False, 2)):
+            conn = db.connect(":memory:")
+            with mock.patch.object(cli, "log"), mock.patch.object(shopify, "fetch_store", side_effect=answers) as read:
+                cli.scan(conn, [{"domain": "a.example"}], {"request_delay": 0}, day(1))
+            self.assertEqual((db.last_scans(conn)["a.example"]["ok"], read.call_count), (ok, asked))
 
     def test_a_refusal_by_shopify_leaves_out_only_its_own_shops(self):
         stores = [{"domain": "a.example"}, {"domain": "b.example"},
@@ -1583,22 +1597,41 @@ class HealthTest(Tracker):
         self.assertEqual(len(worse), 1)
         self.assertIn("**Shop A** не читается: последний раз прочитан 05.01", worse[0])
 
-    def test_models_nobody_judged_are_named_once_under_their_interest(self):
+    def test_models_nobody_judged_are_named_on_monday_under_their_interest(self):
+        # The fifth of January 2026 is a Monday.
         self.scan(day(1), product(1, "Gale Rain Jacket - Red", 300), product(2, "Gale Rain Jacket - Blue", 280),
                   product(3, "Mist Waterproof Jacket", 200), product(4, "Storm Jacket", 250))
         report = self.report(day(1))
-        lines, said = health.build(report, [], False, {}, day(1))
+        self.assertEqual(health.build(report, [], False, {}, day(1)), ([], {}))
+        lines, said = health.build(report, [], False, {}, day(5))
         self.assertEqual(len(lines), 1)
         self.assertIn("**Дождевик**: 2 похожие модели никто не оценивал: ", lines[0])
         self.assertIn("Пока их не разберут, о скидках на них письма не будет.", lines[0])
         self.assertIn("Mist Waterproof Jacket ($200, Shop A), Gale Rain Jacket - Blue ($280, Shop A).", lines[0])
         self.assertNotIn("$300", lines[0])  # the same model in another colour
-        self.assertEqual(health.build(report, [], False, said, day(2))[0], [])
-        # One more appears: only it is named.
-        self.scan(day(3), product(1, "Gale Rain Jacket - Red", 300), product(3, "Mist Waterproof Jacket", 200),
+        self.assertEqual(health.build(report, [], False, said, day(6)), ([], said))
+        # One more appears: only it is named, and not before the next Monday.
+        self.scan(day(7), product(1, "Gale Rain Jacket - Red", 300), product(3, "Mist Waterproof Jacket", 200),
                   product(5, "Squall Rain Jacket", 150))
-        lines, _ = health.build(self.report(day(3)), [], False, said, day(3))
+        report = self.report(day(7))
+        self.assertEqual(health.build(report, [], False, said, day(7))[0], [])
+        lines, later = health.build(report, [], False, said, day(12))
         self.assertIn("1 похожую модель никто не оценивал: Squall Rain Jacket ($150, Shop A).", lines[0])
+        # Not judged in two weeks: said again.
+        self.assertIn("2 похожие модели", health.build(report, [], False, later, day(19))[0][0])
+
+    def test_a_model_nobody_judged_at_half_price_does_not_wait_for_monday(self):
+        self.scan(day(1), product(1, "Gale Rain Jacket - Red", 140, 300), product(2, "Gale Rain Jacket - Blue", 130),
+                  product(3, "Mist Waterproof Jacket", 200, 300))
+        report = self.report(day(1))
+        lines, said = health.build(report, [], False, {}, day(1))
+        self.assertIn("1 похожую модель никто не оценивал: Gale Rain Jacket - Red ($140, −53%, Shop A).", lines[0])
+        self.assertEqual(health.build(report, [], False, said, day(2)), ([], said))
+        monday, _ = health.build(report, [], False, said, day(5))
+        self.assertIn("1 похожую модель никто не оценивал: Mist Waterproof Jacket", monday[0])
+        # Where half price is an ordinary day it is no news.
+        item = product(1, "Gale Rain Jacket", 140, 300)
+        self.assertEqual((hunt._deep_cut(item, 0), hunt._deep_cut(item, 50)), (53, 0))
 
     def test_what_the_monday_audit_found_is_kept_until_the_next_one(self):
         self.scan(day(1), product(1, "Storm Jacket", 250))
@@ -1623,8 +1656,8 @@ class HealthTest(Tracker):
             "12 похожих моделей", "21 похожую модель", "22 похожие модели", "25 похожих моделей"])
 
     def test_a_run_writes_the_message_and_remembers_what_it_said(self):
-        self.scan(day(1), product(1, "Gale Rain Jacket", 300))
-        report = self.report(day(1))
+        self.scan(day(5), product(1, "Gale Rain Jacket", 300))
+        report = self.report(day(5))
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(config, "OUT_DIR", Path(folder)), \
                 mock.patch.object(cli, "log"), mock.patch("builtins.print"):
             cli.write_health(self.conn, report, [], False, remember=False)

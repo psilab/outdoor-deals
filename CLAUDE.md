@@ -74,12 +74,16 @@ search" in `docs/assessment.md` has the steps. When the user names a product, an
   fired it, and the user had it removed.
 - **A message with the label `health` is not about deals.** It says what keeps the tracker from watching
   (`deals/health.py`): a shop unread for three days, models nobody judged, a shop's habit drifted, the
-  Monday audit. When the user shows one, mend the cause; it comes again every two weeks until then.
+  Monday audit. When the user shows one, mend the cause; it comes again every two weeks until then. Models
+  to judge are collected for Monday; only one at half price is named the same day (the user's choice,
+  27 December 2026).
 - **A shop taken out of `stores.json` is forgotten a week after its last scan**, history and all. A changed
   domain is another shop to the code. The release keeps a copy of the database for each day of the week.
-- **Each shop is read once a day, by the user's choice.** A later run on the same day only
-  rebuilds the page from the morning's prices. The page shows when each price was read; before
+- **Each shop is read once a day, by the user's choice.** One that did not answer is asked once more at the
+  end of the run. A later run on the same day only rebuilds the page from the morning's prices. The page shows when each price was read; before
   telling the user to buy something, look at the shop's own page.
+- **Do not filter out ski jackets by tags or description**: shops call Patagonia Granite Crest and R1 Ultralight
+  ski wear too, and both are on shortlists. Cotton is dropped by the description (`none_about`).
 - **A model filter stands alone.** It is not combined with the interest's `candidates` filter,
   so it needs its own brand and its own garment word ("jacket").
 - **Changing a model's filter restarts its price history.**
@@ -116,7 +120,8 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   turned down $145 for a fleece that is $144 with the card all year and $100-120 in sales. A price the
   archive does not show in two months is a guess and needs a `good_price_why` (a test holds it): on
   17 December 2026 only 4 of 37 good prices were backed. `python3 -m deals prices <interest>` shows what
-  each rests on; set the guesses anew from the tracker's own weeks of prices when there are enough.
+  each rests on (`stove` is the exception: about 35% under the full price, by the user's choice, however rare);
+  set the guesses anew from the tracker's own weeks of prices when there are enough.
 - **A model that runs small or large is watched in its own `sizes`** (`interests.json`), only where tests
   or buyers say so. The user's size is M; their chest measure is not known.
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in

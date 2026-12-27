@@ -87,6 +87,7 @@ DROP = 0.80  # a deal at this share of the usual price, or less
 GAP = 0.85  # ... of the next cheapest shop's price
 CLAIMED = 0.70  # ... of the shop's own "was" price, believed only while there is no history
 REAL = 0.90  # ... and none of these counts above this share of the shop's fair price
+DEEP = 50  # percent off at which a model nobody has judged is worth a message the same day
 USUAL_DAYS = 30  # the usual price is the median over this many days
 MIN_HISTORY = 7  # and is not trusted on fewer days than this
 REPEAT_DROP = 0.95  # a deal already reported is news again when it gets this much cheaper
@@ -369,10 +370,17 @@ def returned(interest: dict, in_stock: list, shop_names: dict) -> list:
     return sorted(best.values(), key=lambda item: item["price"] / item["under"])
 
 
-def unreviewed(interest: dict, in_stock: list, shop_names: dict, claimed=None) -> list:
+def _deep_cut(item: dict, discount: int) -> int:
+    was = item["compare_at"]
+    off = _off(item["price"], was) if was else 0
+    return off if off >= DEEP and item["price"] <= was * (1 - discount / 100) * REAL else 0
+
+
+def unreviewed(interest: dict, in_stock: list, shop_names: dict, claimed=None, discounts=None) -> list:
     """Products that look like the interest, are on no model's list and were never judged.
 
-    A model passed over with a reason stays so in every colour and shop.
+    A model passed over with a reason stays so in every colour and shop. "off" is the percent a
+    listing is under its full price where that is a deep cut for its shop (DEEP), else 0.
     """
     if not interest.get("candidates"):
         return []
@@ -391,6 +399,7 @@ def unreviewed(interest: dict, in_stock: list, shop_names: dict, claimed=None) -
             "vendor": p["vendor"],
             "shop": shop_names.get(p["store"], p["store"]),
             "price": p["price"],
+            "off": _deep_cut(p, (discounts or {}).get(p["store"], 0)),
             "url": p["url"],
             "weight": p.get("weight"),
             "about": p.get("about"),
@@ -517,6 +526,6 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
         "no_size": no_size,
         "absent": absent,
         "back": returned(interest, in_stock, shop_names),
-        "unreviewed": unreviewed(interest, in_stock, shop_names, claimed),
+        "unreviewed": unreviewed(interest, in_stock, shop_names, claimed, discounts),
         "specs": specs,
     }

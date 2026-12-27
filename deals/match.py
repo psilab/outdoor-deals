@@ -14,6 +14,7 @@ A filter is a dict:
                only some products, and the ones without it are kept.
     kids       true to keep children's products (dropped by default)
 
+    none_about like none, but looked for in the shop's description only
     about      true to let any look into the shop's description too: titles seldom name the fabric
 
 any is matched against "title | product type | tags", or without the tags when "tags" is
@@ -99,6 +100,7 @@ class Entry:
         self.any = [_compile(t) for t in spec.get("any", [])]
         self.all = [_compile(t) for t in spec.get("all", [])]
         self.none = [_compile(t) for t in spec.get("none", [])]
+        self.none_about = [_compile(t) for t in spec.get("none_about", [])]
         self.brands = [_whole_word(b) for b in spec.get("brands", [])]
         self.not_brands = [_whole_word(b) for b in spec.get("not_brands", [])]
         self.not_shops = set(spec.get("not_shops", []))
@@ -151,6 +153,8 @@ class Entry:
         if any(rx.search(named) for rx in self.none):
             return False
         if not self.kids and KIDS.search(named):
+            return False
+        if self.none_about and any(rx.search(_clean(product.get("about") or "")) for rx in self.none_about):
             return False
         rest = _clean("%s | %s" % (product["ptype"], " | ".join(product["tags"])))
         text = "%s | %s" % (title, rest) if self.tags else named

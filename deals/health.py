@@ -9,7 +9,9 @@ apart from the deals:
     a shop whose ordinary discount has left what stores.json says (habits.drifted);
     a shop whose sitemap lists many products the scan does not see (the Monday audit).
 
-Each trouble is said on the day it appears, and again every REPEAT_DAYS days for as long as it
+Models to judge are collected for Monday: nearly all are look-alikes, not worth a message a day. One cut deeply (hunt.DEEP) is named the same day, for it may be gone by Monday.
+
+Each other trouble is said on the day it appears, and again every REPEAT_DAYS days for as long as it
 lasts. One that went away and came back is news again.
 
 What it cannot say is that the run did not start at all: then there is nobody to say it. That is
@@ -18,12 +20,15 @@ that failed.
 """
 from __future__ import annotations
 
+from datetime import date
+
 from . import db
 from .digest import _cell as plain
 from .words import money, short_day
 
 STATE_KEY = "health_said"
 REPEAT_DAYS = 14
+JUDGING_DAY = 0  # Monday
 NAMED = 8  # unjudged models named in one line; the rest are counted
 
 
@@ -49,17 +54,21 @@ def troubles(report: dict, remarks: list) -> list:
         found.append(("shop:%s:%s" % (shop["shop"], state), text))
     for section in report["interests"]:
         for item in _unjudged(section):
-            found.append(("new:%s/%s" % (section["id"], item["model"]), item))
+            found.append(("%s:%s/%s" % ("sale" if item["off"] else "new", section["id"], item["model"]), item))
     for kind, lines in (("drift", report["drifted"]), ("audit", remarks)):
         found += [("%s:%s" % (kind, line.split(":")[0]), line + ".") for line in lines]
     return found
 
 
 def _unjudged(section: dict) -> list:
-    """The cheapest listing of each model waiting to be judged, with the interest it looks like."""
+    """One listing of each model waiting to be judged, with the interest it looks like.
+
+    The most deeply cut one, or the cheapest where none is.
+    """
     models = {}
     for item in section["unreviewed"]:  # cheapest first
-        models.setdefault(item["model"], dict(item, interest=section["name"]))
+        if item["model"] not in models or item["off"] > models[item["model"]]["off"]:
+            models[item["model"]] = dict(item, interest=section["name"])
     return list(models.values())
 
 
@@ -85,14 +94,18 @@ def build(report: dict, remarks: list, audited: bool, said: dict, today: str) ->
         if key in said and db.days_old(said[key], today) < REPEAT_DAYS:
             memory[key] = said[key]
             continue
+        if key.startswith("new:") and date.fromisoformat(today).weekday() != JUDGING_DAY:
+            continue
         memory[key] = today
         if isinstance(text, dict):
             unjudged.setdefault(text["interest"], []).append(text)
         else:
             lines.append(text)
     for interest, items in unjudged.items():
-        named = ", ".join("%s (%s, %s)" % (plain(item["title"]), money(item["price"]), plain(item["shop"]))
-                          for item in items[:NAMED])
+        named = ", ".join(
+            "%s (%s%s, %s)" % (plain(item["title"]), money(item["price"]),
+                               ", −%d%%" % item["off"] if item["off"] else "", plain(item["shop"]))
+            for item in items[:NAMED])
         if len(items) > NAMED:
             named += " и ещё %d" % (len(items) - NAMED)
         lines.append("**%s**: %s никто не оценивал: %s. Пока их не разберут, о скидках на них письма не "
