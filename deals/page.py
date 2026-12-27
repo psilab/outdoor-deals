@@ -810,7 +810,7 @@ def _shop_row(row: dict) -> str:
             usual["days"], plural(usual["days"], "дню", "дням", "дням")))
     opened.append("<h4>Распродажи</h4><ul>%s</ul>" % "".join(own + past) if own or past
                   else '<p class="meta">Больших распродаж здесь пока не видели.</p>')
-    tags = [shops.kind(row)] + (["каждый год: " + _habit(row["habit"])] if row["habit"] else [])
+    tags = [shops.kind(row)] + (["повторяется: " + _habit(row["habit"])] if row["habit"] else [])
     return (
         '<li class="item" id="%s"><details><summary class="line shop"><span class="name">%s%s</span>'
         '<span class="num">%s</span><span class="num"><span class="price">%s</span>%s</span>'
@@ -842,7 +842,7 @@ def _shops(report: dict) -> str:
         '<section><h1>Магазины</h1><p class="sub">Когда в какой магазин идти. Процент — средняя скидка по всем вещам '
         'магазина в наличии, вместе с теми, что без скидки.</p><div class="table">%s%s</div><p class="legend">%s</p>'
         '<p class="legend"><span>Распродажи до середины декабря 2026 года взяты со старых копий сайтов: короткие могли не попасть. '
-        "«Каждый год» — распродажа в этом месяце была хотя бы в двух разных годах.</span></p></section>" % (head, groups, legend))
+        "«Повторяется» — распродажа в этом месяце была хотя бы в двух разных годах.</span></p></section>" % (head, groups, legend))
 
 
 def _shops_teaser(report: dict) -> str:
@@ -870,7 +870,7 @@ def _shop_sales(row: dict) -> str:
     if shop["sale"]:
         said.append("сейчас распродажа, с %s" % day_month(shop["sale"]["from"]))
     if shop["habit"]:
-        said.append("каждый год бывают: %s" % _habit(shop["habit"]))
+        said.append("повторяются: %s" % _habit(shop["habit"]))
     return '<p class="meta"><a href="shops.html#%s">Распродажи в %s</a>: %s</p>' % (
         esc(_anchor(shop["shop"]), quote=True), esc(shop["shop"]), "; ".join(said))
 

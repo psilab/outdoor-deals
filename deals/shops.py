@@ -8,8 +8,10 @@ price log on every run, so a better rule also mends the past.
 What was before the tracker is in sales.json, by shop. It is written by hand, from old copies of the shops'
 first pages (.claude/skills/assess/scripts/past_sales.py):
 
-    {domain: {"read": ["2025-06", ...],      months with a copy that says something of sales, or its lack
-              "sales": [{"from", "to",       first and last copy that show it: it may have been longer
+    {domain: {"read": ["2025-06", ...],      months with a copy, of a shop that names its sales in words.
+                                             Where banners are pictures a copy without a sale proves nothing
+              "sales": [{"from", "to",       the days the page names, or else the first and last copy
+                                             that show it: it may have been longer
                          "name", "off",      as the shop put it, in Russian
                          "wide",             true when it was on nearly everything
                          "url"}],            the copy
@@ -35,6 +37,7 @@ RISE = 3  # ... if the average discount of the whole shop also grew by so many p
 MIN_ITEMS = 40  # in a smaller shop a few prices make a wave
 WIDE = 0.8  # with this share of goods discounted, it is "nearly everything"
 PART = 0.2  # with less than this on an ordinary day, the shop sells at full price
+TAIL = 10
 CONFIRMED_YEARS = 2  # a month is a shop's habit when it had a sale in so many different years
 
 
@@ -115,10 +118,14 @@ def _usual(line: list, found: list, began=None) -> dict:
 
 
 def _months(first: str, last: str) -> list:
+    """The months of a sale: the one it began in, and each it lasted TAIL days of. A Boxing Day sale that
+    ends on the fifth is no January sale."""
     year, month = int(first[:4]), int(first[5:7])
     result = []
     while "%d-%02d" % (year, month) <= last[:7]:
-        result.append("%d-%02d" % (year, month))
+        name = "%d-%02d" % (year, month)
+        if name == first[:7] or name < last[:7] or int(last[8:]) >= TAIL:
+            result.append(name)
         year, month = (year, month + 1) if month < 12 else (year + 1, 1)
     return result
 

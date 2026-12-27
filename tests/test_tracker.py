@@ -1402,7 +1402,6 @@ class ShippedFilesTest(unittest.TestCase):
                 self.assertLessEqual(datetime.fromisoformat(sale["from"]), datetime.fromisoformat(sale["to"]))
                 self.assertTrue(sale["name"])
                 self.assertTrue(sale["url"].startswith("https://web.archive.org/web/"), sale["url"])
-                self.assertIn(sale["from"][:7], shop["read"], (domain, sale["name"]))
 
     def test_every_shop_is_listed_once_and_says_how_to_read_it(self):
         stores = config.stores()
@@ -1777,6 +1776,8 @@ class ShopsTest(Tracker):
         self.scan(day(1), *self.goods())
         row = self.row(day(1), self.PAST)
         self.assertEqual({n: m["level"] for n, m in row["months"].items() if m["level"] is not None}, {1: 0, 3: 0, 5: 2, 6: 2})
+        self.assertEqual(shops._months("2025-12-26", "2026-01-05"), ["2025-12"])
+        self.assertEqual(shops._months("2025-11-22", "2026-01-15"), ["2025-11", "2025-12", "2026-01"])
         self.assertEqual(row["months"][6]["years"], ["2024", "2025"])
         self.assertEqual(row["habit"], [6])  # one May is no habit
 
@@ -1786,9 +1787,9 @@ class ShopsTest(Tracker):
         with mock.patch.object(config, "past_sales", return_value=self.PAST):
             site = page.render(self.report(day(2)))
         self.assertIn("Winter &lt;Sale&gt;</a>, до −50%", site["shops.html"])
-        self.assertIn("каждый год: июнь", site["shops.html"])
+        self.assertIn("повторяется: июнь", site["shops.html"])
         self.assertIn('<a href="shops.html#shop-a">Shop A</a> — дешевле 100% вещей, чаще всего на 20%, с 2 января', site["index.html"])
-        self.assertIn("сейчас распродажа, с 2 января; каждый год бывают: июнь", site["rain.html"])
+        self.assertIn("сейчас распродажа, с 2 января; повторяются: июнь", site["rain.html"])
 
 
 class ReviewedTest(unittest.TestCase):
