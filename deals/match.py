@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import re
 
+from .product import page_of
+
 KIDS = re.compile(
     r"\b(kids?|child(ren)?('?s)?|junior|jr|youth|boys?|girls?|toddlers?|infants?|bab(y|ies))\b",
     re.I,
@@ -225,7 +227,10 @@ def last_size(product: dict) -> bool:
 
 
 def find(entry: Entry, products: list) -> list:
-    """All matches, cheapest first, each product annotated with match_price / match_was."""
+    """All matches, cheapest first, each product annotated with match_price / match_was.
+
+    Its url opens the colour that price is for.
+    """
     matches = []
     for product in products:
         result = entry.price_for(product)
@@ -233,6 +238,8 @@ def find(entry: Entry, products: list) -> list:
             continue
         hit = dict(product)
         hit["match_price"], hit["match_was"] = result
+        cheapest = min((v for v in product["variants"] if entry._variant_fits(v)), key=lambda v: v["p"])
+        hit["url"] = page_of(product, cheapest["t"])
         matches.append(hit)
     matches.sort(key=lambda p: (p["match_price"], p["title"]))
     return matches

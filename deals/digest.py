@@ -108,6 +108,8 @@ def build(conn, interests: list, stores: list, today: str, wanted=None) -> dict:
             row["best"]["at"] = times.get(row["best"]["shop"])
     found, seen_finds = finds.survey(
         wanted, everything, names, db.get_state(conn, finds.STATE_KEY, {}), today) if wanted else ([], {})
+    for row in found:
+        row["at"] = times.get(row["shop"])
     return {
         "day": today,
         "finds": found,

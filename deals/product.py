@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 
 from . import weight
 
@@ -52,6 +53,19 @@ def pay_as_member(products: list, shops: set) -> None:
                    key=lambda v: v["p"], default=None)
         if best:
             item["price"], item["compare_at"] = best["p"], best["c"]
+
+
+def page_of(item: dict, variant_title: str) -> str:
+    """The address that opens the product in this variant's colour.
+
+    Macpac has a page for each colour, and the plain address opens whichever colour the shop likes:
+    often one without the user's size, as if the thing were sold out. Other shops open as they are.
+    """
+    number = re.search(r"/([^/?]+)\.html$", item["url"]) if item["store"] == "www.macpac.co.nz" else None
+    colour, slash, _ = variant_title.rpartition(" / ")
+    if not (number and slash):
+        return item["url"]
+    return "%s?dwvar_%s_color=%s" % (item["url"], number.group(1), quote(colour, safe="/"))
 
 
 def _about(name: str, description) -> str:

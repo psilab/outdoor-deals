@@ -702,7 +702,8 @@ def _teaser(section: dict) -> str:
     )
 
 
-def _find(row: dict) -> str:
+def _find(row: dict, today: str) -> str:
+    read = clock(row["at"], today)
     rival = '<span class="quiet-cell" title="Такой же модели в других магазинах не нашлось">—</span>'
     if row["rival"]:
         rival = '<a href="%s" target="_blank" rel="noopener">%s</a> %s' % (
@@ -714,7 +715,7 @@ def _find(row: dict) -> str:
         '<span>%s</span><span>%s</span><span class="num">%s</span>'
         '<input type="checkbox" title="Просмотрено" aria-label="Просмотрено" hidden></div></li>' % (
             esc(row["key"], quote=True), row["price"], _image(row["image"], "thumb", 48), _link(row["url"]), esc(row["name"]),
-            esc("%s · %s" % (row["category"], row["shop"])), " jackpot" if row["jackpot"] else "", row["off"],
+            esc(" · ".join([row["category"], row["shop"]] + (["цена на %s" % read] if read else []))), " jackpot" if row["jackpot"] else "", row["off"],
             money(row["price"]), money(row["full"]), rival,
             esc(row["variant"]) + ("" if row["sure"] else ' <span class="quiet-cell">размер не указан</span>'),
             short_day(row["since"]))
@@ -731,12 +732,12 @@ def _finds(report: dict) -> str:
         '<section id="finds"><h1>Находки</h1><p class="sub">Вещи не из подборов, которые стоят намного меньше обычного. '
         'Их никто не разбирал: прежде чем брать, спросите о вещи в чате.</p><div class="table"><div class="line find columns">'
         '<span></span><span></span><span class="num">Скидка</span><span class="num">Цена</span>'
-        '<span>Дешевле всего у других</span><span>Цвет и размер</span><span class="num">Замечено</span><span></span></div>'
+        '<span>Дешевле всего у других</span><span>Цвет и размер</span><span class="num">В списке с</span><span></span></div>'
         '<div class="group fresh"><h2>Не просмотрено <span id="left">%d</span></h2>'
         '<button type="button" id="all" hidden>Просмотрел всё</button></div><ol id="fresh">%s</ol>'
         '<p class="empty" id="done" hidden>Всё просмотрено. Вещь вернётся сюда, если подешевеет ещё на 5%%.</p>'
         '<details id="seen" hidden><summary>Просмотрено: <span></span></summary><ol></ol></details></div></section>' % (
-            len(rows), "".join(_find(row) for row in rows))
+            len(rows), "".join(_find(row, report["day"]) for row in rows))
     )
 
 

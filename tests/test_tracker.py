@@ -13,6 +13,7 @@ from deals import (
     __main__ as cli, catalogue, config, db, digest, fetch, finds, habits, health, hunt, match, models, page, shopify, storefront,
     trend, weight, words,
 )
+from deals.product import page_of
 
 def tables(report):
     """The pages of the interests, without the first page."""
@@ -2115,10 +2116,26 @@ class Finds(unittest.TestCase):
             rows, seen = finds.survey(config.finds(), items, self.NAMES, seen, day(on))
             self.assertEqual([row["since"] for row in rows], [day(since)] if since else [])
 
+    def test_a_macpac_link_opens_the_colour_that_has_the_size(self):
+        sabre = dict(product(1, "Macpac Men's Sabre Softshell Jacket", 99, 279, vendor="Macpac"),
+                     store="www.macpac.co.nz", url="https://www.macpac.co.nz/sabre/113990-CLEARANCE.html")
+        sabre["variants"] = [{"t": "Black / S", "p": 99, "c": 279, "a": True},
+                             {"t": "Black Iris/Red / M", "p": 99, "c": 279, "a": True}]
+        opens = sabre["url"] + "?dwvar_113990-CLEARANCE_color=Black%20Iris/Red"
+        row, = self.find(sabre)
+        self.assertEqual(row["url"], opens)
+        hit, = match.find(match.Entry({"name": "Sabre", "all": ["sabre"], "sizes": ["M"]}), [sabre])
+        self.assertEqual(hit["url"], opens)
+        # A product without colours, and any other shop, keep the plain address.
+        self.assertEqual(page_of(sabre, ""), sabre["url"])
+        self.assertEqual(page_of(dict(sabre, store="a.example"), "Black / M"), sabre["url"])
+
     def test_the_finds_have_a_page(self):
         conn = db.connect(":memory:")
-        db.save_scan(conn, "a.example", [product(1, "Guides <Down> Jacket", 180, 450, vendor="Marmot")], day(1))
+        db.save_scan(conn, "a.example", [product(1, "Guides <Down> Jacket", 180, 450, vendor="Marmot")], day(1),
+                     at=day(1) + "T06:23")
         site = page.render(digest.build(conn, [], STORES, day(1), config.finds()))
+        self.assertIn("Shop A · цена на 06:23", site["finds.html"])
         self.assertIn("Guides &lt;Down&gt; Jacket", site["finds.html"])
         self.assertIn('href="finds.html"', site["index.html"])
         # What the script tells looked-at things by is the same on both pages.

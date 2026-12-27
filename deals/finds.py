@@ -24,6 +24,7 @@ import re
 from datetime import date
 
 from . import match, models
+from .product import page_of
 
 STATE_KEY = "finds_seen"
 # A thing that was away for longer than this is news again.
@@ -181,11 +182,11 @@ class Finder:
             return {
                 "key": "%s|%s" % (category, " ".join(sorted(signature(item)))),
                 "category": category, "name": _named(item),
-                "shop": names.get(shop, shop), "url": item["url"], "image": item["image"],
+                "shop": names.get(shop, shop), "url": page_of(item, offer["variant"]), "image": item["image"],
                 "price": price, "full": full, "off": round(off), "jackpot": round(off) >= self.spec["jackpot"],
                 "variant": "" if offer["variant"] in ("Default Title", "Default") else offer["variant"], "sure": offer["sure"],
                 "rival": {"shop": names.get(rival["item"]["store"], rival["item"]["store"]),
-                          "price": rival["price"], "url": rival["item"]["url"]} if rival else None,
+                          "price": rival["price"], "url": page_of(rival["item"], rival["variant"])} if rival else None,
             }
         return None
 
