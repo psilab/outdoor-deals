@@ -992,6 +992,15 @@ class HuntTest(unittest.TestCase):
     def row(self, name, price, rating, good_price):
         return {"name": name, "rating": rating, "good_price": good_price, "best": {"price": price}}
 
+    def test_the_model_the_user_waits_for_is_named_first_once_it_is_there(self):
+        rows = [self.row("Storm", 150, 4, 200), dict(self.row("Breeze", 100, 4, 100), waited=True)]
+        for row in rows:
+            row["best"]["shop"], row["best"]["full"] = "Shop A", None
+        self.assertEqual([row["name"] for row in hunt.pick(rows)["rows"]], ["Breeze", "Storm"])
+        self.assertEqual(digest.pick_text(hunt.pick(rows)), "Подешевело то, что вы ждёте: Breeze — $100 в Shop A.")
+        rows[1]["best"]["price"] = 101
+        self.assertEqual(digest.pick_text(hunt.pick(rows)), "Я бы взял сегодня: Storm — $150 в Shop A.")
+
     def test_the_pick_is_the_well_rated_model_furthest_under_its_good_price(self):
         rows = [
             self.row("Fine", 180, 4, 200),
@@ -2149,6 +2158,19 @@ class Finds(unittest.TestCase):
             rows, seen = finds.survey(config.finds(), items, self.NAMES, seen, day(on))
             self.assertEqual([row["since"] for row in rows], [day(since)] if since else [])
 
+    def test_a_find_is_news_for_a_week_and_again_when_it_falls(self):
+        seen, told = {}, []
+        for on, price in ((1, 180), (7, 180), (8, 175), (9, 170), (15, 170), (16, 170)):
+            (row,), seen = finds.survey(
+                config.finds(), [product(1, "Guides Down Jacket", price, 450, vendor="Marmot")], self.NAMES, seen, day(on))
+            told.append((on, row["old"], row["top"], row["since"]))
+        self.assertEqual(told, [(1, False, day(1), day(1)), (7, False, day(1), day(1)), (8, True, day(1), day(1)),
+                                (9, False, day(9), day(1)), (15, False, day(9), day(1)), (16, True, day(9), day(1))])
+        # What was remembered before prices were kept is measured from today's.
+        (row,), _ = finds.survey(config.finds(), [product(1, "Guides Down Jacket", 170, 450, vendor="Marmot")], self.NAMES,
+                                 {row["key"]: {"since": day(1), "day": day(19)}}, day(20))
+        self.assertEqual((row["old"], row["since"]), (True, day(1)))
+
     def test_a_macpac_link_opens_the_colour_that_has_the_size(self):
         sabre = dict(product(1, "Macpac Men's Sabre Softshell Jacket", 99, 279, vendor="Macpac"),
                      store="www.macpac.co.nz", url="https://www.macpac.co.nz/sabre/113990-CLEARANCE.html")
@@ -2171,10 +2193,12 @@ class Finds(unittest.TestCase):
         self.assertIn("Shop A · цена на 06:23", site["finds.html"])
         self.assertIn("Guides &lt;Down&gt; Jacket", site["finds.html"])
         self.assertIn('href="finds.html"', site["index.html"])
+        ids = re.findall(r'\bid="([^"]+)"', site["finds.html"])
+        self.assertEqual(len(ids), len(set(ids)))  # the script finds the page's parts by them
         # What the script tells looked-at things by is the same on both pages.
         key = re.search(r'data-key="([^"]+)" data-price="180.0"', site["finds.html"]).group(1)
         listed = re.search(r'id="finds-now">(.*?)</script>', site["index.html"]).group(1)
-        self.assertEqual(json.loads(listed), [[key, 180]])
+        self.assertEqual(json.loads(listed), [[key, 180, False]])
 
 
 if __name__ == "__main__":

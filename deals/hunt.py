@@ -14,6 +14,8 @@ An interest (interests.json) is something the user wants to hear about when it g
                     weight  grams, used when no shop states it
                     sizes   the sizes to watch for this model, where the maker's cut makes them
                             other than the interest's
+                    waited  true for the one the user is waiting for: at its good price, which is
+                            then the user's own, it is named before all others
     candidates  a broad match filter for "might belong here". It is never shown as a
                 result: it only finds products nobody has looked at yet.
     analysis    attached from analysis/<id>.json when that file exists:
@@ -318,7 +320,7 @@ def pick(rows: list):
     """What the analysis would buy today, from the models on offer.
 
     {"good": True, "rows": [...]} lists up to three well-rated models at or under their
-    good price, the one furthest under it first. When none is that cheap, "good" is False
+    good price, the one the user waits for first, then the one furthest under it. When none is that cheap, "good" is False
     and the single row is the one closest to its good price. None without an analysis.
     """
     def margin(row):
@@ -329,6 +331,7 @@ def pick(rows: list):
         return None
     rated.sort(key=lambda row: (-margin(row), -row["rating"], row["best"]["price"]))
     worth = [row for row in rated if margin(row) >= 0]
+    worth.sort(key=lambda row: not row.get("waited"))
     return {"good": True, "rows": worth[:3]} if worth else {"good": False, "rows": rated[:1]}
 
 
@@ -478,6 +481,7 @@ def survey(conn, interest: dict, everything: list, shop_names: dict, today: str,
                 "weight_stated": bool(stated),
                 "notes": notes,
                 "rating": notes.get("rating"),
+                "waited": bool(model.get("waited")),
                 "good_price": notes.get("good_price"),
                 "untested": untested(notes, analysis.get("aspects") or []),
                 "seen": seen_price(past, series, notes.get("good_price")),

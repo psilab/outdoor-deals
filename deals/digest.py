@@ -212,6 +212,11 @@ def several_text(offer: dict) -> str:
     return ", от %d вещей %s" % (several["need"], money(several["price"]))
 
 
+def pick_lead(row: dict) -> str:
+    """What the pick of the day is introduced with."""
+    return "Подешевело то, что вы ждёте" if row.get("waited") else "Я бы взял сегодня"
+
+
 def pick_text(pick) -> str:
     """The pick of the day in one plain sentence, or "" when there is no analysis."""
     if not pick:
@@ -219,7 +224,7 @@ def pick_text(pick) -> str:
     row = pick["rows"][0]
     best = row["best"]
     if pick["good"]:
-        return "Я бы взял сегодня: %s — %s в %s." % (row["name"], money(best["price"]), shop_text(best))
+        return "%s: %s — %s в %s." % (pick_lead(row), row["name"], money(best["price"]), shop_text(best))
     return "Среди моделей с оценкой от 4 по хорошей цене сегодня ничего нет. Ближе всех %s: %s в %s при хорошей цене %s." % (
         row["name"], money(best["price"]), shop_text(best), money(row["good_price"]),
     )
@@ -359,8 +364,8 @@ def render_markdown(report: dict, report_url: str = "") -> str:
         if chosen and chosen["good"]:
             row = chosen["rows"][0]
             advice = [
-                "**Я бы взял сегодня:** [%s](%s) — %s в %s. %s"
-                % (_cell(row["name"]), row["best"]["url"], money(row["best"]["price"]),
+                "**%s:** [%s](%s) — %s в %s. %s"
+                % (pick_lead(row), _cell(row["name"]), row["best"]["url"], money(row["best"]["price"]),
                    _cell(shop_text(row["best"])), _cell(row["why"])),
                 "",
             ]

@@ -29,6 +29,9 @@ from .product import page_of
 STATE_KEY = "finds_seen"
 # A thing that was away for longer than this is news again.
 FORGET_AFTER_DAYS = 14
+# A find is new for so many days, and again when it gets this much cheaper.
+NEW_DAYS = 7
+AGAIN = 0.95
 
 # Words that one shop puts in a name and another leaves out: with them the same boot has two names.
 _LOOSE = set(
@@ -205,16 +208,23 @@ def _letters(text: str) -> str:
 
 
 def survey(spec: dict, products: list, names: dict, seen: dict, today: str) -> tuple:
-    """(today's finds with the day each was first seen, newest first; what to remember).
+    """(today's finds, those that are new first; what to remember).
 
-    seen and the second value are {find key: {"since": day it appeared, "day": last day it held}}.
+    Each find gets since, the day it appeared, top, the day it was last news (it appeared, or became
+    AGAIN cheaper), and old, when that was NEW_DAYS ago or more. seen and the second value are
+    {find key: {"since", "day": last day it held, "top", "price": what it cost on that day}}.
     """
     rows = Finder(spec).find(products, names)
     memory = {key: one for key, one in seen.items() if _age(one["day"], today) <= FORGET_AFTER_DAYS}
     for row in rows:
-        row["since"] = memory.get(row["key"], {}).get("since", today)
-        memory[row["key"]] = {"since": row["since"], "day": today}
-    rows.sort(key=lambda row: (row["since"], row["off"]), reverse=True)
+        known = memory.get(row["key"], {})
+        row["since"] = known.get("since", today)
+        row["top"], price = known.get("top", row["since"]), known.get("price", row["price"])
+        if row["price"] <= price * AGAIN:
+            row["top"], price = today, row["price"]
+        row["old"] = _age(row["top"], today) >= NEW_DAYS
+        memory[row["key"]] = {"since": row["since"], "day": today, "top": row["top"], "price": price}
+    rows.sort(key=lambda row: (row["top"], row["off"]), reverse=True)
     return rows, memory
 
 

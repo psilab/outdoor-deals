@@ -122,6 +122,8 @@ Everything on the page is Russian and speaks to the buyer as «вы».
   17 December 2026 only 4 of 37 good prices were backed. `python3 -m deals prices <interest>` shows what
   each rests on (`stove` is the exception: about 35% under the full price, by the user's choice, however rare);
   set the guesses anew from the tracker's own weeks of prices when there are enough.
+- **The model the user waits for has `"waited": true`** in `interests.json`, and its `good_price` is the price
+  they named (Petzl Actik, $50): do not set it anew from the archive.
 - **A model that runs small or large is watched in its own `sizes`** (`interests.json`), only where tests
   or buyers say so. The user's size is M; their chest measure is not known.
 - **Confidence** says how much the rating rests on: 3 for several independent tests read in

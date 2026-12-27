@@ -257,6 +257,7 @@
       },
       {
         "name": "Petzl Actik",
+        "waited": true,
         "brands": ["Petzl"],
         "all": ["\\bactik\\b"],
         "none": ["\\bcore\\b", "batter", "band\\b"]
