@@ -129,6 +129,7 @@
   "why": "хорошая, но дорогая для запасной куртки"
  },
  "arcteryx sabre relaxed anorak": "лыжная",
+ "arcteryx sabre sv jacket": "лыжная",
  "arcteryx secant sl jacket": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
@@ -146,6 +147,7 @@
   "why": "хорошая, но дорогая для запасной куртки"
  },
  "arcteryx sperro sv jacket": "тяжелее 480 г",
+ "arcteryx strato jacket": "лыжная",
  "arcteryx therme jacket": {
   "under": 250,
   "why": "хорошая, но дорогая для запасной куртки"
@@ -609,6 +611,7 @@
   "why": "GORE-TEX и молнии под мышками, 430–460 г; старой версии за $279 в M нет, новая стоит $538"
  },
  "mountain equipment shelterstone jacket": "тяжелее 480 г",
+ "mountain equipment superflux jacket": "не дождевик: от ветра или для тепла",
  "mountain equipment switch pro hooded jacket": "не дождевик: от ветра или для тепла",
  "mountain equipment tacul jacket": {
   "under": 250,
@@ -673,6 +676,7 @@
   "why": "хорошая, но дорогая для запасной куртки"
  },
  "patagonia powder town jacket": "лыжная",
+ "patagonia powslayer jacket": "лыжная",
  "patagonia r1 air jacket": "не дождевик: от ветра или для тепла",
  "patagonia storm racer jacket": {
   "under": 250,
