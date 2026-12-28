@@ -238,6 +238,9 @@ def _woocommerce(shop: Shop, url: str, page: str):
 
 
 def _bigcommerce(shop: Shop, url: str, page: str):
+    # Lists keep a product the shop has taken down, and its address then leads to a category.
+    if 'id="product-listing-container"' in page:
+        return None
     data = _linked_data(page, "Product")
     state = _json_at(page, "var BCData = ", "product data")["product_attributes"]
     labels = {}

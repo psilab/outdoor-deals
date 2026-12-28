@@ -533,6 +533,13 @@ class StorefrontTest(unittest.TestCase):
         self.assertEqual(self.sizes(found[0]), {"M": (299, 399, True), "L": (299, 399, False)})
         self.assertIn("/shells/?page=2", self.web.asked)
 
+    def test_bigcommerce_passes_over_a_product_that_leads_to_a_category(self):
+        shop = storefront.Shop(Pages({}), {"domain": "a.example", "kind": "bigcommerce"})
+        category = '<div id="product-listing-container"></div><script>var BCData = {"csrf": true};</script>'
+        self.assertIsNone(storefront.READERS["bigcommerce"](shop, "https://a.example/gone/", category))
+        with self.assertRaises(storefront.Unreadable):
+            storefront.READERS["bigcommerce"](shop, "https://a.example/changed/", "<h1>Jacket</h1>")
+
     def test_living_simply_counts_the_stock_of_every_size(self):
         call = "SetColoursSizes('%s','%s','%s','%s','','','','',%s,279.95002,0,0,0,%s,1,5,9999999999);"
         page = (
